@@ -1,0 +1,827 @@
+package com.studysetu.app.data.repository
+
+import androidx.room.withTransaction
+import com.studysetu.app.data.local.StudySetuDatabase
+import com.studysetu.app.data.local.dao.FlashcardDeckWithCards
+import com.studysetu.app.data.local.dao.QuizWithQuestions
+import com.studysetu.app.data.local.entity.AttendanceRecordEntity
+import com.studysetu.app.data.local.entity.ChatMessageEntity
+import com.studysetu.app.data.local.entity.ExamEntity
+import com.studysetu.app.data.local.entity.ExamType
+import com.studysetu.app.data.local.entity.FlashcardDeckEntity
+import com.studysetu.app.data.local.entity.FlashcardEntity
+import com.studysetu.app.data.local.entity.FlashcardStatus
+import com.studysetu.app.data.local.entity.GpaEntryEntity
+import com.studysetu.app.data.local.entity.QuizEntity
+import com.studysetu.app.data.local.entity.QuizQuestionEntity
+import com.studysetu.app.data.local.entity.RevisionItemEntity
+import com.studysetu.app.data.local.entity.StudyPlanSessionEntity
+import com.studysetu.app.data.local.entity.StudySessionEntity
+import com.studysetu.app.data.local.entity.SubjectEntity
+import com.studysetu.app.data.local.entity.SyllabusChapterEntity
+import com.studysetu.app.data.local.entity.TaskEntity
+import com.studysetu.app.data.local.entity.TimetableEntryEntity
+import com.studysetu.app.data.local.model.ExamWithSubject
+import com.studysetu.app.data.local.model.OverallAttendanceSummary
+import com.studysetu.app.data.local.model.SubjectAttendanceSummary
+import com.studysetu.app.data.local.model.TaskWithSubject
+import com.studysetu.app.data.local.model.TimetableWithSubject
+import com.studysetu.app.data.preferences.ReminderSettings
+import com.studysetu.app.data.preferences.StudyPreferences
+import com.studysetu.app.importer.ImportSaveSummary
+import com.studysetu.app.importer.ImportedClassDraft
+import com.studysetu.app.notifications.ReminderScheduler
+import com.studysetu.app.practice.FlashcardDraft
+import com.studysetu.app.practice.GeminiPracticeGenerator.toEntity
+import com.studysetu.app.practice.QuizQuestionDraft
+import com.studysetu.app.util.V7Calculators
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import java.time.DayOfWeek
+import java.time.LocalDate
+
+class StudyRepository(
+    private val db: StudySetuDatabase,
+    private val preferences: StudyPreferences,
+    private val reminderScheduler: ReminderScheduler
+) {
+
+    private val subjectDao = db.subjectDao()
+    private val timetableDao = db.timetableDao()
+    private val attendanceDao = db.attendanceDao()
+    private val examDao = db.examDao()
+    private val taskDao = db.taskDao()
+    private val gpaDao = db.gpaDao()
+    private val studyPlanDao = db.studyPlanDao()
+    private val studySessionDao = db.studySessionDao()
+    private val syllabusDao = db.syllabusDao()
+    private val quizDao = db.quizDao()
+    private val flashcardDao = db.flashcardDao()
+    private val revisionDao = db.revisionDao()
+    private val chatDao = db.chatDao()
+
+    // Preferences
+    val overallTargetPercent: StateFlow<Int> = preferences.overallTargetPercent
+    val reminderSettings: StateFlow<ReminderSettings> = preferences.reminderSettings
+    val customGeminiApiKey: StateFlow<String> = preferences.customGeminiApiKey
+
+    fun setOverallTargetPercent(target: Int) {
+        preferences.setOverallTargetPercent(target)
+    }
+
+    fun setGeminiApiKey(apiKey: String) {
+        preferences.setGeminiApiKey(apiKey)
+    }
+
+    fun clearGeminiApiKey() {
+        preferences.clearGeminiApiKey()
+    }
+
+    fun getEffectiveGeminiApiKey(): String = preferences.getEffectiveGeminiApiKey()
+
+    fun getGeminiApiKeySource(): com.studysetu.app.settings.ApiKeySource =
+        preferences.getGeminiApiKeySource()
+
+    fun resolveAiTarget(): com.studysetu.app.settings.AiTarget = preferences.resolveAiTarget()
+
+    fun isGeminiApiKeyConfigured(): Boolean =
+        resolveAiTarget() !is com.studysetu.app.settings.AiTarget.None
+
+    fun updateReminderSettings(settings: ReminderSettings) {
+        preferences.updateReminderSettings(settings)
+        reminderScheduler.rescheduleAllAsync()
+    }
+
+    fun rescheduleReminders() {
+        reminderScheduler.rescheduleAllAsync()
+    }
+
+    // Subjects
+    fun observeSubjects(): Flow<List<SubjectEntity>> = subjectDao.observeAll()
+
+    suspend fun addSubject(name: String, teacher: String, credits: Int): Long =
+        subjectDao.insert(
+            SubjectEntity(
+                name = name.trim(),
+                teacher = teacher.trim(),
+                credits = credits,
+                targetPercentage = overallTargetPercent.value
+            )
+        )
+
+    suspend fun updateSubject(subject: SubjectEntity) {
+        subjectDao.update(
+            subject.copy(
+                name = subject.name.trim(),
+                teacher = subject.teacher.trim()
+            )
+        )
+        reminderScheduler.rescheduleAllAsync()
+    }
+
+    suspend fun updateSubjectTargetPercentage(subjectId: Long, targetPercent: Int) {
+        subjectDao.updateTargetPercentage(subjectId, targetPercent.coerceIn(1, 100))
+    }
+
+    suspend fun deleteSubject(subject: SubjectEntity) {
+        subjectDao.delete(subject)
+        reminderScheduler.rescheduleAllAsync()
+    }
+
+    // Timetable
+    fun observeTimetableForDay(dayOfWeek: Int): Flow<List<TimetableWithSubject>> =
+        timetableDao.observeByDay(dayOfWeek)
+
+    fun observeAllTimetable(): Flow<List<TimetableWithSubject>> =
+        timetableDao.observeAll()
+
+    suspend fun addTimetableEntry(
+        subjectId: Long,
+        dayOfWeek: Int,
+        startMinutes: Int,
+        endMinutes: Int,
+        room: String
+    ): Long {
+        val id = timetableDao.insert(
+            TimetableEntryEntity(
+                subjectId = subjectId,
+                dayOfWeek = dayOfWeek,
+                startMinutes = startMinutes,
+                endMinutes = endMinutes,
+                room = room.trim()
+            )
+        )
+        reminderScheduler.rescheduleAllAsync()
+        return id
+    }
+
+    suspend fun updateTimetableEntry(entry: TimetableEntryEntity) {
+        timetableDao.update(entry.copy(room = entry.room.trim()))
+        reminderScheduler.rescheduleAllAsync()
+    }
+
+    suspend fun deleteTimetableEntry(entry: TimetableEntryEntity) {
+        timetableDao.delete(entry)
+        reminderScheduler.rescheduleAllAsync()
+    }
+
+    /**
+     * Atomically saves reviewed timetable drafts. Reuses existing subjects by
+     * normalized case/whitespace-insensitive name match (keeping LAB separate from theory),
+     * skips blank subjects, deduplicates exact slots, and creates missing subjects cleanly.
+     */
+    suspend fun saveImportedTimetable(drafts: List<ImportedClassDraft>): ImportSaveSummary {
+        val validSelected = com.studysetu.app.importer.GeminiTimetableParser.deduplicateDrafts(
+            drafts.filter {
+                it.selected && it.isValid &&
+                    com.studysetu.app.importer.GeminiTimetableParser.cleanSubjectName(it.subjectName).isNotEmpty()
+            }
+        )
+        if (validSelected.isEmpty()) return ImportSaveSummary(0, 0)
+
+        var createdSubjects = 0
+        var savedClasses = 0
+
+        db.withTransaction {
+            val subjectsByKey = subjectDao.getAll()
+                .associateBy {
+                    com.studysetu.app.importer.GeminiTimetableParser.normalizeSubjectKey(it.name)
+                }
+                .toMutableMap()
+
+            validSelected.forEach { draft ->
+                val cleanName = com.studysetu.app.importer.GeminiTimetableParser.cleanSubjectName(draft.subjectName)
+                if (cleanName.isEmpty()) return@forEach
+                val cleanTeacher = com.studysetu.app.importer.GeminiTimetableParser.cleanSubjectName(draft.teacher)
+                val key = com.studysetu.app.importer.GeminiTimetableParser.normalizeSubjectKey(cleanName)
+                val existingSubject = subjectsByKey[key]
+                val subjectId = if (existingSubject != null) {
+                    if (existingSubject.teacher.isBlank() && cleanTeacher.isNotBlank()) {
+                        val updated = existingSubject.copy(teacher = cleanTeacher)
+                        subjectDao.update(updated)
+                        subjectsByKey[key] = updated
+                    }
+                    existingSubject.id
+                } else {
+                    val entity = SubjectEntity(
+                        name = cleanName,
+                        teacher = cleanTeacher,
+                        credits = 4,
+                        targetPercentage = overallTargetPercent.value
+                    )
+                    val newId = subjectDao.insert(entity)
+                    subjectsByKey[key] = entity.copy(id = newId)
+                    createdSubjects++
+                    newId
+                }
+
+                timetableDao.insert(
+                    TimetableEntryEntity(
+                        subjectId = subjectId,
+                        dayOfWeek = draft.dayOfWeek,
+                        startMinutes = draft.startMinutes,
+                        endMinutes = draft.endMinutes,
+                        room = draft.room.trim()
+                    )
+                )
+                savedClasses++
+            }
+        }
+
+        reminderScheduler.rescheduleAllAsync()
+        return ImportSaveSummary(
+            savedClassesCount = savedClasses,
+            createdSubjectsCount = createdSubjects
+        )
+    }
+
+    // Attendance
+    data class AttendanceMarkResult(
+        val recordId: Long,
+        val replacedExisting: Boolean,
+        val previousIsPresent: Boolean?
+    )
+
+    fun observeSubjectAttendanceSummaries(): Flow<List<SubjectAttendanceSummary>> =
+        attendanceDao.observeSubjectSummaries()
+
+    fun observeOverallAttendanceSummary(): Flow<OverallAttendanceSummary> =
+        attendanceDao.observeSubjectSummaries().map { list ->
+            OverallAttendanceSummary(
+                presentCount = list.sumOf { it.presentCount },
+                totalCount = list.sumOf { it.totalCount }
+            )
+        }
+
+    fun observeAttendanceForSubject(subjectId: Long): Flow<List<AttendanceRecordEntity>> =
+        attendanceDao.observeBySubject(subjectId)
+
+    fun observeAttendanceForDate(date: LocalDate): Flow<List<AttendanceRecordEntity>> =
+        attendanceDao.observeByDate(date.toEpochDay())
+
+    suspend fun getAttendanceForSubjectAndDate(subjectId: Long, date: LocalDate): AttendanceRecordEntity? =
+        attendanceDao.getBySubjectAndDate(subjectId, date.toEpochDay())
+
+    /**
+     * Enforces at most one attendance entry per (subjectId, date) and blocks future dates.
+     * Updates the existing entry in place if that date was already marked.
+     */
+    suspend fun markAttendance(
+        subjectId: Long,
+        date: LocalDate,
+        isPresent: Boolean,
+        today: LocalDate = LocalDate.now()
+    ): AttendanceMarkResult = db.withTransaction {
+        require(!date.isAfter(today)) { "Cannot mark attendance for a future date." }
+        val epochDay = date.toEpochDay()
+        val existing = attendanceDao.getBySubjectAndDate(subjectId, epochDay)
+        if (existing != null) {
+            attendanceDao.update(existing.copy(isPresent = isPresent))
+            AttendanceMarkResult(
+                recordId = existing.id,
+                replacedExisting = true,
+                previousIsPresent = existing.isPresent
+            )
+        } else {
+            val id = attendanceDao.insert(
+                AttendanceRecordEntity(
+                    subjectId = subjectId,
+                    dateEpochDay = epochDay,
+                    isPresent = isPresent
+                )
+            )
+            AttendanceMarkResult(
+                recordId = id,
+                replacedExisting = false,
+                previousIsPresent = null
+            )
+        }
+    }
+
+    suspend fun restoreAttendanceMark(result: AttendanceMarkResult) = db.withTransaction {
+        if (result.replacedExisting && result.previousIsPresent != null) {
+            val existing = attendanceDao.getById(result.recordId)
+            if (existing != null) {
+                attendanceDao.update(existing.copy(isPresent = result.previousIsPresent))
+            }
+        } else {
+            attendanceDao.deleteById(result.recordId)
+        }
+    }
+
+    suspend fun updateAttendanceRecord(record: AttendanceRecordEntity) =
+        attendanceDao.update(record)
+
+    suspend fun deleteAttendanceRecord(record: AttendanceRecordEntity) =
+        attendanceDao.delete(record)
+
+    suspend fun deleteAttendanceById(id: Long) = attendanceDao.deleteById(id)
+
+    // Exams
+    fun observeExams(): Flow<List<ExamWithSubject>> = examDao.observeAll()
+
+    fun observeNextExam(today: LocalDate = LocalDate.now()): Flow<ExamWithSubject?> =
+        examDao.observeNextExam(today.toEpochDay())
+
+    suspend fun addExam(subjectId: Long, date: LocalDate, type: ExamType): Long {
+        val id = examDao.insert(
+            ExamEntity(
+                subjectId = subjectId,
+                dateEpochDay = date.toEpochDay(),
+                type = type
+            )
+        )
+        reminderScheduler.rescheduleAllAsync()
+        return id
+    }
+
+    suspend fun updateExam(exam: ExamEntity) {
+        examDao.update(exam)
+        reminderScheduler.rescheduleAllAsync()
+    }
+
+    suspend fun deleteExam(exam: ExamEntity) {
+        examDao.delete(exam)
+        reminderScheduler.rescheduleAllAsync()
+    }
+
+    // Tasks
+    fun observeTasks(): Flow<List<TaskWithSubject>> = taskDao.observeAll()
+
+    suspend fun addTask(title: String, subjectId: Long?, dueDate: LocalDate): Long {
+        val id = taskDao.insert(
+            TaskEntity(
+                title = title.trim(),
+                subjectId = subjectId,
+                dueDateEpochDay = dueDate.toEpochDay(),
+                isDone = false,
+                createdAtMillis = System.currentTimeMillis()
+            )
+        )
+        reminderScheduler.rescheduleAllAsync()
+        return id
+    }
+
+    suspend fun updateTask(task: TaskEntity) {
+        taskDao.update(task.copy(title = task.title.trim()))
+        reminderScheduler.rescheduleAllAsync()
+    }
+
+    suspend fun setTaskDone(taskId: Long, isDone: Boolean) {
+        taskDao.setDone(taskId, isDone)
+        reminderScheduler.rescheduleAllAsync()
+    }
+
+    suspend fun deleteTask(task: TaskEntity) {
+        taskDao.delete(task)
+        reminderScheduler.rescheduleAllAsync()
+    }
+
+    // SGPA / CGPA
+    fun observeGpaEntries(): Flow<List<GpaEntryEntity>> = gpaDao.observeAll()
+
+    suspend fun addGpaEntry(
+        semester: Int,
+        subjectName: String,
+        credits: Int,
+        gradeLabel: String,
+        gradePoint: Int
+    ): Long = gpaDao.insert(
+        GpaEntryEntity(
+            semester = semester.coerceIn(1, 12),
+            subjectName = subjectName.trim(),
+            credits = credits.coerceIn(1, 12),
+            gradeLabel = gradeLabel,
+            gradePoint = gradePoint
+        )
+    )
+
+    suspend fun updateGpaEntry(entry: GpaEntryEntity) =
+        gpaDao.update(
+            entry.copy(
+                semester = entry.semester.coerceIn(1, 12),
+                subjectName = entry.subjectName.trim(),
+                credits = entry.credits.coerceIn(1, 12)
+            )
+        )
+
+    suspend fun deleteGpaEntry(entry: GpaEntryEntity) = gpaDao.delete(entry)
+
+    suspend fun importSubjectsToSemester(semester: Int): Int {
+        val subjects = subjectDao.getAll()
+        if (subjects.isEmpty()) return 0
+        val entries = subjects.map { subject ->
+            GpaEntryEntity(
+                semester = semester.coerceIn(1, 12),
+                subjectName = subject.name,
+                credits = subject.credits.coerceIn(1, 12),
+                gradeLabel = "A",
+                gradePoint = 8
+            )
+        }
+        gpaDao.insertAll(entries)
+        return entries.size
+    }
+
+    // AI Study Plan
+    fun observeStudyPlanSessions(): Flow<List<StudyPlanSessionEntity>> =
+        studyPlanDao.observeAll()
+
+    suspend fun replaceStudyPlan(sessions: List<StudyPlanSessionEntity>) {
+        db.withTransaction {
+            studyPlanDao.clearAll()
+            if (sessions.isNotEmpty()) {
+                studyPlanDao.insertAll(sessions)
+            }
+        }
+    }
+
+    suspend fun setStudyPlanSessionDone(sessionId: Long, isDone: Boolean) =
+        studyPlanDao.setDone(sessionId, isDone)
+
+    suspend fun deleteStudyPlanSession(session: StudyPlanSessionEntity) =
+        studyPlanDao.delete(session)
+
+    suspend fun clearStudyPlan() = studyPlanDao.clearAll()
+
+    // Pomodoro study sessions & streak
+    fun observeStudySessions(): Flow<List<StudySessionEntity>> =
+        studySessionDao.observeAll()
+
+    suspend fun logCompletedStudySession(
+        subjectId: Long?,
+        subjectName: String,
+        modeLabel: String,
+        durationMinutes: Int,
+        date: LocalDate = LocalDate.now()
+    ): Long = studySessionDao.insert(
+        StudySessionEntity(
+            subjectId = subjectId,
+            subjectName = subjectName.trim().ifEmpty { "General" },
+            modeLabel = modeLabel,
+            durationMinutes = durationMinutes.coerceAtLeast(1),
+            dateEpochDay = date.toEpochDay(),
+            completedAtMillis = System.currentTimeMillis()
+        )
+    )
+
+    suspend fun deleteStudySession(session: StudySessionEntity) =
+        studySessionDao.delete(session)
+
+    // Syllabus / chapter tracker
+    fun observeSyllabusChapters(): Flow<List<SyllabusChapterEntity>> =
+        syllabusDao.observeAll()
+
+    suspend fun addSyllabusChapter(subjectId: Long, title: String): Long =
+        syllabusDao.insert(
+            SyllabusChapterEntity(
+                subjectId = subjectId,
+                title = title.trim(),
+                isDone = false,
+                createdAtMillis = System.currentTimeMillis()
+            )
+        )
+
+    suspend fun addSyllabusChaptersBulk(subjectId: Long, titles: List<String>): Int {
+        val cleaned = titles.map { it.trim() }.filter { it.isNotEmpty() }
+        if (cleaned.isEmpty()) return 0
+        val now = System.currentTimeMillis()
+        syllabusDao.insertAll(
+            cleaned.mapIndexed { idx, title ->
+                SyllabusChapterEntity(
+                    subjectId = subjectId,
+                    title = title,
+                    isDone = false,
+                    createdAtMillis = now + idx
+                )
+            }
+        )
+        return cleaned.size
+    }
+
+    suspend fun updateSyllabusChapter(chapter: SyllabusChapterEntity) =
+        syllabusDao.update(chapter.copy(title = chapter.title.trim()))
+
+    suspend fun setSyllabusChapterDone(chapterId: Long, isDone: Boolean) {
+        db.withTransaction {
+            syllabusDao.setDone(chapterId, isDone)
+            if (isDone) {
+                val chapter = syllabusDao.getById(chapterId) ?: return@withTransaction
+                val subjectName = subjectDao.getAll()
+                    .firstOrNull { it.id == chapter.subjectId }
+                    ?.name
+                    ?: "Subject"
+                val existing = revisionDao.getExistingIntervalsForChapter(chapterId).toSet()
+                val newItems = V7Calculators.buildRevisionItemsForChapter(
+                    chapterId = chapter.id,
+                    subjectId = chapter.subjectId,
+                    chapterTitle = chapter.title,
+                    subjectName = subjectName,
+                    completedDate = LocalDate.now(),
+                    existingIntervals = existing
+                )
+                if (newItems.isNotEmpty()) {
+                    revisionDao.insertAll(newItems)
+                }
+            }
+        }
+    }
+
+    suspend fun deleteSyllabusChapter(chapter: SyllabusChapterEntity) =
+        syllabusDao.delete(chapter)
+
+    // AI Quizzes
+    fun observeQuizzes(): Flow<List<QuizWithQuestions>> =
+        quizDao.observeAllWithQuestions()
+
+    fun observeQuiz(quizId: Long): Flow<QuizWithQuestions?> =
+        quizDao.observeByIdWithQuestions(quizId)
+
+    suspend fun saveGeneratedQuiz(
+        subjectName: String,
+        chapterName: String,
+        drafts: List<QuizQuestionDraft>
+    ): Long = db.withTransaction {
+        val cleanSubject = subjectName.trim()
+        val cleanChapter = chapterName.trim()
+        val title = if (cleanChapter.isNotBlank()) "$cleanChapter Quiz" else "$cleanSubject Quiz"
+        val quizId = quizDao.insertQuiz(
+            QuizEntity(
+                title = title,
+                subjectName = cleanSubject,
+                chapterName = cleanChapter,
+                totalQuestions = drafts.size,
+                lastScore = null
+            )
+        )
+        quizDao.insertQuestions(drafts.map { it.toEntity(quizId) })
+        quizId
+    }
+
+    suspend fun saveQuizAttempt(
+        quizId: Long,
+        questions: List<QuizQuestionEntity>,
+        selections: Map<Long, Int>
+    ): Int = db.withTransaction {
+        var score = 0
+        questions.forEach { q ->
+            val picked = selections[q.id]
+            if (picked == q.correctIndex) score++
+            quizDao.updateQuestionSelection(q.id, picked)
+        }
+        quizDao.updateQuizScore(quizId, score)
+        score
+    }
+
+    suspend fun deleteQuiz(quiz: QuizEntity) = quizDao.deleteQuiz(quiz)
+
+    // AI Flashcards
+    fun observeFlashcardDecks(): Flow<List<FlashcardDeckWithCards>> =
+        flashcardDao.observeAllDecksWithCards()
+
+    fun observeFlashcardDeck(deckId: Long): Flow<FlashcardDeckWithCards?> =
+        flashcardDao.observeDeckWithCards(deckId)
+
+    suspend fun saveGeneratedFlashcardDeck(
+        subjectName: String,
+        sourceLabel: String,
+        drafts: List<FlashcardDraft>
+    ): Long = db.withTransaction {
+        val cleanSubject = subjectName.trim()
+        val cleanSource = sourceLabel.trim()
+        val title = when {
+            cleanSource.isNotBlank() && cleanSource.length <= 42 -> cleanSource
+            cleanSource.isNotBlank() -> cleanSource.take(39).trimEnd() + "…"
+            cleanSubject.isNotBlank() -> "$cleanSubject Flashcards"
+            else -> "Study Flashcards"
+        }
+        val deckId = flashcardDao.insertDeck(
+            FlashcardDeckEntity(
+                title = title,
+                subjectName = cleanSubject,
+                sourceLabel = cleanSource.take(80)
+            )
+        )
+        flashcardDao.insertCards(drafts.map { it.toEntity(deckId) })
+        deckId
+    }
+
+    suspend fun setFlashcardStatus(cardId: Long, status: String) =
+        flashcardDao.updateCardStatus(cardId, status)
+
+    suspend fun resetFlashcardDeck(deckId: Long) =
+        flashcardDao.resetDeckStatuses(deckId, FlashcardStatus.UNSEEN)
+
+    suspend fun deleteFlashcardDeck(deck: FlashcardDeckEntity) =
+        flashcardDao.deleteDeck(deck)
+
+    // Analytics helper
+    fun observeAllAttendanceRecords(): Flow<List<AttendanceRecordEntity>> =
+        attendanceDao.observeAll()
+
+    // Spaced-repetition Revisions
+    fun observeRevisions(): Flow<List<RevisionItemEntity>> =
+        revisionDao.observeAll()
+
+    suspend fun setRevisionDone(id: Long, isDone: Boolean) =
+        revisionDao.setDone(
+            id = id,
+            isDone = isDone,
+            completedAt = if (isDone) System.currentTimeMillis() else null
+        )
+
+    suspend fun rescheduleRevisionToToday(id: Long, today: LocalDate = LocalDate.now()) =
+        revisionDao.reschedule(id, today.toEpochDay())
+
+    suspend fun deleteRevision(item: RevisionItemEntity) =
+        revisionDao.delete(item)
+
+    // AI Doubt Chat (last 100 messages saved locally)
+    fun observeChatMessages(): Flow<List<ChatMessageEntity>> =
+        chatDao.observeAll()
+
+    suspend fun addChatMessage(role: String, content: String, subjectTag: String = ""): Long {
+        val id = chatDao.insert(
+            ChatMessageEntity(
+                role = role,
+                content = content.trim(),
+                subjectTag = subjectTag.trim(),
+                createdAtMillis = System.currentTimeMillis()
+            )
+        )
+        chatDao.trimToLatest(100)
+        return id
+    }
+
+    suspend fun clearChatMessages() = chatDao.clearAll()
+
+    /**
+     * Optional one-tap sample Indian engineering semester data, only run when
+     * the user explicitly clicks "Load sample semester".
+     */
+    suspend fun loadSampleSemester() {
+        db.withTransaction {
+            if (subjectDao.count() > 0) return@withTransaction
+
+            val today = LocalDate.now()
+            val dsaId = subjectDao.insert(
+                SubjectEntity(name = "Data Structures & Algorithms", teacher = "Dr. Meera Nair", credits = 4)
+            )
+            val dbmsId = subjectDao.insert(
+                SubjectEntity(name = "Database Management Systems", teacher = "Prof. Rajesh Kulkarni", credits = 4)
+            )
+            val osId = subjectDao.insert(
+                SubjectEntity(name = "Operating Systems", teacher = "Dr. Ananya Sen", credits = 3)
+            )
+            val cnId = subjectDao.insert(
+                SubjectEntity(name = "Computer Networks", teacher = "Prof. Vikram Deshmukh", credits = 3)
+            )
+            val mathId = subjectDao.insert(
+                SubjectEntity(name = "Discrete Mathematics", teacher = "Dr. Sunita Verma", credits = 4)
+            )
+
+            // Timetable Mon–Sat
+            val schedule = listOf(
+                TimetableEntryEntity(subjectId = dsaId, dayOfWeek = DayOfWeek.MONDAY.value, startMinutes = 540, endMinutes = 600, room = "LT-101"),
+                TimetableEntryEntity(subjectId = dbmsId, dayOfWeek = DayOfWeek.MONDAY.value, startMinutes = 615, endMinutes = 675, room = "CS-204"),
+                TimetableEntryEntity(subjectId = mathId, dayOfWeek = DayOfWeek.MONDAY.value, startMinutes = 720, endMinutes = 780, room = "LT-102"),
+                TimetableEntryEntity(subjectId = osId, dayOfWeek = DayOfWeek.TUESDAY.value, startMinutes = 540, endMinutes = 600, room = "CS-201"),
+                TimetableEntryEntity(subjectId = cnId, dayOfWeek = DayOfWeek.TUESDAY.value, startMinutes = 615, endMinutes = 675, room = "CS-205"),
+                TimetableEntryEntity(subjectId = dsaId, dayOfWeek = DayOfWeek.TUESDAY.value, startMinutes = 840, endMinutes = 960, room = "Lab-3"),
+                TimetableEntryEntity(subjectId = mathId, dayOfWeek = DayOfWeek.WEDNESDAY.value, startMinutes = 540, endMinutes = 600, room = "LT-102"),
+                TimetableEntryEntity(subjectId = dbmsId, dayOfWeek = DayOfWeek.WEDNESDAY.value, startMinutes = 615, endMinutes = 675, room = "CS-204"),
+                TimetableEntryEntity(subjectId = osId, dayOfWeek = DayOfWeek.WEDNESDAY.value, startMinutes = 720, endMinutes = 780, room = "CS-201"),
+                TimetableEntryEntity(subjectId = cnId, dayOfWeek = DayOfWeek.THURSDAY.value, startMinutes = 540, endMinutes = 600, room = "CS-205"),
+                TimetableEntryEntity(subjectId = dsaId, dayOfWeek = DayOfWeek.THURSDAY.value, startMinutes = 615, endMinutes = 675, room = "LT-101"),
+                TimetableEntryEntity(subjectId = dbmsId, dayOfWeek = DayOfWeek.THURSDAY.value, startMinutes = 840, endMinutes = 960, room = "Lab-1"),
+                TimetableEntryEntity(subjectId = osId, dayOfWeek = DayOfWeek.FRIDAY.value, startMinutes = 540, endMinutes = 600, room = "CS-201"),
+                TimetableEntryEntity(subjectId = mathId, dayOfWeek = DayOfWeek.FRIDAY.value, startMinutes = 615, endMinutes = 675, room = "LT-102"),
+                TimetableEntryEntity(subjectId = cnId, dayOfWeek = DayOfWeek.FRIDAY.value, startMinutes = 720, endMinutes = 780, room = "CS-205"),
+                TimetableEntryEntity(subjectId = dsaId, dayOfWeek = DayOfWeek.SATURDAY.value, startMinutes = 600, endMinutes = 660, room = "LT-101"),
+                TimetableEntryEntity(subjectId = mathId, dayOfWeek = DayOfWeek.SATURDAY.value, startMinutes = 675, endMinutes = 735, room = "LT-102")
+            )
+            schedule.forEach { timetableDao.insert(it) }
+
+            // Attendance records (mix above and below 75% to demonstrate guidance)
+            suspend fun seedAttendance(subjectId: Long, present: Int, absent: Int) {
+                repeat(present) { i ->
+                    attendanceDao.insert(
+                        AttendanceRecordEntity(
+                            subjectId = subjectId,
+                            dateEpochDay = today.minusDays((i + 1).toLong()).toEpochDay(),
+                            isPresent = true
+                        )
+                    )
+                }
+                repeat(absent) { i ->
+                    attendanceDao.insert(
+                        AttendanceRecordEntity(
+                            subjectId = subjectId,
+                            dateEpochDay = today.minusDays((present + i + 1).toLong()).toEpochDay(),
+                            isPresent = false
+                        )
+                    )
+                }
+            }
+            seedAttendance(dsaId, present = 10, absent = 2)
+            seedAttendance(dbmsId, present = 8, absent = 2)
+            seedAttendance(osId, present = 6, absent = 3)   // 66.7% - warning state
+            seedAttendance(cnId, present = 9, absent = 1)
+            seedAttendance(mathId, present = 7, absent = 2)
+
+            // Exams
+            examDao.insert(ExamEntity(subjectId = dsaId, dateEpochDay = today.plusDays(6).toEpochDay(), type = ExamType.INTERNAL))
+            examDao.insert(ExamEntity(subjectId = dbmsId, dateEpochDay = today.plusDays(11).toEpochDay(), type = ExamType.INTERNAL))
+            examDao.insert(ExamEntity(subjectId = osId, dateEpochDay = today.plusDays(34).toEpochDay(), type = ExamType.END_SEM))
+            examDao.insert(ExamEntity(subjectId = cnId, dateEpochDay = today.plusDays(38).toEpochDay(), type = ExamType.END_SEM))
+
+            // Tasks
+            taskDao.insert(
+                TaskEntity(
+                    title = "Submit Binary Trees lab record",
+                    subjectId = dsaId,
+                    dueDateEpochDay = today.minusDays(1).toEpochDay(),
+                    isDone = false
+                )
+            )
+            taskDao.insert(
+                TaskEntity(
+                    title = "Normalization worksheet (1NF–BCNF)",
+                    subjectId = dbmsId,
+                    dueDateEpochDay = today.toEpochDay(),
+                    isDone = false
+                )
+            )
+            taskDao.insert(
+                TaskEntity(
+                    title = "CPU scheduling numericals set",
+                    subjectId = osId,
+                    dueDateEpochDay = today.plusDays(2).toEpochDay(),
+                    isDone = false
+                )
+            )
+            taskDao.insert(
+                TaskEntity(
+                    title = "Prepare OSI model revision notes",
+                    subjectId = cnId,
+                    dueDateEpochDay = today.plusDays(5).toEpochDay(),
+                    isDone = false
+                )
+            )
+            taskDao.insert(
+                TaskEntity(
+                    title = "Verify exam hall ticket details",
+                    subjectId = null,
+                    dueDateEpochDay = today.minusDays(2).toEpochDay(),
+                    isDone = true
+                )
+            )
+
+            // Sample GPA history (if empty)
+            if (gpaDao.count() == 0) {
+                gpaDao.insertAll(
+                    listOf(
+                        GpaEntryEntity(semester = 1, subjectName = "Engineering Mathematics I", credits = 4, gradePoint = 9, gradeLabel = "A+"),
+                        GpaEntryEntity(semester = 1, subjectName = "Programming in C", credits = 4, gradePoint = 10, gradeLabel = "O"),
+                        GpaEntryEntity(semester = 1, subjectName = "Engineering Physics", credits = 3, gradePoint = 8, gradeLabel = "A"),
+                        GpaEntryEntity(semester = 2, subjectName = "Engineering Mathematics II", credits = 4, gradePoint = 9, gradeLabel = "A+"),
+                        GpaEntryEntity(semester = 2, subjectName = "Digital Logic Design", credits = 3, gradePoint = 9, gradeLabel = "A+"),
+                        GpaEntryEntity(semester = 2, subjectName = "Data Structures", credits = 4, gradePoint = 8, gradeLabel = "A")
+                    )
+                )
+            }
+
+            // Sample syllabus chapters
+            if (syllabusDao.count() == 0) {
+                val now = System.currentTimeMillis()
+                syllabusDao.insertAll(
+                    listOf(
+                        SyllabusChapterEntity(subjectId = dsaId, title = "Arrays & Linked Lists", isDone = true, createdAtMillis = now + 1),
+                        SyllabusChapterEntity(subjectId = dsaId, title = "Stacks & Queues", isDone = true, createdAtMillis = now + 2),
+                        SyllabusChapterEntity(subjectId = dsaId, title = "Trees & Binary Search Trees", isDone = false, createdAtMillis = now + 3),
+                        SyllabusChapterEntity(subjectId = dsaId, title = "Graphs & Shortest Paths", isDone = false, createdAtMillis = now + 4),
+                        SyllabusChapterEntity(subjectId = dbmsId, title = "ER Modeling", isDone = true, createdAtMillis = now + 5),
+                        SyllabusChapterEntity(subjectId = dbmsId, title = "Relational Algebra & SQL", isDone = true, createdAtMillis = now + 6),
+                        SyllabusChapterEntity(subjectId = dbmsId, title = "Normalization (1NF–BCNF)", isDone = false, createdAtMillis = now + 7),
+                        SyllabusChapterEntity(subjectId = osId, title = "Processes & CPU Scheduling", isDone = true, createdAtMillis = now + 8),
+                        SyllabusChapterEntity(subjectId = osId, title = "Deadlocks & Synchronization", isDone = false, createdAtMillis = now + 9)
+                    )
+                )
+            }
+
+            // Sample 3-day study streak
+            if (studySessionDao.count() == 0) {
+                val now = System.currentTimeMillis()
+                studySessionDao.insertAll(
+                    listOf(
+                        StudySessionEntity(subjectId = dsaId, subjectName = "Data Structures & Algorithms", modeLabel = "25/5", durationMinutes = 25, dateEpochDay = today.minusDays(2).toEpochDay(), completedAtMillis = now - 2L * 86_400_000L),
+                        StudySessionEntity(subjectId = dbmsId, subjectName = "Database Management Systems", modeLabel = "50/10", durationMinutes = 50, dateEpochDay = today.minusDays(1).toEpochDay(), completedAtMillis = now - 86_400_000L),
+                        StudySessionEntity(subjectId = osId, subjectName = "Operating Systems", modeLabel = "25/5", durationMinutes = 25, dateEpochDay = today.toEpochDay(), completedAtMillis = now - 1_800_000L)
+                    )
+                )
+            }
+        }
+        reminderScheduler.rescheduleAllAsync()
+    }
+}

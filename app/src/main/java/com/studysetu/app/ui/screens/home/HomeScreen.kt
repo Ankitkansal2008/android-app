@@ -1,0 +1,805 @@
+package com.studysetu.app.ui.screens.home
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Chat
+import androidx.compose.material.icons.automirrored.rounded.EventNote
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.AutoStories
+import androidx.compose.material.icons.rounded.Autorenew
+import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.LocalFireDepartment
+import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.Quiz
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.School
+import androidx.compose.material.icons.rounded.TaskAlt
+import androidx.compose.material.icons.rounded.Weekend
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.studysetu.app.data.local.model.ExamWithSubject
+import com.studysetu.app.data.local.model.TaskWithSubject
+import com.studysetu.app.data.local.model.TimetableWithSubject
+import com.studysetu.app.ui.components.EmptyStateCard
+import com.studysetu.app.ui.components.SectionHeader
+import com.studysetu.app.ui.components.StudyBadge
+import com.studysetu.app.ui.components.StudyCard
+import com.studysetu.app.ui.components.StudyTopBar
+import com.studysetu.app.ui.theme.StudyTheme
+import com.studysetu.app.util.AttendanceStatus
+import com.studysetu.app.util.Formatters
+import com.studysetu.app.util.StudyCalculators
+import com.studysetu.app.util.StudyStreakSummary
+import com.studysetu.app.util.StudyToolsCalculators
+
+@Composable
+fun HomeScreen(
+    viewModel: HomeViewModel,
+    onOpenSubjects: () -> Unit,
+    onOpenExams: () -> Unit,
+    onOpenGpa: () -> Unit,
+    onOpenReminders: () -> Unit,
+    onOpenStudyPlan: () -> Unit,
+    onOpenPractice: () -> Unit,
+    onOpenRevisions: () -> Unit = {},
+    onOpenAnalytics: () -> Unit = {},
+    onOpenDoubtChat: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
+    onOpenTimetable: () -> Unit,
+    onOpenAttendance: () -> Unit,
+    onOpenStudy: () -> Unit,
+    onOpenTasks: () -> Unit
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        StudyTopBar(
+            title = "StudySetu",
+            subtitle = Formatters.formatTodayHeader(state.today),
+            onOpenSubjects = onOpenSubjects,
+            onOpenExams = onOpenExams,
+            onOpenGpa = onOpenGpa,
+            onOpenReminders = onOpenReminders,
+            onOpenStudyPlan = onOpenStudyPlan,
+            onOpenPractice = onOpenPractice,
+            onOpenRevisions = onOpenRevisions,
+            onOpenAnalytics = onOpenAnalytics,
+            onOpenDoubtChat = onOpenDoubtChat,
+            onOpenSettings = onOpenSettings
+        )
+
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            // Quick-access grid for secondary screens
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        QuickAccessPill(
+                            icon = Icons.AutoMirrored.Rounded.MenuBook,
+                            label = if (state.subjectCount > 0) "Subjects (${state.subjectCount})" else "Subjects",
+                            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            onClick = onOpenSubjects,
+                            modifier = Modifier.weight(1f)
+                        )
+                        QuickAccessPill(
+                            icon = Icons.AutoMirrored.Rounded.EventNote,
+                            label = "Exams",
+                            containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.85f),
+                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                            onClick = onOpenExams,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        QuickAccessPill(
+                            icon = Icons.Rounded.School,
+                            label = "SGPA / CGPA",
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.78f),
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            onClick = onOpenGpa,
+                            modifier = Modifier.weight(1f)
+                        )
+                        QuickAccessPill(
+                            icon = Icons.Rounded.Notifications,
+                            label = "Reminders",
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            onClick = onOpenReminders,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        QuickAccessPill(
+                            icon = Icons.Rounded.AutoAwesome,
+                            label = if (state.studyPlanTotalCount > 0) {
+                                "Study Plan (${state.studyPlanDoneCount}/${state.studyPlanTotalCount})"
+                            } else {
+                                "Study Plan"
+                            },
+                            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            onClick = onOpenStudyPlan,
+                            modifier = Modifier.weight(1f)
+                        )
+                        QuickAccessPill(
+                            icon = Icons.Rounded.Quiz,
+                            label = "Quiz & Cards",
+                            containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.55f),
+                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                            onClick = onOpenPractice,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        QuickAccessPill(
+                            icon = Icons.Rounded.Autorenew,
+                            label = if (state.revisionsDueCount > 0) {
+                                "Revisions (${state.revisionsDueCount})"
+                            } else {
+                                "Revisions"
+                            },
+                            containerColor = if (state.revisionsDueCount > 0) {
+                                StudyTheme.semanticColors.warningContainer
+                            } else {
+                                MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)
+                            },
+                            contentColor = if (state.revisionsDueCount > 0) {
+                                MaterialTheme.colorScheme.onSurface
+                            } else {
+                                MaterialTheme.colorScheme.onSecondaryContainer
+                            },
+                            onClick = onOpenRevisions,
+                            modifier = Modifier.weight(1f)
+                        )
+                        QuickAccessPill(
+                            icon = Icons.Rounded.BarChart,
+                            label = "Analytics",
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            onClick = onOpenAnalytics,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    QuickAccessPill(
+                        icon = Icons.AutoMirrored.Rounded.Chat,
+                        label = "AI Doubt Chat — Ask Gemini & save offline",
+                        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        onClick = onOpenDoubtChat,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+
+            if (!state.hasSubjects) {
+                item {
+                    EmptyStateCard(
+                        icon = Icons.Rounded.AutoStories,
+                        title = "Welcome to your offline planner",
+                        message = "Add your semester subjects to build your timetable, track attendance, calculate SGPA/CGPA, and stay ahead of exams and assignments.",
+                        primaryActionLabel = "Add first subject",
+                        onPrimaryAction = onOpenSubjects,
+                        secondaryActionLabel = "Load sample semester",
+                        onSecondaryAction = viewModel::loadSampleSemester
+                    )
+                }
+            }
+
+            // Summary row: Overall Attendance + Next Exam countdown
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    AttendanceSummaryTile(
+                        present = state.overallAttendance.presentCount,
+                        total = state.overallAttendance.totalCount,
+                        percentage = state.overallAttendance.percentage,
+                        targetPercent = state.overallTargetPercent,
+                        onClick = onOpenAttendance,
+                        modifier = Modifier.weight(1f)
+                    )
+                    NextExamTile(
+                        nextExam = state.nextExam,
+                        today = state.today,
+                        onClick = onOpenExams,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+
+            // Study Streak card
+            item {
+                StudyStreakCard(
+                    streak = state.streak,
+                    onClick = onOpenStudy
+                )
+            }
+
+            // Today's Classes
+            item {
+                SectionHeader(
+                    title = "Today's Classes",
+                    badgeText = if (state.todayClasses.isNotEmpty()) "${state.todayClasses.size}" else null,
+                    actionLabel = "Timetable",
+                    onAction = onOpenTimetable,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+            }
+
+            if (state.isSunday) {
+                item {
+                    StudyCard(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Weekend,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                            Column {
+                                Text(
+                                    text = "Sunday — No scheduled classes",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = "Catch up on notes or review tomorrow's timetable.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+            } else if (state.todayClasses.isEmpty()) {
+                item {
+                    StudyCard(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                        onClick = onOpenTimetable
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Schedule,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Column {
+                                Text(
+                                    text = "No classes scheduled today",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = "Tap to add your weekly Mon–Sat timetable.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+            } else {
+                items(state.todayClasses, key = { "cls_${it.entry.id}" }) { item ->
+                    TodayClassCard(item = item, onClick = onOpenTimetable)
+                }
+            }
+
+            // Due Tasks (Overdue + Today)
+            val dueTasks = state.overdueTasks + state.todayTasks
+            item {
+                val badge = when {
+                    state.overdueTasks.isNotEmpty() -> "${state.overdueTasks.size} overdue"
+                    dueTasks.isNotEmpty() -> "${dueTasks.size} due"
+                    else -> null
+                }
+                val badgeBg = if (state.overdueTasks.isNotEmpty()) {
+                    StudyTheme.semanticColors.dangerContainer
+                } else {
+                    MaterialTheme.colorScheme.primaryContainer
+                }
+                val badgeFg = if (state.overdueTasks.isNotEmpty()) {
+                    StudyTheme.semanticColors.danger
+                } else {
+                    MaterialTheme.colorScheme.onPrimaryContainer
+                }
+
+                SectionHeader(
+                    title = "Due Tasks",
+                    badgeText = badge,
+                    badgeContainerColor = badgeBg,
+                    badgeContentColor = badgeFg,
+                    actionLabel = "All tasks",
+                    onAction = onOpenTasks,
+                    modifier = Modifier.padding(top = 6.dp)
+                )
+            }
+
+            if (dueTasks.isEmpty()) {
+                item {
+                    StudyCard(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                        onClick = onOpenTasks
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.TaskAlt,
+                                contentDescription = null,
+                                tint = StudyTheme.semanticColors.good
+                            )
+                            Column {
+                                Text(
+                                    text = "All caught up for today",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                val sub = if (state.upcomingTasksCount > 0) {
+                                    "${state.upcomingTasksCount} upcoming ${if (state.upcomingTasksCount == 1) "task" else "tasks"} scheduled."
+                                } else {
+                                    "Tap to add an assignment or reminder."
+                                }
+                                Text(
+                                    text = sub,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+            } else {
+                items(dueTasks.take(5), key = { "task_${it.task.id}" }) { taskItem ->
+                    val isOverdue = taskItem.task.dueDateEpochDay < state.today.toEpochDay()
+                    HomeTaskCard(
+                        item = taskItem,
+                        isOverdue = isOverdue,
+                        onToggleDone = { checked -> viewModel.toggleTaskDone(taskItem.task.id, checked) },
+                        onClick = onOpenTasks
+                    )
+                }
+            }
+
+            item { Spacer(Modifier.height(12.dp)) }
+        }
+    }
+}
+
+@Composable
+private fun QuickAccessPill(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    containerColor: androidx.compose.ui.graphics.Color,
+    contentColor: androidx.compose.ui.graphics.Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(14.dp),
+        color = containerColor,
+        onClick = onClick
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier.size(18.dp)
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                color = contentColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun AttendanceSummaryTile(
+    present: Int,
+    total: Int,
+    percentage: Float?,
+    targetPercent: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val semantic = StudyTheme.semanticColors
+    val status = StudyCalculators.attendanceStatus(percentage, targetPercent)
+    val accent = when (status) {
+        AttendanceStatus.HEALTHY -> semantic.good
+        AttendanceStatus.WARNING -> semantic.warning
+        AttendanceStatus.CRITICAL -> semantic.danger
+        AttendanceStatus.NO_CLASSES -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+
+    StudyCard(onClick = onClick, modifier = modifier) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.CheckCircle,
+                contentDescription = null,
+                tint = accent,
+                modifier = Modifier.size(16.dp)
+            )
+            Text(
+                text = "Attendance",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Spacer(Modifier.height(10.dp))
+        Text(
+            text = Formatters.formatPercent(percentage),
+            style = MaterialTheme.typography.displaySmall.copy(fontFeatureSettings = "tnum"),
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Spacer(Modifier.height(8.dp))
+        LinearProgressIndicator(
+            progress = { ((percentage ?: 0f) / 100f).coerceIn(0f, 1f) },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(6.dp)
+                .clip(RoundedCornerShape(3.dp)),
+            color = accent,
+            trackColor = MaterialTheme.colorScheme.surfaceVariant,
+            strokeCap = StrokeCap.Round
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = if (total == 0) "Target $targetPercent% · No logs" else "$present / $total · Target $targetPercent%",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+private fun NextExamTile(
+    nextExam: ExamWithSubject?,
+    today: java.time.LocalDate,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    StudyCard(onClick = onClick, modifier = modifier) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.EventNote,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.tertiary,
+                modifier = Modifier.size(16.dp)
+            )
+            Text(
+                text = "Next Exam",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Spacer(Modifier.height(10.dp))
+        if (nextExam == null) {
+            Text(
+                text = "—",
+                style = MaterialTheme.typography.displaySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(14.dp))
+            Text(
+                text = "No upcoming exams",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2
+            )
+        } else {
+            val days = StudyCalculators.daysUntil(nextExam.exam.dateEpochDay, today)
+            val (main, unit) = Formatters.formatCountdownUnit(days)
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(
+                    text = main,
+                    style = MaterialTheme.typography.displaySmall.copy(fontFeatureSettings = "tnum"),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                if (days >= 1) {
+                    Spacer(Modifier.width(5.dp))
+                    Text(
+                        text = unit,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = 5.dp)
+                    )
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = nextExam.subjectName,
+                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(Modifier.height(4.dp))
+            StudyBadge(
+                text = "${nextExam.exam.type.label} · ${Formatters.formatShortDate(nextExam.exam.dateEpochDay)}",
+                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+            )
+        }
+    }
+}
+
+@Composable
+private fun TodayClassCard(
+    item: TimetableWithSubject,
+    onClick: () -> Unit
+) {
+    StudyCard(onClick = onClick) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(4.dp)
+                    .height(44.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(MaterialTheme.colorScheme.primary)
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = item.subjectName,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(Modifier.height(4.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Schedule,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Text(
+                        text = Formatters.formatTimeRange(item.entry.startMinutes, item.entry.endMinutes),
+                        style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            if (item.entry.room.isNotBlank()) {
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = MaterialTheme.colorScheme.secondaryContainer
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.LocationOn,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.size(13.dp)
+                        )
+                        Text(
+                            text = item.entry.room,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeTaskCard(
+    item: TaskWithSubject,
+    isOverdue: Boolean,
+    onToggleDone: (Boolean) -> Unit,
+    onClick: () -> Unit
+) {
+    val semantic = StudyTheme.semanticColors
+    StudyCard(onClick = onClick) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Checkbox(
+                checked = item.task.isDone,
+                onCheckedChange = onToggleDone,
+                colors = CheckboxDefaults.colors(checkedColor = MaterialTheme.colorScheme.primary)
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = item.task.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(Modifier.height(4.dp))
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    StudyBadge(
+                        text = if (isOverdue) {
+                            "Overdue · ${Formatters.formatShortDate(item.task.dueDateEpochDay)}"
+                        } else {
+                            "Due today"
+                        },
+                        containerColor = if (isOverdue) semantic.dangerContainer else MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = if (isOverdue) semantic.danger else MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                    if (!item.subjectName.isNullOrBlank()) {
+                        Text(
+                            text = item.subjectName,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StudyStreakCard(
+    streak: StudyStreakSummary,
+    onClick: () -> Unit
+) {
+    val active = streak.currentStreakDays > 0
+    val containerColor = if (active) {
+        MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.65f)
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerLow
+    }
+    val contentTint = if (active) {
+        MaterialTheme.colorScheme.onTertiaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+
+    StudyCard(
+        containerColor = containerColor,
+        onClick = onClick
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.weight(1f)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(42.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(
+                            if (active) MaterialTheme.colorScheme.tertiary.copy(alpha = 0.16f)
+                            else MaterialTheme.colorScheme.surfaceVariant
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.LocalFireDepartment,
+                        contentDescription = null,
+                        tint = if (active) MaterialTheme.colorScheme.tertiary else contentTint,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+                Column {
+                    Text(
+                        text = when (streak.currentStreakDays) {
+                            0 -> "Start a study streak"
+                            1 -> "1-day study streak"
+                            else -> "${streak.currentStreakDays}-day study streak"
+                        },
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = if (active) contentTint else MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    val sub = when {
+                        streak.studiedToday -> "${StudyToolsCalculators.formatFocusTotal(streak.todayMinutes)} focused today (${streak.todaySessionsCount} ${if (streak.todaySessionsCount == 1) "session" else "sessions"})"
+                        streak.currentStreakDays > 0 -> "Complete a session today to keep it going!"
+                        else -> "Tap to run a 25/5 or 50/10 Pomodoro timer."
+                    }
+                    Text(
+                        text = sub,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = contentTint.copy(alpha = 0.85f)
+                    )
+                }
+            }
+            StudyBadge(
+                text = "Study",
+                containerColor = MaterialTheme.colorScheme.surface,
+                contentColor = MaterialTheme.colorScheme.primary
+            )
+        }
+    }
+}
+

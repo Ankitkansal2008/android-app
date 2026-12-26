@@ -1,0 +1,14 @@
+name = "studysetu-ai-proxy"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+# Create a KV namespace with:
+#   wrangler kv namespace create RATE_LIMIT_KV
+# Then replace the placeholder id below with the printed namespace id.
+[[kv_namespaces]]
+binding = "RATE_LIMIT_KV"
+id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+
+# Store secrets via Wrangler (never commit real values here):
+#   wrangler secret put GEMINI_API_KEY
+#   wrangler secret put AI_PROXY_TOKEN   # optional shared app token

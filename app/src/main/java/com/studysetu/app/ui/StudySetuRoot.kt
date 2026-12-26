@@ -1,0 +1,437 @@
+package com.studysetu.app.ui
+
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.studysetu.app.data.repository.StudyRepository
+import com.studysetu.app.ui.navigation.Destinations
+import com.studysetu.app.ui.navigation.bottomNavItems
+import com.studysetu.app.ui.screens.analytics.AnalyticsScreen
+import com.studysetu.app.ui.screens.analytics.AnalyticsViewModel
+import com.studysetu.app.ui.screens.attendance.AttendanceScreen
+import com.studysetu.app.ui.screens.attendance.AttendanceViewModel
+import com.studysetu.app.ui.screens.chat.DoubtChatScreen
+import com.studysetu.app.ui.screens.chat.DoubtChatViewModel
+import com.studysetu.app.ui.screens.exams.ExamsScreen
+import com.studysetu.app.ui.screens.exams.ExamsViewModel
+import com.studysetu.app.ui.screens.gpa.GpaScreen
+import com.studysetu.app.ui.screens.gpa.GpaViewModel
+import com.studysetu.app.ui.screens.home.HomeScreen
+import com.studysetu.app.ui.screens.home.HomeViewModel
+import com.studysetu.app.ui.screens.practice.FlashcardStudyScreen
+import com.studysetu.app.ui.screens.practice.PracticeHubScreen
+import com.studysetu.app.ui.screens.practice.PracticeTab
+import com.studysetu.app.ui.screens.practice.PracticeViewModel
+import com.studysetu.app.ui.screens.practice.QuizPlayScreen
+import com.studysetu.app.ui.screens.reminders.RemindersScreen
+import com.studysetu.app.ui.screens.reminders.RemindersViewModel
+import com.studysetu.app.ui.screens.revisions.RevisionsScreen
+import com.studysetu.app.ui.screens.revisions.RevisionsViewModel
+import com.studysetu.app.ui.screens.settings.SettingsScreen
+import com.studysetu.app.ui.screens.settings.SettingsViewModel
+import com.studysetu.app.ui.screens.study.StudyScreen
+import com.studysetu.app.ui.screens.study.StudyTabMode
+import com.studysetu.app.ui.screens.study.StudyViewModel
+import com.studysetu.app.ui.screens.studyplan.StudyPlanScreen
+import com.studysetu.app.ui.screens.studyplan.StudyPlanViewModel
+import com.studysetu.app.ui.screens.subjects.SubjectsScreen
+import com.studysetu.app.ui.screens.subjects.SubjectsViewModel
+import com.studysetu.app.ui.screens.tasks.TasksScreen
+import com.studysetu.app.ui.screens.tasks.TasksViewModel
+import com.studysetu.app.ui.screens.timetable.TimetableImportScreen
+import com.studysetu.app.ui.screens.timetable.TimetableImportViewModel
+import com.studysetu.app.ui.screens.timetable.TimetableScreen
+import com.studysetu.app.ui.screens.timetable.TimetableViewModel
+
+class StudyViewModelFactory<T : ViewModel>(
+    private val creator: () -> T
+) : ViewModelProvider.Factory {
+    @Suppress("UNCHECKED_CAST")
+    override fun <VM : ViewModel> create(modelClass: Class<VM>): VM = creator() as VM
+}
+
+@Composable
+fun StudySetuRoot(repository: StudyRepository) {
+    val navController = rememberNavController()
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route
+
+    // Kept at root scope so an active Pomodoro timer keeps ticking when switching tabs
+    val sharedStudyVm: StudyViewModel = viewModel(
+        factory = StudyViewModelFactory { StudyViewModel(repository) }
+    )
+    // Shared across Practice hub, Quiz player, and Flashcard flip screens
+    val sharedPracticeVm: PracticeViewModel = viewModel(
+        factory = StudyViewModelFactory { PracticeViewModel(repository) }
+    )
+
+    val showBottomBar = currentRoute in bottomNavItems.map { it.destination.route }
+
+    fun navigateTopLevel(destination: Destinations) {
+        navController.navigate(destination.route) {
+            popUpTo(navController.graph.findStartDestination().id) {
+                saveState = true
+            }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+
+    fun navigateSecondary(destination: Destinations) {
+        navController.navigate(destination.route) {
+            launchSingleTop = true
+        }
+    }
+
+    fun openPractice(tab: String = "quizzes", subject: String = "", chapter: String = "") {
+        navController.navigate(Destinations.Practice.createRoute(tab, subject, chapter)) {
+            launchSingleTop = true
+        }
+    }
+
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        bottomBar = {
+            if (showBottomBar) {
+                NavigationBar(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 0.dp
+                ) {
+                    bottomNavItems.forEach { item ->
+                        val selected = currentRoute == item.destination.route
+                        NavigationBarItem(
+                            selected = selected,
+                            onClick = { navigateTopLevel(item.destination) },
+                            icon = {
+                                Icon(
+                                    imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
+                                    contentDescription = item.destination.label
+                                )
+                            },
+                            label = {
+                                Text(
+                                    text = item.destination.label,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    maxLines = 1
+                                )
+                            },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                selectedTextColor = MaterialTheme.colorScheme.primary,
+                                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        )
+                    }
+                }
+            }
+        }
+    ) { innerPadding ->
+        NavHost(
+            navController = navController,
+            startDestination = Destinations.Home.route,
+            modifier = Modifier.padding(innerPadding)
+        ) {
+            composable(Destinations.Home.route) {
+                val vm: HomeViewModel = viewModel(
+                    factory = StudyViewModelFactory { HomeViewModel(repository) }
+                )
+                HomeScreen(
+                    viewModel = vm,
+                    onOpenSubjects = { navigateSecondary(Destinations.Subjects) },
+                    onOpenExams = { navigateSecondary(Destinations.Exams) },
+                    onOpenGpa = { navigateSecondary(Destinations.Gpa) },
+                    onOpenReminders = { navigateSecondary(Destinations.Reminders) },
+                    onOpenStudyPlan = { navigateSecondary(Destinations.StudyPlan) },
+                    onOpenPractice = { openPractice() },
+                    onOpenRevisions = { navigateSecondary(Destinations.Revisions) },
+                    onOpenAnalytics = { navigateSecondary(Destinations.Analytics) },
+                    onOpenDoubtChat = { navigateSecondary(Destinations.DoubtChat) },
+                    onOpenSettings = { navigateSecondary(Destinations.Settings) },
+                    onOpenTimetable = { navigateTopLevel(Destinations.Timetable) },
+                    onOpenAttendance = { navigateTopLevel(Destinations.Attendance) },
+                    onOpenStudy = { navigateTopLevel(Destinations.Study) },
+                    onOpenTasks = { navigateTopLevel(Destinations.Tasks) }
+                )
+            }
+
+            composable(Destinations.Timetable.route) { entry ->
+                val vm: TimetableViewModel = viewModel(
+                    factory = StudyViewModelFactory { TimetableViewModel(repository) }
+                )
+                val importMsg by entry.savedStateHandle
+                    .getStateFlow<String?>("import_message", null)
+                    .collectAsState()
+                TimetableScreen(
+                    viewModel = vm,
+                    onOpenSubjects = { navigateSecondary(Destinations.Subjects) },
+                    onOpenExams = { navigateSecondary(Destinations.Exams) },
+                    onOpenGpa = { navigateSecondary(Destinations.Gpa) },
+                    onOpenReminders = { navigateSecondary(Destinations.Reminders) },
+                    onOpenStudyPlan = { navigateSecondary(Destinations.StudyPlan) },
+                    onOpenPractice = { openPractice() },
+                    onOpenRevisions = { navigateSecondary(Destinations.Revisions) },
+                    onOpenAnalytics = { navigateSecondary(Destinations.Analytics) },
+                    onOpenDoubtChat = { navigateSecondary(Destinations.DoubtChat) },
+                    onOpenSettings = { navigateSecondary(Destinations.Settings) },
+                    onImportTimetable = { navigateSecondary(Destinations.TimetableImport) },
+                    importMessage = importMsg,
+                    onImportMessageConsumed = {
+                        entry.savedStateHandle["import_message"] = null
+                    }
+                )
+            }
+
+            composable(Destinations.TimetableImport.route) {
+                val vm: TimetableImportViewModel = viewModel(
+                    factory = StudyViewModelFactory { TimetableImportViewModel(repository) }
+                )
+                TimetableImportScreen(
+                    viewModel = vm,
+                    onBack = { navController.popBackStack() },
+                    onSaved = { savedClasses, createdSubjects ->
+                        val msg = buildString {
+                            append("Imported $savedClasses ${if (savedClasses == 1) "class" else "classes"}")
+                            if (createdSubjects > 0) {
+                                append(" ($createdSubjects new ${if (createdSubjects == 1) "subject" else "subjects"})")
+                            }
+                        }
+                        navController.previousBackStackEntry?.savedStateHandle?.set("import_message", msg)
+                        navController.popBackStack()
+                    },
+                    onOpenSettings = { navigateSecondary(Destinations.Settings) }
+                )
+            }
+
+            composable(Destinations.Attendance.route) {
+                val vm: AttendanceViewModel = viewModel(
+                    factory = StudyViewModelFactory { AttendanceViewModel(repository) }
+                )
+                AttendanceScreen(
+                    viewModel = vm,
+                    onOpenSubjects = { navigateSecondary(Destinations.Subjects) },
+                    onOpenExams = { navigateSecondary(Destinations.Exams) },
+                    onOpenGpa = { navigateSecondary(Destinations.Gpa) },
+                    onOpenReminders = { navigateSecondary(Destinations.Reminders) },
+                    onOpenStudyPlan = { navigateSecondary(Destinations.StudyPlan) },
+                    onOpenPractice = { openPractice() },
+                    onOpenRevisions = { navigateSecondary(Destinations.Revisions) },
+                    onOpenAnalytics = { navigateSecondary(Destinations.Analytics) },
+                    onOpenDoubtChat = { navigateSecondary(Destinations.DoubtChat) },
+                    onOpenSettings = { navigateSecondary(Destinations.Settings) }
+                )
+            }
+
+            composable(Destinations.Study.route) {
+                StudyScreen(
+                    viewModel = sharedStudyVm,
+                    onOpenSubjects = { navigateSecondary(Destinations.Subjects) },
+                    onOpenExams = { navigateSecondary(Destinations.Exams) },
+                    onOpenGpa = { navigateSecondary(Destinations.Gpa) },
+                    onOpenReminders = { navigateSecondary(Destinations.Reminders) },
+                    onOpenStudyPlan = { navigateSecondary(Destinations.StudyPlan) },
+                    onOpenPractice = { tab, subject, chapter -> openPractice(tab, subject, chapter) },
+                    onOpenRevisions = { navigateSecondary(Destinations.Revisions) },
+                    onOpenAnalytics = { navigateSecondary(Destinations.Analytics) },
+                    onOpenDoubtChat = { navigateSecondary(Destinations.DoubtChat) },
+                    onOpenSettings = { navigateSecondary(Destinations.Settings) }
+                )
+            }
+
+            composable(Destinations.Tasks.route) {
+                val vm: TasksViewModel = viewModel(
+                    factory = StudyViewModelFactory { TasksViewModel(repository) }
+                )
+                TasksScreen(
+                    viewModel = vm,
+                    onOpenSubjects = { navigateSecondary(Destinations.Subjects) },
+                    onOpenExams = { navigateSecondary(Destinations.Exams) },
+                    onOpenGpa = { navigateSecondary(Destinations.Gpa) },
+                    onOpenReminders = { navigateSecondary(Destinations.Reminders) },
+                    onOpenStudyPlan = { navigateSecondary(Destinations.StudyPlan) },
+                    onOpenPractice = { openPractice() },
+                    onOpenRevisions = { navigateSecondary(Destinations.Revisions) },
+                    onOpenAnalytics = { navigateSecondary(Destinations.Analytics) },
+                    onOpenDoubtChat = { navigateSecondary(Destinations.DoubtChat) },
+                    onOpenSettings = { navigateSecondary(Destinations.Settings) }
+                )
+            }
+
+            composable(Destinations.Subjects.route) {
+                val vm: SubjectsViewModel = viewModel(
+                    factory = StudyViewModelFactory { SubjectsViewModel(repository) }
+                )
+                SubjectsScreen(
+                    viewModel = vm,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+
+            composable(Destinations.Exams.route) {
+                val vm: ExamsViewModel = viewModel(
+                    factory = StudyViewModelFactory { ExamsViewModel(repository) }
+                )
+                ExamsScreen(
+                    viewModel = vm,
+                    onBack = { navController.popBackStack() },
+                    onOpenSubjects = { navigateSecondary(Destinations.Subjects) }
+                )
+            }
+
+            composable(Destinations.Gpa.route) {
+                val vm: GpaViewModel = viewModel(
+                    factory = StudyViewModelFactory { GpaViewModel(repository) }
+                )
+                GpaScreen(
+                    viewModel = vm,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+
+            composable(Destinations.Reminders.route) {
+                val vm: RemindersViewModel = viewModel(
+                    factory = StudyViewModelFactory { RemindersViewModel(repository) }
+                )
+                RemindersScreen(
+                    viewModel = vm,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+
+            composable(Destinations.StudyPlan.route) {
+                val vm: StudyPlanViewModel = viewModel(
+                    factory = StudyViewModelFactory { StudyPlanViewModel(repository) }
+                )
+                StudyPlanScreen(
+                    viewModel = vm,
+                    onBack = { navController.popBackStack() },
+                    onOpenSubjects = { navigateSecondary(Destinations.Subjects) },
+                    onOpenSettings = { navigateSecondary(Destinations.Settings) }
+                )
+            }
+
+            composable(
+                route = Destinations.Practice.route,
+                arguments = listOf(
+                    navArgument("tab") { type = NavType.StringType; defaultValue = "quizzes" },
+                    navArgument("subject") { type = NavType.StringType; defaultValue = "" },
+                    navArgument("chapter") { type = NavType.StringType; defaultValue = "" }
+                )
+            ) { entry ->
+                val tabArg = entry.arguments?.getString("tab").orEmpty()
+                val subjectArg = entry.arguments?.getString("subject").orEmpty()
+                val chapterArg = entry.arguments?.getString("chapter").orEmpty()
+                val initialTab = if (tabArg.equals("flashcards", ignoreCase = true)) {
+                    PracticeTab.FLASHCARDS
+                } else {
+                    PracticeTab.QUIZZES
+                }
+
+                PracticeHubScreen(
+                    viewModel = sharedPracticeVm,
+                    initialTab = initialTab,
+                    initialSubject = subjectArg,
+                    initialChapter = chapterArg,
+                    onBack = { navController.popBackStack() },
+                    onOpenQuiz = { quizId ->
+                        navController.navigate(Destinations.QuizPlay.createRoute(quizId))
+                    },
+                    onOpenDeck = { deckId ->
+                        navController.navigate(Destinations.FlashcardStudy.createRoute(deckId))
+                    },
+                    onOpenSettings = { navigateSecondary(Destinations.Settings) }
+                )
+            }
+
+            composable(
+                route = Destinations.QuizPlay.route,
+                arguments = listOf(navArgument("quizId") { type = NavType.LongType })
+            ) { entry ->
+                val quizId = entry.arguments?.getLong("quizId") ?: -1L
+                QuizPlayScreen(
+                    quizId = quizId,
+                    viewModel = sharedPracticeVm,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+
+            composable(
+                route = Destinations.FlashcardStudy.route,
+                arguments = listOf(navArgument("deckId") { type = NavType.LongType })
+            ) { entry ->
+                val deckId = entry.arguments?.getLong("deckId") ?: -1L
+                FlashcardStudyScreen(
+                    deckId = deckId,
+                    viewModel = sharedPracticeVm,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+
+            composable(Destinations.Revisions.route) {
+                val vm: RevisionsViewModel = viewModel(
+                    factory = StudyViewModelFactory { RevisionsViewModel(repository) }
+                )
+                RevisionsScreen(
+                    viewModel = vm,
+                    onBack = { navController.popBackStack() },
+                    onOpenSyllabus = {
+                        sharedStudyVm.setTabMode(StudyTabMode.SYLLABUS)
+                        navigateTopLevel(Destinations.Study)
+                    }
+                )
+            }
+
+            composable(Destinations.Analytics.route) {
+                val vm: AnalyticsViewModel = viewModel(
+                    factory = StudyViewModelFactory { AnalyticsViewModel(repository) }
+                )
+                AnalyticsScreen(
+                    viewModel = vm,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+
+            composable(Destinations.DoubtChat.route) {
+                val vm: DoubtChatViewModel = viewModel(
+                    factory = StudyViewModelFactory { DoubtChatViewModel(repository) }
+                )
+                DoubtChatScreen(
+                    viewModel = vm,
+                    onBack = { navController.popBackStack() },
+                    onOpenSettings = { navigateSecondary(Destinations.Settings) }
+                )
+            }
+
+            composable(Destinations.Settings.route) {
+                val vm: SettingsViewModel = viewModel(
+                    factory = StudyViewModelFactory { SettingsViewModel(repository) }
+                )
+                SettingsScreen(
+                    viewModel = vm,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+        }
+    }
+}

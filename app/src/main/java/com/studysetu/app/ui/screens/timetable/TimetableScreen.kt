@@ -1,0 +1,923 @@
+package com.studysetu.app.ui.screens.timetable
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.studysetu.app.data.local.entity.SubjectEntity
+import com.studysetu.app.data.local.entity.TimetableEntryEntity
+import com.studysetu.app.data.local.model.TimetableWithSubject
+import com.studysetu.app.ui.components.ConfirmDeleteDialog
+import com.studysetu.app.ui.components.EmptyStateCard
+import com.studysetu.app.ui.components.StudyBadge
+import com.studysetu.app.ui.components.StudyCard
+import com.studysetu.app.ui.components.StudyTimePickerDialog
+import com.studysetu.app.ui.components.StudyTopBar
+import com.studysetu.app.ui.components.SubjectDropdown
+import com.studysetu.app.util.Formatters
+import java.time.LocalDate
+import kotlin.math.abs
+
+private data class SubjectBlockColor(val container: Color, val content: Color, val accent: Color)
+
+private val LightBlockPalette = listOf(
+    SubjectBlockColor(Color(0xFFD6ECEB), Color(0xFF0A3737), Color(0xFF1E6B6B)),
+    SubjectBlockColor(Color(0xFFDEE7F2), Color(0xFF182C42), Color(0xFF4A607A)),
+    SubjectBlockColor(Color(0xFFF6E5DA), Color(0xFF3E1F0B), Color(0xFF9F603B)),
+    SubjectBlockColor(Color(0xFFDDF1E7), Color(0xFF103826), Color(0xFF2B7A57)),
+    SubjectBlockColor(Color(0xFFE7E2F1), Color(0xFF2E224A), Color(0xFF63508C)),
+    SubjectBlockColor(Color(0xFFFBF0D9), Color(0xFF473108), Color(0xFF9F6500))
+)
+
+private val DarkBlockPalette = listOf(
+    SubjectBlockColor(Color(0xFF164F4F), Color(0xFFCCEBE9), Color(0xFF7BC4C2)),
+    SubjectBlockColor(Color(0xFF2A3E54), Color(0xFFDEE7F2), Color(0xFFB3C7E0)),
+    SubjectBlockColor(Color(0xFF563420), Color(0xFFF6E5DA), Color(0xFFE2B496)),
+    SubjectBlockColor(Color(0xFF16402E), Color(0xFFD0F0E0), Color(0xFF7AD0A8)),
+    SubjectBlockColor(Color(0xFF3B3057), Color(0xFFE7E2F1), Color(0xFFC2B3E6)),
+    SubjectBlockColor(Color(0xFF473108), Color(0xFFFBF0D9), Color(0xFFF0C06D))
+)
+
+@Composable
+private fun blockColorForSubject(subjectId: Long): SubjectBlockColor {
+    val palette = if (isSystemInDarkTheme()) DarkBlockPalette else LightBlockPalette
+    val index = abs(subjectId.toInt()) % palette.size
+    return palette[index]
+}
+
+@Composable
+fun TimetableScreen(
+    viewModel: TimetableViewModel,
+    onOpenSubjects: () -> Unit,
+    onOpenExams: () -> Unit,
+    onOpenGpa: () -> Unit,
+    onOpenReminders: () -> Unit,
+    onOpenStudyPlan: () -> Unit,
+    onOpenPractice: () -> Unit = {},
+    onOpenRevisions: () -> Unit = {},
+    onOpenAnalytics: () -> Unit = {},
+    onOpenDoubtChat: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
+    onImportTimetable: () -> Unit,
+    importMessage: String? = null,
+    onImportMessageConsumed: () -> Unit = {}
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val days = remember { (1..6).toList() }
+    val todayDayValue = remember { LocalDate.now().dayOfWeek.value }
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(importMessage) {
+        if (!importMessage.isNullOrBlank()) {
+            snackbarHostState.showSnackbar(importMessage)
+            onImportMessageConsumed()
+        }
+    }
+
+    var showDialog by remember { mutableStateOf(false) }
+    var editingEntry by remember { mutableStateOf<TimetableEntryEntity?>(null) }
+    var deletingEntry by remember { mutableStateOf<TimetableWithSubject?>(null) }
+    var previewingEntry by remember { mutableStateOf<TimetableWithSubject?>(null) }
+
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        topBar = {
+            Column {
+                StudyTopBar(
+                    title = "Timetable",
+                    subtitle = if (state.viewMode == TimetableViewMode.DAY) {
+                        "${Formatters.dayFullLabel(state.selectedDay)} · Day view"
+                    } else {
+                        "Mon – Sat · ${state.allEntries.size} ${if (state.allEntries.size == 1) "class" else "classes"}"
+                    },
+                    onOpenSubjects = onOpenSubjects,
+                    onOpenExams = onOpenExams,
+                    onOpenGpa = onOpenGpa,
+                    onOpenReminders = onOpenReminders,
+                    onOpenStudyPlan = onOpenStudyPlan,
+                    onOpenPractice = onOpenPractice,
+                    onOpenRevisions = onOpenRevisions,
+                    onOpenAnalytics = onOpenAnalytics,
+                    onOpenDoubtChat = onOpenDoubtChat,
+                    onOpenSettings = onOpenSettings
+                )
+
+                // Day / Week toggle + Import timetable button
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    SingleChoiceSegmentedButtonRow(modifier = Modifier.weight(1f)) {
+                        TimetableViewMode.entries.forEachIndexed { index, mode ->
+                            SegmentedButton(
+                                shape = SegmentedButtonDefaults.itemShape(
+                                    index = index,
+                                    count = TimetableViewMode.entries.size
+                                ),
+                                onClick = { viewModel.setViewMode(mode) },
+                                selected = state.viewMode == mode,
+                                label = { Text(mode.label, maxLines = 1) }
+                            )
+                        }
+                    }
+
+                    FilledTonalButton(
+                        onClick = onImportTimetable,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.AutoAwesome,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text("Import timetable", maxLines = 1, style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+
+                if (state.viewMode == TimetableViewMode.DAY) {
+                    TabRow(
+                        selectedTabIndex = (state.selectedDay - 1).coerceIn(0, 5),
+                        containerColor = MaterialTheme.colorScheme.background,
+                        contentColor = MaterialTheme.colorScheme.primary
+                    ) {
+                        days.forEach { day ->
+                            val selected = state.selectedDay == day
+                            Tab(
+                                selected = selected,
+                                onClick = { viewModel.selectDay(day) },
+                                text = {
+                                    Text(
+                                        text = Formatters.dayShortLabel(day),
+                                        style = MaterialTheme.typography.labelLarge.copy(
+                                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
+                                        ),
+                                        maxLines = 1
+                                    )
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        floatingActionButton = {
+            if (state.subjects.isNotEmpty()) {
+                FloatingActionButton(
+                    onClick = {
+                        editingEntry = null
+                        showDialog = true
+                    },
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                ) {
+                    Icon(Icons.Rounded.Add, contentDescription = "Add class")
+                }
+            }
+        }
+    ) { padding ->
+        if (state.subjects.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .padding(16.dp)
+            ) {
+                EmptyStateCard(
+                    icon = Icons.AutoMirrored.Rounded.MenuBook,
+                    title = "Add subjects or import timetable",
+                    message = "Create your semester subjects manually, or scan a photo/PDF of your timetable with AI (missing subjects are created automatically).",
+                    primaryActionLabel = "Import timetable",
+                    onPrimaryAction = onImportTimetable,
+                    secondaryActionLabel = "Go to Subjects",
+                    onSecondaryAction = onOpenSubjects
+                )
+            }
+        } else if (state.viewMode == TimetableViewMode.DAY) {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                if (state.classesForSelectedDay.isEmpty()) {
+                    item {
+                        EmptyStateCard(
+                            icon = Icons.Rounded.CalendarMonth,
+                            title = "No classes on ${Formatters.dayFullLabel(state.selectedDay)}",
+                            message = "Tap Add class to schedule lectures, tutorials, or labs for this day.",
+                            primaryActionLabel = "Add class",
+                            onPrimaryAction = {
+                                editingEntry = null
+                                showDialog = true
+                            }
+                        )
+                    }
+                } else {
+                    items(state.classesForSelectedDay, key = { it.entry.id }) { item ->
+                        TimetableClassCard(
+                            item = item,
+                            onEdit = {
+                                editingEntry = item.entry
+                                showDialog = true
+                            },
+                            onDelete = { deletingEntry = item }
+                        )
+                    }
+                    item { Spacer(Modifier.height(72.dp)) }
+                }
+            }
+        } else {
+            // Full-week grid view
+            if (state.allEntries.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding)
+                        .padding(16.dp)
+                ) {
+                    EmptyStateCard(
+                        icon = Icons.Rounded.CalendarMonth,
+                        title = "Your week is empty",
+                        message = "Add classes to see your full Monday–Saturday timetable at a glance.",
+                        primaryActionLabel = "Add class",
+                        onPrimaryAction = {
+                            editingEntry = null
+                            showDialog = true
+                        }
+                    )
+                }
+            } else {
+                TimetableWeekGrid(
+                    entriesByDay = state.entriesByDay,
+                    todayDayValue = todayDayValue,
+                    onClassClick = { item -> previewingEntry = item },
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding)
+                )
+            }
+        }
+    }
+
+    previewingEntry?.let { item ->
+        AlertDialog(
+            onDismissRequest = { previewingEntry = null },
+            title = { Text(item.subjectName) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "${Formatters.dayFullLabel(item.entry.dayOfWeek)} · ${Formatters.formatTimeRange(item.entry.startMinutes, item.entry.endMinutes)}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    if (item.entry.room.isNotBlank()) {
+                        Text(
+                            text = "Room: ${item.entry.room}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    if (item.teacherName.isNotBlank()) {
+                        Text(
+                            text = "Teacher: ${item.teacherName}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        previewingEntry = null
+                        editingEntry = item.entry
+                        showDialog = true
+                    }
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Edit,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text("Edit")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        previewingEntry = null
+                        deletingEntry = item
+                    },
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error
+                    )
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Delete,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text("Delete")
+                }
+            }
+        )
+    }
+
+    if (showDialog && state.subjects.isNotEmpty()) {
+        TimetableFormDialog(
+            subjects = state.subjects,
+            defaultDay = state.selectedDay,
+            initial = editingEntry,
+            onDismiss = { showDialog = false },
+            onSave = { subjectId, day, start, end, room ->
+                viewModel.saveEntry(editingEntry, subjectId, day, start, end, room)
+                showDialog = false
+            }
+        )
+    }
+
+    deletingEntry?.let { target ->
+        ConfirmDeleteDialog(
+            title = "Remove class?",
+            message = "Remove ${target.subjectName} (${Formatters.formatTimeRange(target.entry.startMinutes, target.entry.endMinutes)}) from ${Formatters.dayFullLabel(target.entry.dayOfWeek)}?",
+            confirmLabel = "Remove",
+            onConfirm = {
+                viewModel.deleteEntry(target.entry)
+                deletingEntry = null
+            },
+            onDismiss = { deletingEntry = null }
+        )
+    }
+}
+
+@Composable
+private fun TimetableWeekGrid(
+    entriesByDay: Map<Int, List<TimetableWithSubject>>,
+    todayDayValue: Int,
+    onClassClick: (TimetableWithSubject) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val all = remember(entriesByDay) { entriesByDay.values.flatten() }
+    val minHour = remember(all) {
+        ((all.minOfOrNull { it.entry.startMinutes / 60 } ?: 8)).coerceIn(0, 8)
+    }
+    val maxHour = remember(all) {
+        val lastEnd = all.maxOfOrNull { (it.entry.endMinutes + 59) / 60 } ?: 17
+        lastEnd.coerceIn(minHour + 6, 23)
+    }
+
+    val hourHeightDp = 68.dp
+    val dayColWidth = 114.dp
+    val timeAxisWidth = 52.dp
+    val gridHeight = hourHeightDp * (maxHour - minHour)
+    val horizontalScroll = rememberScrollState()
+    val verticalScroll = rememberScrollState()
+    val dividerColor = MaterialTheme.colorScheme.outlineVariant
+
+    Column(modifier = modifier.padding(top = 6.dp)) {
+        Text(
+            text = "Tap any class to edit or delete · Scroll horizontally for all days",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+        )
+
+        // Sticky day headers row + fixed corner spacer
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 4.dp)
+        ) {
+            Box(modifier = Modifier.width(timeAxisWidth).height(38.dp))
+            Row(modifier = Modifier.horizontalScroll(horizontalScroll)) {
+                (1..6).forEach { day ->
+                    val isToday = day == todayDayValue
+                    Surface(
+                        modifier = Modifier
+                            .width(dayColWidth)
+                            .height(38.dp)
+                            .padding(horizontal = 3.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (isToday) {
+                            MaterialTheme.colorScheme.primaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerLow
+                        }
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = Formatters.dayShortLabel(day) + if (isToday) " · Today" else "",
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontWeight = if (isToday) FontWeight.Bold else FontWeight.SemiBold
+                                ),
+                                color = if (isToday) {
+                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(6.dp))
+
+        // Vertically scrollable grid with fixed time axis and synchronized horizontal scroll
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(verticalScroll)
+                .padding(bottom = 84.dp)
+        ) {
+            // Left time axis
+            Box(
+                modifier = Modifier
+                    .width(timeAxisWidth)
+                    .height(gridHeight + 16.dp)
+            ) {
+                for (hour in minHour..maxHour) {
+                    val yOffset = hourHeightDp * (hour - minHour)
+                    Text(
+                        text = Formatters.formatHourCompact(hour),
+                        style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .offset(y = yOffset)
+                            .padding(end = 6.dp)
+                    )
+                }
+            }
+
+            // Day columns
+            Row(modifier = Modifier.horizontalScroll(horizontalScroll)) {
+                (1..6).forEach { day ->
+                    val dayEntries = entriesByDay[day].orEmpty()
+                    Box(
+                        modifier = Modifier
+                            .width(dayColWidth)
+                            .height(gridHeight + 16.dp)
+                            .padding(horizontal = 3.dp)
+                    ) {
+                        // Hour lines
+                        for (hour in minHour..maxHour) {
+                            val yOffset = hourHeightDp * (hour - minHour) + 6.dp
+                            HorizontalDivider(
+                                color = dividerColor.copy(alpha = 0.65f),
+                                thickness = 0.8.dp,
+                                modifier = Modifier.offset(y = yOffset)
+                            )
+                        }
+
+                        // Class blocks
+                        dayEntries.forEach { item ->
+                            val startOffsetHours = (item.entry.startMinutes - minHour * 60) / 60f
+                            val durationHours = ((item.entry.endMinutes - item.entry.startMinutes) / 60f)
+                                .coerceAtLeast(0.5f)
+                            val topOffset = (hourHeightDp * startOffsetHours) + 6.dp
+                            val blockHeight = (hourHeightDp * durationHours - 2.dp).coerceAtLeast(48.dp)
+                            val colors = blockColorForSubject(item.entry.subjectId)
+
+                            Surface(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(blockHeight)
+                                    .offset(y = topOffset),
+                                shape = RoundedCornerShape(10.dp),
+                                color = colors.container,
+                                border = BorderStroke(1.dp, colors.accent.copy(alpha = 0.35f)),
+                                onClick = { onClassClick(item) }
+                            ) {
+                                Row(modifier = Modifier.fillMaxSize()) {
+                                    Box(
+                                        modifier = Modifier
+                                            .width(3.dp)
+                                            .fillMaxSize()
+                                            .background(colors.accent)
+                                    )
+                                    Column(
+                                        modifier = Modifier
+                                            .padding(horizontal = 6.dp, vertical = 5.dp)
+                                            .fillMaxSize(),
+                                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                                    ) {
+                                        Text(
+                                            text = item.subjectName,
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontWeight = FontWeight.SemiBold
+                                            ),
+                                            color = colors.content,
+                                            maxLines = if (blockHeight >= 76.dp) 2 else 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = Formatters.formatMinutes(item.entry.startMinutes),
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontFeatureSettings = "tnum"
+                                            ),
+                                            color = colors.content.copy(alpha = 0.85f),
+                                            maxLines = 1
+                                        )
+                                        if (item.entry.room.isNotBlank() && blockHeight >= 60.dp) {
+                                            Text(
+                                                text = item.entry.room,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = colors.content.copy(alpha = 0.78f),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TimetableClassCard(
+    item: TimetableWithSubject,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit
+) {
+    val blockColor = blockColorForSubject(item.entry.subjectId)
+
+    StudyCard(onClick = onEdit) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Column(
+                modifier = Modifier.width(74.dp),
+                horizontalAlignment = Alignment.Start
+            ) {
+                Text(
+                    text = Formatters.formatMinutes(item.entry.startMinutes),
+                    style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = Formatters.formatMinutes(item.entry.endMinutes),
+                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            Box(
+                modifier = Modifier
+                    .width(4.dp)
+                    .height(50.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(blockColor.accent)
+            )
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = item.subjectName,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(Modifier.height(6.dp))
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (item.entry.room.isNotBlank()) {
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = MaterialTheme.colorScheme.secondaryContainer
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.LocationOn,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    modifier = Modifier.size(12.dp)
+                                )
+                                Text(
+                                    text = item.entry.room,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                                )
+                            }
+                        }
+                    }
+                    StudyBadge(
+                        text = Formatters.formatDurationMinutes(item.entry.startMinutes, item.entry.endMinutes),
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (item.teacherName.isNotBlank()) {
+                    Spacer(Modifier.height(4.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Person,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(13.dp)
+                        )
+                        Text(
+                            text = item.teacherName,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+
+            IconButton(onClick = onDelete) {
+                Icon(
+                    imageVector = Icons.Outlined.Delete,
+                    contentDescription = "Delete class",
+                    tint = MaterialTheme.colorScheme.error
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TimetableFormDialog(
+    subjects: List<SubjectEntity>,
+    defaultDay: Int,
+    initial: TimetableEntryEntity?,
+    onDismiss: () -> Unit,
+    onSave: (subjectId: Long, dayOfWeek: Int, startMinutes: Int, endMinutes: Int, room: String) -> Unit
+) {
+    var selectedSubjectId by remember(initial, subjects) {
+        mutableStateOf<Long?>(initial?.subjectId ?: subjects.firstOrNull()?.id)
+    }
+    var selectedDay by remember(initial, defaultDay) {
+        mutableIntStateOf(initial?.dayOfWeek ?: defaultDay)
+    }
+    var startMinutes by remember(initial) { mutableIntStateOf(initial?.startMinutes ?: 9 * 60) }
+    var endMinutes by remember(initial) { mutableIntStateOf(initial?.endMinutes ?: 10 * 60) }
+    var room by remember(initial) { mutableStateOf(initial?.room.orEmpty()) }
+    var validationError by remember { mutableStateOf<String?>(null) }
+
+    var showStartPicker by remember { mutableStateOf(false) }
+    var showEndPicker by remember { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (initial == null) "Add class" else "Edit class") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                SubjectDropdown(
+                    subjects = subjects,
+                    selectedSubjectId = selectedSubjectId,
+                    onSubjectSelected = {
+                        selectedSubjectId = it
+                        validationError = null
+                    }
+                )
+
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "Day",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        (1..6).forEach { day ->
+                            FilterChip(
+                                selected = selectedDay == day,
+                                onClick = { selectedDay = day },
+                                label = { Text(Formatters.dayShortLabel(day)) }
+                            )
+                        }
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    OutlinedCard(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable { showStartPicker = true }
+                    ) {
+                        Column(modifier = Modifier.padding(12.dp)) {
+                            Text(
+                                text = "Start time",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Schedule,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = Formatters.formatMinutes(startMinutes),
+                                    style = MaterialTheme.typography.labelLarge
+                                )
+                            }
+                        }
+                    }
+                    OutlinedCard(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable { showEndPicker = true }
+                    ) {
+                        Column(modifier = Modifier.padding(12.dp)) {
+                            Text(
+                                text = "End time",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Schedule,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = Formatters.formatMinutes(endMinutes),
+                                    style = MaterialTheme.typography.labelLarge
+                                )
+                            }
+                        }
+                    }
+                }
+
+                OutlinedTextField(
+                    value = room,
+                    onValueChange = { room = it },
+                    label = { Text("Room / Lab (optional)") },
+                    placeholder = { Text("e.g. Room-101, Lab-1") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                if (validationError != null) {
+                    Text(
+                        text = validationError!!,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val subjectId = selectedSubjectId
+                    if (subjectId == null) {
+                        validationError = "Choose a subject"
+                        return@Button
+                    }
+                    if (endMinutes <= startMinutes) {
+                        validationError = "End time must be after start time"
+                        return@Button
+                    }
+                    onSave(subjectId, selectedDay, startMinutes, endMinutes, room.trim())
+                }
+            ) {
+                Text(if (initial == null) "Add" else "Save")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        }
+    )
+
+    if (showStartPicker) {
+        StudyTimePickerDialog(
+            title = "Select start time",
+            initialMinutes = startMinutes,
+            onTimeSelected = { picked ->
+                startMinutes = picked
+                if (endMinutes <= picked) {
+                    endMinutes = (picked + 60).coerceAtMost(23 * 60 + 59)
+                }
+                validationError = null
+            },
+            onDismiss = { showStartPicker = false }
+        )
+    }
+
+    if (showEndPicker) {
+        StudyTimePickerDialog(
+            title = "Select end time",
+            initialMinutes = endMinutes,
+            onTimeSelected = { picked ->
+                endMinutes = picked
+                validationError = null
+            },
+            onDismiss = { showEndPicker = false }
+        )
+    }
+}
