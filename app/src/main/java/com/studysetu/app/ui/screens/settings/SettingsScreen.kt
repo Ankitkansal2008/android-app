@@ -16,7 +16,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Key
@@ -60,6 +62,9 @@ import com.studysetu.app.data.preferences.ThemeMode
 import com.studysetu.app.settings.ApiKeySource
 import com.studysetu.app.settings.ApiKeyTestResult
 import com.studysetu.app.settings.GeminiApiKeyHelper
+import com.studysetu.app.sync.LastWriteWinsMerger
+import com.studysetu.app.sync.SyncState
+import com.studysetu.app.sync.SyncStatus
 import com.studysetu.app.ui.components.StudyBackTopBar
 import com.studysetu.app.ui.components.StudyBadge
 import com.studysetu.app.ui.components.StudyCard
@@ -96,7 +101,7 @@ fun SettingsScreen(
         topBar = {
             StudyBackTopBar(
                 title = "Settings",
-                subtitle = "Appearance, Gemini API key & preferences",
+                subtitle = "Appearance, cloud sync & Gemini API key",
                 onBack = onBack
             )
         }
@@ -149,6 +154,17 @@ fun SettingsScreen(
                         }
                     }
                 }
+            }
+
+            item {
+                CloudSyncCard(
+                    syncState = state.syncState,
+                    onSignIn = viewModel::signIn,
+                    onSignUp = viewModel::signUp,
+                    onSignOut = viewModel::signOut,
+                    onSyncNow = viewModel::syncNow,
+                    onClearMessages = viewModel::clearSyncAuthMessages
+                )
             }
 
             item {
@@ -425,3 +441,260 @@ private data class TestBannerStyle(
     val fg: androidx.compose.ui.graphics.Color,
     val icon: androidx.compose.ui.graphics.vector.ImageVector
 )
+
+@Composable
+private fun CloudSyncCard(
+    syncState: SyncState,
+    onSignIn: (String, String) -> Unit,
+    onSignUp: (String, String) -> Unit,
+    onSignOut: () -> Unit,
+    onSyncNow: () -> Unit,
+    onClearMessages: () -> Unit
+) {
+    val semantic = StudyTheme.semanticColors
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var showPassword by remember { mutableStateOf(false) }
+
+    val isSyncing = syncState.status is SyncStatus.Syncing
+
+    StudyCard {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Icon(
+                imageVector = if (syncState.isSignedIn) {
+                    Icons.Rounded.CloudDone
+                } else {
+                    Icons.Rounded.CloudSync
+                },
+                contentDescription = null,
+                tint = if (syncState.isSignedIn) {
+                    semantic.good
+                } else {
+                    MaterialTheme.colorScheme.primary
+                }
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Account & Cloud Sync",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = "Optional Supabase backup across devices. StudySetu works fully offline without signing in.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        Spacer(Modifier.height(10.dp))
+
+        val (badgeText, badgeBg, badgeFg) = when {
+            !syncState.isConfigured -> Triple(
+                "Not configured in this build",
+                semantic.warningContainer,
+                semantic.warning
+            )
+            syncState.isSignedIn && isSyncing -> Triple(
+                "Syncing…",
+                MaterialTheme.colorScheme.primaryContainer,
+                MaterialTheme.colorScheme.onPrimaryContainer
+            )
+            syncState.isSignedIn && syncState.status is SyncStatus.Offline -> Triple(
+                "Offline — will sync later",
+                semantic.warningContainer,
+                semantic.warning
+            )
+            syncState.isSignedIn && syncState.status is SyncStatus.Error -> Triple(
+                "Sync issue",
+                semantic.dangerContainer,
+                semantic.danger
+            )
+            syncState.isSignedIn -> Triple(
+                "Signed in",
+                semantic.goodContainer,
+                semantic.good
+            )
+            else -> Triple(
+                "Offline only",
+                MaterialTheme.colorScheme.secondaryContainer,
+                MaterialTheme.colorScheme.onSecondaryContainer
+            )
+        }
+        StudyBadge(
+            text = badgeText,
+            containerColor = badgeBg,
+            contentColor = badgeFg
+        )
+
+        Spacer(Modifier.height(12.dp))
+
+        val session = syncState.session
+        if (session != null) {
+            Text(
+                text = session.email,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = "Last synced: ${LastWriteWinsMerger.formatLastSynced(syncState.lastSyncedAtMillis)}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            if (syncState.status is SyncStatus.Error) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = syncState.status.message,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = semantic.danger
+                )
+            }
+
+            Spacer(Modifier.height(12.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Button(
+                    onClick = onSyncNow,
+                    enabled = !isSyncing && !syncState.isAuthBusy,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    if (isSyncing) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text("Syncing…")
+                    } else {
+                        Text("Sync now")
+                    }
+                }
+                OutlinedButton(
+                    onClick = onSignOut,
+                    enabled = !syncState.isAuthBusy,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Sign out")
+                }
+            }
+
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = "Changes push automatically when online and pull on app start. Signing out keeps all local data on this device.",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else {
+            OutlinedTextField(
+                value = email,
+                onValueChange = {
+                    email = it
+                    if (syncState.authError != null || syncState.authMessage != null) {
+                        onClearMessages()
+                    }
+                },
+                label = { Text("Email") },
+                placeholder = { Text("you@example.com") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Email,
+                    autoCorrectEnabled = false
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(Modifier.height(8.dp))
+
+            OutlinedTextField(
+                value = password,
+                onValueChange = {
+                    password = it
+                    if (syncState.authError != null || syncState.authMessage != null) {
+                        onClearMessages()
+                    }
+                },
+                label = { Text("Password") },
+                placeholder = { Text("At least 6 characters") },
+                singleLine = true,
+                visualTransformation = if (showPassword) {
+                    VisualTransformation.None
+                } else {
+                    PasswordVisualTransformation()
+                },
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Password,
+                    autoCorrectEnabled = false
+                ),
+                trailingIcon = {
+                    IconButton(onClick = { showPassword = !showPassword }) {
+                        Icon(
+                            imageVector = if (showPassword) {
+                                Icons.Rounded.VisibilityOff
+                            } else {
+                                Icons.Rounded.Visibility
+                            },
+                            contentDescription = if (showPassword) "Hide password" else "Show password"
+                        )
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(Modifier.height(10.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Button(
+                    onClick = { onSignIn(email, password) },
+                    enabled = syncState.isConfigured && !syncState.isAuthBusy,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    if (syncState.isAuthBusy) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text("Please wait…")
+                    } else {
+                        Text("Sign in")
+                    }
+                }
+                FilledTonalButton(
+                    onClick = { onSignUp(email, password) },
+                    enabled = syncState.isConfigured && !syncState.isAuthBusy,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Sign up")
+                }
+            }
+        }
+
+        syncState.authError?.let { error ->
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = error,
+                style = MaterialTheme.typography.bodySmall,
+                color = semantic.danger
+            )
+        }
+        syncState.authMessage?.let { msg ->
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = msg,
+                style = MaterialTheme.typography.bodySmall,
+                color = semantic.good
+            )
+        }
+    }
+}

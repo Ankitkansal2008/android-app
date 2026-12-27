@@ -27,6 +27,9 @@ interface ChatDao {
     )
     suspend fun trimToLatest(keepCount: Int)
 
+    @Query("DELETE FROM chat_messages WHERE id = :id")
+    suspend fun deleteById(id: Long)
+
     @Query("DELETE FROM chat_messages")
     suspend fun clearAll()
 }

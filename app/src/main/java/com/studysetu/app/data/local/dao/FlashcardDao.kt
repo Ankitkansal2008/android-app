@@ -50,4 +50,7 @@ interface FlashcardDao {
 
     @Delete
     suspend fun deleteDeck(deck: FlashcardDeckEntity)
+
+    @Query("DELETE FROM flashcards WHERE id = :id")
+    suspend fun deleteCardById(id: Long)
 }

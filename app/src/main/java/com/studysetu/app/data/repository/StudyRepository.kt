@@ -34,9 +34,15 @@ import com.studysetu.app.notifications.ReminderScheduler
 import com.studysetu.app.practice.FlashcardDraft
 import com.studysetu.app.practice.GeminiPracticeGenerator.toEntity
 import com.studysetu.app.practice.QuizQuestionDraft
+import com.studysetu.app.sync.AuthResult
+import com.studysetu.app.sync.CloudSyncManager
+import com.studysetu.app.sync.SyncResult
+import com.studysetu.app.sync.SyncState
+import com.studysetu.app.sync.SyncTable
 import com.studysetu.app.util.V7Calculators
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -46,7 +52,8 @@ class StudyRepository(
     private val preferences: StudyPreferences,
     private val reminderScheduler: ReminderScheduler,
     private val onDataChanged: () -> Unit = {},
-    private val onAttendanceChanged: (Long?) -> Unit = {}
+    private val onAttendanceChanged: (Long?) -> Unit = {},
+    val syncManager: CloudSyncManager? = null
 ) {
 
     private val subjectDao = db.subjectDao()
@@ -62,6 +69,28 @@ class StudyRepository(
     private val flashcardDao = db.flashcardDao()
     private val revisionDao = db.revisionDao()
     private val chatDao = db.chatDao()
+
+    // Cloud Sync (optional; no-op when not logged in or syncManager is null)
+    val syncState: StateFlow<SyncState>? get() = syncManager?.state
+
+    suspend fun signUp(email: String, password: String): AuthResult =
+        syncManager?.signUp(email, password)
+            ?: AuthResult.Error("Cloud sync is not available in this configuration.")
+
+    suspend fun signIn(email: String, password: String): AuthResult =
+        syncManager?.signIn(email, password)
+            ?: AuthResult.Error("Cloud sync is not available in this configuration.")
+
+    suspend fun signOut() {
+        syncManager?.signOut()
+    }
+
+    suspend fun syncNow(): SyncResult =
+        syncManager?.syncNow() ?: SyncResult.Skipped
+
+    fun clearSyncAuthMessages() {
+        syncManager?.clearAuthMessages()
+    }
 
     // Preferences
     val overallTargetPercent: StateFlow<Int> = preferences.overallTargetPercent
@@ -118,6 +147,7 @@ class StudyRepository(
                 targetPercentage = overallTargetPercent.value
             )
         )
+        syncManager?.recordLocalChange(SyncTable.SUBJECTS, id)
         onDataChanged()
         return id
     }
@@ -129,12 +159,14 @@ class StudyRepository(
                 teacher = subject.teacher.trim()
             )
         )
+        syncManager?.recordLocalChange(SyncTable.SUBJECTS, subject.id)
         reminderScheduler.rescheduleAllAsync()
         onDataChanged()
     }
 
     suspend fun updateSubjectTargetPercentage(subjectId: Long, targetPercent: Int) {
         subjectDao.updateTargetPercentage(subjectId, targetPercent.coerceIn(1, 100))
+        syncManager?.recordLocalChange(SyncTable.SUBJECTS, subjectId)
         onDataChanged()
         onAttendanceChanged(subjectId)
     }
@@ -142,6 +174,7 @@ class StudyRepository(
     suspend fun deleteSubject(subject: SubjectEntity) {
         subjectDao.delete(subject)
         preferences.clearAttendanceAlertDay(subject.id)
+        syncManager?.recordLocalDelete(SyncTable.SUBJECTS, subject.id)
         reminderScheduler.rescheduleAllAsync()
         onDataChanged()
     }
@@ -169,6 +202,7 @@ class StudyRepository(
                 room = room.trim()
             )
         )
+        syncManager?.recordLocalChange(SyncTable.TIMETABLE_ENTRIES, id)
         reminderScheduler.rescheduleAllAsync()
         onDataChanged()
         return id
@@ -176,12 +210,14 @@ class StudyRepository(
 
     suspend fun updateTimetableEntry(entry: TimetableEntryEntity) {
         timetableDao.update(entry.copy(room = entry.room.trim()))
+        syncManager?.recordLocalChange(SyncTable.TIMETABLE_ENTRIES, entry.id)
         reminderScheduler.rescheduleAllAsync()
         onDataChanged()
     }
 
     suspend fun deleteTimetableEntry(entry: TimetableEntryEntity) {
         timetableDao.delete(entry)
+        syncManager?.recordLocalDelete(SyncTable.TIMETABLE_ENTRIES, entry.id)
         reminderScheduler.rescheduleAllAsync()
         onDataChanged()
     }
@@ -250,6 +286,7 @@ class StudyRepository(
         }
 
         reminderScheduler.rescheduleAllAsync()
+        syncManager?.scheduleDebouncedSync()
         onDataChanged()
         return ImportSaveSummary(
             savedClassesCount = savedClasses,
@@ -321,6 +358,7 @@ class StudyRepository(
                 )
             }
         }
+        syncManager?.recordLocalChange(SyncTable.ATTENDANCE_RECORDS, result.recordId)
         onDataChanged()
         if (!suppressAlert) {
             onAttendanceChanged(subjectId)
@@ -339,17 +377,24 @@ class StudyRepository(
                 attendanceDao.deleteById(result.recordId)
             }
         }
+        if (result.replacedExisting) {
+            syncManager?.recordLocalChange(SyncTable.ATTENDANCE_RECORDS, result.recordId)
+        } else {
+            syncManager?.recordLocalDelete(SyncTable.ATTENDANCE_RECORDS, result.recordId)
+        }
         onDataChanged()
     }
 
     suspend fun updateAttendanceRecord(record: AttendanceRecordEntity) {
         attendanceDao.update(record)
+        syncManager?.recordLocalChange(SyncTable.ATTENDANCE_RECORDS, record.id)
         onDataChanged()
         onAttendanceChanged(record.subjectId)
     }
 
     suspend fun deleteAttendanceRecord(record: AttendanceRecordEntity) {
         attendanceDao.delete(record)
+        syncManager?.recordLocalDelete(SyncTable.ATTENDANCE_RECORDS, record.id)
         onDataChanged()
         onAttendanceChanged(record.subjectId)
     }
@@ -357,6 +402,7 @@ class StudyRepository(
     suspend fun deleteAttendanceById(id: Long) {
         val existing = attendanceDao.getById(id)
         attendanceDao.deleteById(id)
+        syncManager?.recordLocalDelete(SyncTable.ATTENDANCE_RECORDS, id)
         onDataChanged()
         onAttendanceChanged(existing?.subjectId)
     }
@@ -375,17 +421,20 @@ class StudyRepository(
                 type = type
             )
         )
+        syncManager?.recordLocalChange(SyncTable.EXAMS, id)
         reminderScheduler.rescheduleAllAsync()
         return id
     }
 
     suspend fun updateExam(exam: ExamEntity) {
         examDao.update(exam)
+        syncManager?.recordLocalChange(SyncTable.EXAMS, exam.id)
         reminderScheduler.rescheduleAllAsync()
     }
 
     suspend fun deleteExam(exam: ExamEntity) {
         examDao.delete(exam)
+        syncManager?.recordLocalDelete(SyncTable.EXAMS, exam.id)
         reminderScheduler.rescheduleAllAsync()
     }
 
@@ -402,22 +451,26 @@ class StudyRepository(
                 createdAtMillis = System.currentTimeMillis()
             )
         )
+        syncManager?.recordLocalChange(SyncTable.TASKS, id)
         reminderScheduler.rescheduleAllAsync()
         return id
     }
 
     suspend fun updateTask(task: TaskEntity) {
         taskDao.update(task.copy(title = task.title.trim()))
+        syncManager?.recordLocalChange(SyncTable.TASKS, task.id)
         reminderScheduler.rescheduleAllAsync()
     }
 
     suspend fun setTaskDone(taskId: Long, isDone: Boolean) {
         taskDao.setDone(taskId, isDone)
+        syncManager?.recordLocalChange(SyncTable.TASKS, taskId)
         reminderScheduler.rescheduleAllAsync()
     }
 
     suspend fun deleteTask(task: TaskEntity) {
         taskDao.delete(task)
+        syncManager?.recordLocalDelete(SyncTable.TASKS, task.id)
         reminderScheduler.rescheduleAllAsync()
     }
 
@@ -430,17 +483,21 @@ class StudyRepository(
         credits: Int,
         gradeLabel: String,
         gradePoint: Int
-    ): Long = gpaDao.insert(
-        GpaEntryEntity(
-            semester = semester.coerceIn(1, 12),
-            subjectName = subjectName.trim(),
-            credits = credits.coerceIn(1, 12),
-            gradeLabel = gradeLabel,
-            gradePoint = gradePoint
+    ): Long {
+        val id = gpaDao.insert(
+            GpaEntryEntity(
+                semester = semester.coerceIn(1, 12),
+                subjectName = subjectName.trim(),
+                credits = credits.coerceIn(1, 12),
+                gradeLabel = gradeLabel,
+                gradePoint = gradePoint
+            )
         )
-    )
+        syncManager?.recordLocalChange(SyncTable.GPA_ENTRIES, id)
+        return id
+    }
 
-    suspend fun updateGpaEntry(entry: GpaEntryEntity) =
+    suspend fun updateGpaEntry(entry: GpaEntryEntity) {
         gpaDao.update(
             entry.copy(
                 semester = entry.semester.coerceIn(1, 12),
@@ -448,8 +505,13 @@ class StudyRepository(
                 credits = entry.credits.coerceIn(1, 12)
             )
         )
+        syncManager?.recordLocalChange(SyncTable.GPA_ENTRIES, entry.id)
+    }
 
-    suspend fun deleteGpaEntry(entry: GpaEntryEntity) = gpaDao.delete(entry)
+    suspend fun deleteGpaEntry(entry: GpaEntryEntity) {
+        gpaDao.delete(entry)
+        syncManager?.recordLocalDelete(SyncTable.GPA_ENTRIES, entry.id)
+    }
 
     suspend fun importSubjectsToSemester(semester: Int): Int {
         val subjects = subjectDao.getAll()
@@ -464,6 +526,7 @@ class StudyRepository(
             )
         }
         gpaDao.insertAll(entries)
+        syncManager?.scheduleDebouncedSync()
         return entries.size
     }
 
@@ -478,15 +541,24 @@ class StudyRepository(
                 studyPlanDao.insertAll(sessions)
             }
         }
+        syncManager?.scheduleDebouncedSync()
     }
 
-    suspend fun setStudyPlanSessionDone(sessionId: Long, isDone: Boolean) =
+    suspend fun setStudyPlanSessionDone(sessionId: Long, isDone: Boolean) {
         studyPlanDao.setDone(sessionId, isDone)
+        syncManager?.recordLocalChange(SyncTable.STUDY_PLAN_SESSIONS, sessionId)
+    }
 
-    suspend fun deleteStudyPlanSession(session: StudyPlanSessionEntity) =
+    suspend fun deleteStudyPlanSession(session: StudyPlanSessionEntity) {
         studyPlanDao.delete(session)
+        syncManager?.recordLocalDelete(SyncTable.STUDY_PLAN_SESSIONS, session.id)
+    }
 
-    suspend fun clearStudyPlan() = studyPlanDao.clearAll()
+    suspend fun clearStudyPlan() {
+        val existingIds = studyPlanDao.observeAll().first().map { it.id }
+        studyPlanDao.clearAll()
+        existingIds.forEach { syncManager?.recordLocalDelete(SyncTable.STUDY_PLAN_SESSIONS, it) }
+    }
 
     // Pomodoro study sessions & streak
     fun observeStudySessions(): Flow<List<StudySessionEntity>> =
@@ -498,26 +570,32 @@ class StudyRepository(
         modeLabel: String,
         durationMinutes: Int,
         date: LocalDate = LocalDate.now()
-    ): Long = studySessionDao.insert(
-        StudySessionEntity(
-            subjectId = subjectId,
-            subjectName = subjectName.trim().ifEmpty { "General" },
-            modeLabel = modeLabel,
-            durationMinutes = durationMinutes.coerceAtLeast(1),
-            dateEpochDay = date.toEpochDay(),
-            completedAtMillis = System.currentTimeMillis()
+    ): Long {
+        val id = studySessionDao.insert(
+            StudySessionEntity(
+                subjectId = subjectId,
+                subjectName = subjectName.trim().ifEmpty { "General" },
+                modeLabel = modeLabel,
+                durationMinutes = durationMinutes.coerceAtLeast(1),
+                dateEpochDay = date.toEpochDay(),
+                completedAtMillis = System.currentTimeMillis()
+            )
         )
-    )
+        syncManager?.recordLocalChange(SyncTable.STUDY_SESSIONS, id)
+        return id
+    }
 
-    suspend fun deleteStudySession(session: StudySessionEntity) =
+    suspend fun deleteStudySession(session: StudySessionEntity) {
         studySessionDao.delete(session)
+        syncManager?.recordLocalDelete(SyncTable.STUDY_SESSIONS, session.id)
+    }
 
     // Syllabus / chapter tracker
     fun observeSyllabusChapters(): Flow<List<SyllabusChapterEntity>> =
         syllabusDao.observeAll()
 
-    suspend fun addSyllabusChapter(subjectId: Long, title: String): Long =
-        syllabusDao.insert(
+    suspend fun addSyllabusChapter(subjectId: Long, title: String): Long {
+        val id = syllabusDao.insert(
             SyllabusChapterEntity(
                 subjectId = subjectId,
                 title = title.trim(),
@@ -525,6 +603,9 @@ class StudyRepository(
                 createdAtMillis = System.currentTimeMillis()
             )
         )
+        syncManager?.recordLocalChange(SyncTable.SYLLABUS_CHAPTERS, id)
+        return id
+    }
 
     suspend fun addSyllabusChaptersBulk(subjectId: Long, titles: List<String>): Int {
         val cleaned = titles.map { it.trim() }.filter { it.isNotEmpty() }
@@ -540,11 +621,14 @@ class StudyRepository(
                 )
             }
         )
+        syncManager?.scheduleDebouncedSync()
         return cleaned.size
     }
 
-    suspend fun updateSyllabusChapter(chapter: SyllabusChapterEntity) =
+    suspend fun updateSyllabusChapter(chapter: SyllabusChapterEntity) {
         syllabusDao.update(chapter.copy(title = chapter.title.trim()))
+        syncManager?.recordLocalChange(SyncTable.SYLLABUS_CHAPTERS, chapter.id)
+    }
 
     suspend fun setSyllabusChapterDone(chapterId: Long, isDone: Boolean) {
         db.withTransaction {
@@ -569,10 +653,13 @@ class StudyRepository(
                 }
             }
         }
+        syncManager?.recordLocalChange(SyncTable.SYLLABUS_CHAPTERS, chapterId)
     }
 
-    suspend fun deleteSyllabusChapter(chapter: SyllabusChapterEntity) =
+    suspend fun deleteSyllabusChapter(chapter: SyllabusChapterEntity) {
         syllabusDao.delete(chapter)
+        syncManager?.recordLocalDelete(SyncTable.SYLLABUS_CHAPTERS, chapter.id)
+    }
 
     // AI Quizzes
     fun observeQuizzes(): Flow<List<QuizWithQuestions>> =
@@ -585,39 +672,51 @@ class StudyRepository(
         subjectName: String,
         chapterName: String,
         drafts: List<QuizQuestionDraft>
-    ): Long = db.withTransaction {
-        val cleanSubject = subjectName.trim()
-        val cleanChapter = chapterName.trim()
-        val title = if (cleanChapter.isNotBlank()) "$cleanChapter Quiz" else "$cleanSubject Quiz"
-        val quizId = quizDao.insertQuiz(
-            QuizEntity(
-                title = title,
-                subjectName = cleanSubject,
-                chapterName = cleanChapter,
-                totalQuestions = drafts.size,
-                lastScore = null
+    ): Long {
+        val quizId = db.withTransaction {
+            val cleanSubject = subjectName.trim()
+            val cleanChapter = chapterName.trim()
+            val title = if (cleanChapter.isNotBlank()) "$cleanChapter Quiz" else "$cleanSubject Quiz"
+            val id = quizDao.insertQuiz(
+                QuizEntity(
+                    title = title,
+                    subjectName = cleanSubject,
+                    chapterName = cleanChapter,
+                    totalQuestions = drafts.size,
+                    lastScore = null
+                )
             )
-        )
-        quizDao.insertQuestions(drafts.map { it.toEntity(quizId) })
-        quizId
+            quizDao.insertQuestions(drafts.map { it.toEntity(id) })
+            id
+        }
+        syncManager?.recordLocalChange(SyncTable.QUIZZES, quizId)
+        return quizId
     }
 
     suspend fun saveQuizAttempt(
         quizId: Long,
         questions: List<QuizQuestionEntity>,
         selections: Map<Long, Int>
-    ): Int = db.withTransaction {
-        var score = 0
-        questions.forEach { q ->
-            val picked = selections[q.id]
-            if (picked == q.correctIndex) score++
-            quizDao.updateQuestionSelection(q.id, picked)
+    ): Int {
+        val score = db.withTransaction {
+            var count = 0
+            questions.forEach { q ->
+                val picked = selections[q.id]
+                if (picked == q.correctIndex) count++
+                quizDao.updateQuestionSelection(q.id, picked)
+            }
+            quizDao.updateQuizScore(quizId, count)
+            count
         }
-        quizDao.updateQuizScore(quizId, score)
-        score
+        questions.forEach { syncManager?.recordLocalChange(SyncTable.QUIZ_QUESTIONS, it.id) }
+        syncManager?.recordLocalChange(SyncTable.QUIZZES, quizId)
+        return score
     }
 
-    suspend fun deleteQuiz(quiz: QuizEntity) = quizDao.deleteQuiz(quiz)
+    suspend fun deleteQuiz(quiz: QuizEntity) {
+        quizDao.deleteQuiz(quiz)
+        syncManager?.recordLocalDelete(SyncTable.QUIZZES, quiz.id)
+    }
 
     // AI Flashcards
     fun observeFlashcardDecks(): Flow<List<FlashcardDeckWithCards>> =
@@ -630,34 +729,44 @@ class StudyRepository(
         subjectName: String,
         sourceLabel: String,
         drafts: List<FlashcardDraft>
-    ): Long = db.withTransaction {
-        val cleanSubject = subjectName.trim()
-        val cleanSource = sourceLabel.trim()
-        val title = when {
-            cleanSource.isNotBlank() && cleanSource.length <= 42 -> cleanSource
-            cleanSource.isNotBlank() -> cleanSource.take(39).trimEnd() + "…"
-            cleanSubject.isNotBlank() -> "$cleanSubject Flashcards"
-            else -> "Study Flashcards"
-        }
-        val deckId = flashcardDao.insertDeck(
-            FlashcardDeckEntity(
-                title = title,
-                subjectName = cleanSubject,
-                sourceLabel = cleanSource.take(80)
+    ): Long {
+        val deckId = db.withTransaction {
+            val cleanSubject = subjectName.trim()
+            val cleanSource = sourceLabel.trim()
+            val title = when {
+                cleanSource.isNotBlank() && cleanSource.length <= 42 -> cleanSource
+                cleanSource.isNotBlank() -> cleanSource.take(39).trimEnd() + "…"
+                cleanSubject.isNotBlank() -> "$cleanSubject Flashcards"
+                else -> "Study Flashcards"
+            }
+            val id = flashcardDao.insertDeck(
+                FlashcardDeckEntity(
+                    title = title,
+                    subjectName = cleanSubject,
+                    sourceLabel = cleanSource.take(80)
+                )
             )
-        )
-        flashcardDao.insertCards(drafts.map { it.toEntity(deckId) })
-        deckId
+            flashcardDao.insertCards(drafts.map { it.toEntity(id) })
+            id
+        }
+        syncManager?.recordLocalChange(SyncTable.FLASHCARD_DECKS, deckId)
+        return deckId
     }
 
-    suspend fun setFlashcardStatus(cardId: Long, status: String) =
+    suspend fun setFlashcardStatus(cardId: Long, status: String) {
         flashcardDao.updateCardStatus(cardId, status)
+        syncManager?.recordLocalChange(SyncTable.FLASHCARDS, cardId)
+    }
 
-    suspend fun resetFlashcardDeck(deckId: Long) =
+    suspend fun resetFlashcardDeck(deckId: Long) {
         flashcardDao.resetDeckStatuses(deckId, FlashcardStatus.UNSEEN)
+        syncManager?.scheduleDebouncedSync()
+    }
 
-    suspend fun deleteFlashcardDeck(deck: FlashcardDeckEntity) =
+    suspend fun deleteFlashcardDeck(deck: FlashcardDeckEntity) {
         flashcardDao.deleteDeck(deck)
+        syncManager?.recordLocalDelete(SyncTable.FLASHCARD_DECKS, deck.id)
+    }
 
     // Analytics helper
     fun observeAllAttendanceRecords(): Flow<List<AttendanceRecordEntity>> =
@@ -667,18 +776,24 @@ class StudyRepository(
     fun observeRevisions(): Flow<List<RevisionItemEntity>> =
         revisionDao.observeAll()
 
-    suspend fun setRevisionDone(id: Long, isDone: Boolean) =
+    suspend fun setRevisionDone(id: Long, isDone: Boolean) {
         revisionDao.setDone(
             id = id,
             isDone = isDone,
             completedAt = if (isDone) System.currentTimeMillis() else null
         )
+        syncManager?.recordLocalChange(SyncTable.REVISION_ITEMS, id)
+    }
 
-    suspend fun rescheduleRevisionToToday(id: Long, today: LocalDate = LocalDate.now()) =
+    suspend fun rescheduleRevisionToToday(id: Long, today: LocalDate = LocalDate.now()) {
         revisionDao.reschedule(id, today.toEpochDay())
+        syncManager?.recordLocalChange(SyncTable.REVISION_ITEMS, id)
+    }
 
-    suspend fun deleteRevision(item: RevisionItemEntity) =
+    suspend fun deleteRevision(item: RevisionItemEntity) {
         revisionDao.delete(item)
+        syncManager?.recordLocalDelete(SyncTable.REVISION_ITEMS, item.id)
+    }
 
     // AI Doubt Chat (last 100 messages saved locally)
     fun observeChatMessages(): Flow<List<ChatMessageEntity>> =
@@ -694,10 +809,15 @@ class StudyRepository(
             )
         )
         chatDao.trimToLatest(100)
+        syncManager?.recordLocalChange(SyncTable.CHAT_MESSAGES, id)
         return id
     }
 
-    suspend fun clearChatMessages() = chatDao.clearAll()
+    suspend fun clearChatMessages() {
+        val existingIds = chatDao.observeAll().first().map { it.id }
+        chatDao.clearAll()
+        existingIds.forEach { syncManager?.recordLocalDelete(SyncTable.CHAT_MESSAGES, it) }
+    }
 
     /**
      * Optional one-tap sample Indian engineering semester data, only run when
@@ -866,6 +986,7 @@ class StudyRepository(
             }
         }
         reminderScheduler.rescheduleAllAsync()
+        syncManager?.scheduleDebouncedSync()
         onDataChanged()
     }
 }

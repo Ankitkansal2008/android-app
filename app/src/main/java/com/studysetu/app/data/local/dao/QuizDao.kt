@@ -45,4 +45,7 @@ interface QuizDao {
 
     @Delete
     suspend fun deleteQuiz(quiz: QuizEntity)
+
+    @Query("DELETE FROM quiz_questions WHERE id = :id")
+    suspend fun deleteQuestionById(id: Long)
 }

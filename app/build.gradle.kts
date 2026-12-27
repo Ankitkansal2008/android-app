@@ -42,6 +42,18 @@ val aiProxyToken: String = (
         ?: ""
 ).trim()
 
+val supabaseUrl: String = (
+    localProps.getProperty("SUPABASE_URL")
+        ?: System.getenv("SUPABASE_URL")
+        ?: ""
+).trim()
+
+val supabaseAnonKey: String = (
+    localProps.getProperty("SUPABASE_ANON_KEY")
+        ?: System.getenv("SUPABASE_ANON_KEY")
+        ?: ""
+).trim()
+
 android {
     namespace = "com.studysetu.app"
     compileSdk = 36
@@ -50,8 +62,8 @@ android {
         applicationId = "com.studysetu.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 11
-        versionName = "8.0.0"
+        versionCode = 12
+        versionName = "10.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -59,6 +71,8 @@ android {
         buildConfigField("String", "GEMINI_MODEL", escapeBuildConfigString(geminiModel))
         buildConfigField("String", "AI_PROXY_URL", escapeBuildConfigString(aiProxyUrl))
         buildConfigField("String", "AI_PROXY_TOKEN", escapeBuildConfigString(aiProxyToken))
+        buildConfigField("String", "SUPABASE_URL", escapeBuildConfigString(supabaseUrl))
+        buildConfigField("String", "SUPABASE_ANON_KEY", escapeBuildConfigString(supabaseAnonKey))
     }
 
     buildTypes {

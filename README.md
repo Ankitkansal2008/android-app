@@ -71,6 +71,21 @@ An offline-first study planner built for Indian college students. Core data live
 - **Daily Low-Attendance Alerts:** Sends a local notification **once per day per subject** whenever a subject's attendance drops strictly below its target (default `75%`, toggleable in **Reminders**).
 - **Quick Mark from Notification:** Each attendance alert includes **Present** and **Absent** action buttons powered by `AttendanceActionReceiver` so you can mark today's attendance directly from the notification shade without opening the app (updating Room and the home screen widget immediately).
 
+### v10 Additions — Optional Cloud Sync & Account Login (Supabase)
+- **Optional Email + Password Auth (`Settings → Account & Cloud Sync`):** Sign up, sign in, or sign out using Supabase Auth. Login is completely optional — without signing in, StudySetu stays 100% offline with zero network calls and identical behavior.
+- **Full Data Sync (15 tables):** On sign-in, all local data (`subjects`, `timetable_entries`, `attendance_records`, `exams`, `tasks`, `gpa_entries`, `study_plan_sessions`, `study_sessions`, `syllabus_chapters`, `quizzes`, `quiz_questions`, `flashcard_decks`, `flashcards`, `revision_items`, `chat_messages`) is uploaded with your `user_id`, and any existing account data is downloaded into Room in parent → child order.
+- **Automatic Last-Write-Wins Sync:** Pushes local changes (debounced) when online, pulls on app start, uses `updated_at` epoch millis + `is_deleted` tombstones for conflict resolution, auto-refreshes tokens, and displays **Last synced** time with a **Sync now** button. Signing out keeps all local data safely on your device.
+- **Security (Row Level Security):** See [supabase/schema.sql](supabase/schema.sql) for all 15 PostgreSQL tables with `(user_id, local_id)` composite primary keys, active unique daily attendance index, and strict `ENABLE` + `FORCE ROW LEVEL SECURITY` policies so users can only read/write their own rows.
+
+#### Supabase Setup
+1. Create a project at [supabase.com](https://supabase.com) and run [supabase/schema.sql](supabase/schema.sql) once in **SQL Editor**.
+2. Add your project URL and publishable/anon key to `local.properties` (gitignored):
+   ```properties
+   SUPABASE_URL=https://<your-project>.supabase.co
+   SUPABASE_ANON_KEY=<your-publishable-or-anon-key>
+   ```
+   *(If left empty, the app builds cleanly and runs strictly offline.)*
+
 ## Navigation Structure
 - **Bottom navigation:** `Home` · `Timetable` · `Attendance` · `Study` · `Tasks`
 - **Top-bar overflow menu (`⋮`):** `Subjects` · `Exams` · `Study Plan` · `Quiz & Flashcards` · `Revisions` · `Analytics` · `AI Doubt Chat` · `SGPA / CGPA` · `Reminders` · `Settings` (also accessible from the Home quick-access pills)

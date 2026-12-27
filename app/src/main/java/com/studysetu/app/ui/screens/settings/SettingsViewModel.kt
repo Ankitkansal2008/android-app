@@ -9,6 +9,7 @@ import com.studysetu.app.settings.AiTarget
 import com.studysetu.app.settings.ApiKeySource
 import com.studysetu.app.settings.ApiKeyTestResult
 import com.studysetu.app.settings.GeminiApiKeyHelper
+import com.studysetu.app.sync.SyncState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -22,7 +23,8 @@ data class SettingsUiState(
     val keySource: ApiKeySource = ApiKeySource.NONE,
     val aiTarget: AiTarget = AiTarget.None,
     val isTestingKey: Boolean = false,
-    val testResult: ApiKeyTestResult? = null
+    val testResult: ApiKeyTestResult? = null,
+    val syncState: SyncState = SyncState()
 ) {
     val hasSavedKey: Boolean get() = savedApiKey.isNotBlank()
     val isAnyKeyConfigured: Boolean get() = aiTarget !is AiTarget.None
@@ -34,20 +36,23 @@ class SettingsViewModel(
 
     private val isTestingKey = MutableStateFlow(false)
     private val testResult = MutableStateFlow<ApiKeyTestResult?>(null)
+    private val fallbackSyncState = MutableStateFlow(SyncState())
 
     val uiState: StateFlow<SettingsUiState> = combine(
         repository.themeMode,
         repository.customGeminiApiKey,
         isTestingKey,
-        testResult
-    ) { mode, saved, testing, result ->
+        testResult,
+        repository.syncState ?: fallbackSyncState
+    ) { mode, saved, testing, result, sync ->
         SettingsUiState(
             themeMode = mode,
             savedApiKey = saved,
             keySource = GeminiApiKeyHelper.resolveKeySource(saved),
             aiTarget = GeminiApiKeyHelper.resolveAiTarget(saved),
             isTestingKey = testing,
-            testResult = result
+            testResult = result,
+            syncState = sync
         )
     }.stateIn(
         scope = viewModelScope,
@@ -56,12 +61,41 @@ class SettingsViewModel(
             themeMode = repository.themeMode.value,
             savedApiKey = repository.customGeminiApiKey.value,
             keySource = repository.getGeminiApiKeySource(),
-            aiTarget = repository.resolveAiTarget()
+            aiTarget = repository.resolveAiTarget(),
+            syncState = repository.syncState?.value ?: SyncState()
         )
     )
 
     fun setThemeMode(mode: ThemeMode) {
         repository.setThemeMode(mode)
+    }
+
+    fun signIn(email: String, password: String) {
+        viewModelScope.launch {
+            repository.signIn(email, password)
+        }
+    }
+
+    fun signUp(email: String, password: String) {
+        viewModelScope.launch {
+            repository.signUp(email, password)
+        }
+    }
+
+    fun signOut() {
+        viewModelScope.launch {
+            repository.signOut()
+        }
+    }
+
+    fun syncNow() {
+        viewModelScope.launch {
+            repository.syncNow()
+        }
+    }
+
+    fun clearSyncAuthMessages() {
+        repository.clearSyncAuthMessages()
     }
 
     fun saveApiKey(rawKey: String) {

@@ -26,7 +26,11 @@ class ReminderScheduler(
 
     fun rescheduleAllAsync() {
         scope.launch {
-            rescheduleAll()
+            try {
+                rescheduleAll()
+            } catch (e: IllegalStateException) {
+                if (db.isOpen) throw e
+            }
         }
     }
 
