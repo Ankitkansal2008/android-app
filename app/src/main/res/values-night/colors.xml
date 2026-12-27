@@ -1,0 +1,15 @@
+<resources>
+    <color name="widget_bg">#182121</color>
+    <color name="widget_border">#2B3836</color>
+    <color name="widget_pill_bg">#15412F</color>
+    <color name="widget_row_bg">#232E2D</color>
+    <color name="widget_text_primary">#E2EAE8</color>
+    <color name="widget_text_secondary">#A8B7B4</color>
+    <color name="widget_accent">#7BC4C2</color>
+    <color name="widget_status_good">#7AD0A8</color>
+    <color name="widget_status_warning">#F0C06D</color>
+    <color name="widget_status_danger">#EDA0A0</color>
+    <color name="widget_status_good_bg">#15412F</color>
+    <color name="widget_status_warning_bg">#473108</color>
+    <color name="widget_status_danger_bg">#4B1E1E</color>
+</resources>

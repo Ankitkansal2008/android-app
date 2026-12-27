@@ -3,6 +3,7 @@ package com.studysetu.app.ui.screens.settings
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.studysetu.app.data.preferences.ThemeMode
 import com.studysetu.app.data.repository.StudyRepository
 import com.studysetu.app.settings.AiTarget
 import com.studysetu.app.settings.ApiKeySource
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 data class SettingsUiState(
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val savedApiKey: String = "",
     val keySource: ApiKeySource = ApiKeySource.NONE,
     val aiTarget: AiTarget = AiTarget.None,
@@ -34,11 +36,13 @@ class SettingsViewModel(
     private val testResult = MutableStateFlow<ApiKeyTestResult?>(null)
 
     val uiState: StateFlow<SettingsUiState> = combine(
+        repository.themeMode,
         repository.customGeminiApiKey,
         isTestingKey,
         testResult
-    ) { saved, testing, result ->
+    ) { mode, saved, testing, result ->
         SettingsUiState(
+            themeMode = mode,
             savedApiKey = saved,
             keySource = GeminiApiKeyHelper.resolveKeySource(saved),
             aiTarget = GeminiApiKeyHelper.resolveAiTarget(saved),
@@ -49,11 +53,16 @@ class SettingsViewModel(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = SettingsUiState(
+            themeMode = repository.themeMode.value,
             savedApiKey = repository.customGeminiApiKey.value,
             keySource = repository.getGeminiApiKeySource(),
             aiTarget = repository.resolveAiTarget()
         )
     )
+
+    fun setThemeMode(mode: ThemeMode) {
+        repository.setThemeMode(mode)
+    }
 
     fun saveApiKey(rawKey: String) {
         repository.setGeminiApiKey(rawKey)

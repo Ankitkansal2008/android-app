@@ -36,8 +36,10 @@ data class HomeUiState(
     val streak: StudyStreakSummary = StudyStreakSummary(0, false, 0, 0)
 )
 
-class HomeViewModel(private val repository: StudyRepository) : ViewModel() {
+class HomeViewModel(
+    private val repository: StudyRepository,
     private val today: LocalDate = LocalDate.now()
+) : ViewModel() {
 
     private val coreSummary = combine(
         repository.observeSubjects(),

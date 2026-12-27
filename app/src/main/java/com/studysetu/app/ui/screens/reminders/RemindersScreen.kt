@@ -343,6 +343,47 @@ fun RemindersScreen(
                 }
             }
 
+            // Low attendance daily alerts
+            item {
+                StudyCard {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.NotificationsActive,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                            Column {
+                                Text(
+                                    text = "Low attendance alerts",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = "Alert once per day when a subject drops below target, with Present / Absent quick mark",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        Switch(
+                            checked = settings.attendanceAlertEnabled,
+                            onCheckedChange = { enabled ->
+                                viewModel.updateSettings { it.copy(attendanceAlertEnabled = enabled) }
+                            }
+                        )
+                    }
+                }
+            }
+
             // Test notification button
             item {
                 OutlinedButton(

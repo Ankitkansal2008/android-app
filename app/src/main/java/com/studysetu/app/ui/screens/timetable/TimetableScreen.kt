@@ -4,7 +4,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -80,6 +79,7 @@ import com.studysetu.app.ui.components.StudyBadge
 import com.studysetu.app.ui.components.StudyCard
 import com.studysetu.app.ui.components.StudyTimePickerDialog
 import com.studysetu.app.ui.components.StudyTopBar
+import com.studysetu.app.ui.theme.StudyTheme
 import com.studysetu.app.ui.components.SubjectDropdown
 import com.studysetu.app.util.Formatters
 import java.time.LocalDate
@@ -107,7 +107,7 @@ private val DarkBlockPalette = listOf(
 
 @Composable
 private fun blockColorForSubject(subjectId: Long): SubjectBlockColor {
-    val palette = if (isSystemInDarkTheme()) DarkBlockPalette else LightBlockPalette
+    val palette = if (StudyTheme.isDarkTheme) DarkBlockPalette else LightBlockPalette
     val index = abs(subjectId.toInt()) % palette.size
     return palette[index]
 }

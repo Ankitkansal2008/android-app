@@ -65,6 +65,12 @@ An offline-first study planner built for Indian college students. Core data live
   - **Quiz scores** (vertical column chart of your last 8 attempted quizzes)
 - **AI Doubt Chat:** Multi-turn Gemini tutor screen with optional **subject context filter chips**, quick starter prompts, clear error banners for missing API key / offline / rate limits, clear-history confirmation, and local Room persistence (`chat_messages`, retaining the latest **100** messages offline).
 
+### v8 Additions — Widget, Dark Mode & Attendance Quick Mark
+- **Home Screen Widget (`StudySetu Today`):** Classic `AppWidgetProvider` + `RemoteViews` widget showing today's classes (up to 4 rows + overflow count) and overall attendance % badge colored by your target threshold. Automatically adapts to light/dark themes, refreshes whenever subjects/timetable/attendance/target change (plus date/timezone changes), and opens the app on tap.
+- **Dark Mode Setting:** Choose **System**, **Light**, or **Dark** under **Settings → Appearance**. Stored locally, updates system status/navigation bar icons dynamically, and drives all screen palettes (including Timetable week-view subject blocks).
+- **Daily Low-Attendance Alerts:** Sends a local notification **once per day per subject** whenever a subject's attendance drops strictly below its target (default `75%`, toggleable in **Reminders**).
+- **Quick Mark from Notification:** Each attendance alert includes **Present** and **Absent** action buttons powered by `AttendanceActionReceiver` so you can mark today's attendance directly from the notification shade without opening the app (updating Room and the home screen widget immediately).
+
 ## Navigation Structure
 - **Bottom navigation:** `Home` · `Timetable` · `Attendance` · `Study` · `Tasks`
 - **Top-bar overflow menu (`⋮`):** `Subjects` · `Exams` · `Study Plan` · `Quiz & Flashcards` · `Revisions` · `Analytics` · `AI Doubt Chat` · `SGPA / CGPA` · `Reminders` · `Settings` (also accessible from the Home quick-access pills)

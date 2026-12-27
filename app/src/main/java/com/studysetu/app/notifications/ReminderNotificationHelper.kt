@@ -13,11 +13,14 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.studysetu.app.MainActivity
 import com.studysetu.app.R
+import com.studysetu.app.util.Formatters
+import com.studysetu.app.util.StudyCalculators
 
 object ReminderNotificationHelper {
     const val CHANNEL_CLASSES = "studysetu_classes"
     const val CHANNEL_EXAMS = "studysetu_exams"
     const val CHANNEL_TASKS = "studysetu_tasks"
+    const val CHANNEL_ATTENDANCE = "studysetu_attendance"
 
     fun createChannels(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -44,6 +47,13 @@ object ReminderNotificationHelper {
                 NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
                 description = "Alerts on the due date of pending assignments and tasks"
+            },
+            NotificationChannel(
+                CHANNEL_ATTENDANCE,
+                "Attendance Alerts",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "Daily alerts when a subject drops below its attendance target, with quick Present/Absent actions"
             }
         )
         channels.forEach { manager.createNotificationChannel(it) }
@@ -70,15 +80,7 @@ object ReminderNotificationHelper {
         createChannels(context)
         if (!hasNotificationPermission(context)) return
 
-        val openIntent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-        }
-        val contentPendingIntent = PendingIntent.getActivity(
-            context,
-            notificationId,
-            openIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+        val contentPendingIntent = openAppPendingIntent(context, notificationId)
 
         val notification = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
@@ -93,6 +95,127 @@ object ReminderNotificationHelper {
             )
             .build()
 
+        postNotificationSafely(context, notificationId, notification)
+    }
+
+    fun showAttendanceAlert(
+        context: Context,
+        subjectId: Long,
+        subjectName: String,
+        presentCount: Int,
+        totalCount: Int,
+        targetPercent: Int,
+        dateEpochDay: Long
+    ) {
+        createChannels(context)
+        if (!hasNotificationPermission(context)) return
+
+        val notificationId = AttendanceAlertHelper.notificationIdForSubject(subjectId)
+        val percent = StudyCalculators.attendancePercentage(presentCount, totalCount) ?: 0f
+        val advice = StudyCalculators.attendanceAdvice(presentCount, totalCount, targetPercent)
+        val title = "Low attendance: $subjectName"
+        val body = "${Formatters.formatPercent(percent)} ($presentCount/$totalCount) — below $targetPercent% target. $advice"
+
+        val presentIntent = Intent(context, AttendanceActionReceiver::class.java).apply {
+            action = AttendanceActionReceiver.ACTION_MARK_PRESENT
+            putExtra(AttendanceActionReceiver.EXTRA_SUBJECT_ID, subjectId)
+            putExtra(AttendanceActionReceiver.EXTRA_DATE_EPOCH_DAY, dateEpochDay)
+            putExtra(AttendanceActionReceiver.EXTRA_NOTIFICATION_ID, notificationId)
+        }
+        val absentIntent = Intent(context, AttendanceActionReceiver::class.java).apply {
+            action = AttendanceActionReceiver.ACTION_MARK_ABSENT
+            putExtra(AttendanceActionReceiver.EXTRA_SUBJECT_ID, subjectId)
+            putExtra(AttendanceActionReceiver.EXTRA_DATE_EPOCH_DAY, dateEpochDay)
+            putExtra(AttendanceActionReceiver.EXTRA_NOTIFICATION_ID, notificationId)
+        }
+
+        val presentPi = PendingIntent.getBroadcast(
+            context,
+            notificationId * 2,
+            presentIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val absentPi = PendingIntent.getBroadcast(
+            context,
+            notificationId * 2 + 1,
+            absentIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val notification = NotificationCompat.Builder(context, CHANNEL_ATTENDANCE)
+            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setAutoCancel(true)
+            .setContentIntent(openAppPendingIntent(context, notificationId))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .addAction(0, "Present", presentPi)
+            .addAction(0, "Absent", absentPi)
+            .build()
+
+        postNotificationSafely(context, notificationId, notification)
+    }
+
+    fun showAttendanceQuickMarkedConfirmation(
+        context: Context,
+        notificationId: Int,
+        subjectName: String,
+        isPresent: Boolean,
+        presentCount: Int,
+        totalCount: Int,
+        targetPercent: Int
+    ) {
+        createChannels(context)
+        if (!hasNotificationPermission(context)) return
+
+        val status = if (isPresent) "Present" else "Absent"
+        val pct = StudyCalculators.attendancePercentage(presentCount, totalCount)
+        val pctLabel = pct?.let { Formatters.formatPercent(it) } ?: "—"
+        val body = "Marked $status for today · $pctLabel ($presentCount/$totalCount, target $targetPercent%)"
+
+        val notification = NotificationCompat.Builder(context, CHANNEL_ATTENDANCE)
+            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setContentTitle("$subjectName updated")
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setAutoCancel(true)
+            .setOnlyAlertOnce(true)
+            .setTimeoutAfter(8_000L)
+            .setContentIntent(openAppPendingIntent(context, notificationId))
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .build()
+
+        postNotificationSafely(context, notificationId, notification)
+    }
+
+    fun sendTestNotification(context: Context) {
+        showNotification(
+            context = context,
+            channelId = CHANNEL_CLASSES,
+            notificationId = 990001,
+            title = "StudySetu reminders are active",
+            body = "You'll get timely alerts before classes, 1 day before exams, on task due dates, and when attendance drops below target."
+        )
+    }
+
+    private fun openAppPendingIntent(context: Context, requestCode: Int): PendingIntent {
+        val openIntent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        return PendingIntent.getActivity(
+            context,
+            requestCode,
+            openIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    private fun postNotificationSafely(
+        context: Context,
+        notificationId: Int,
+        notification: android.app.Notification
+    ) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(
                 context,
@@ -106,15 +229,5 @@ object ReminderNotificationHelper {
         } catch (_: SecurityException) {
             // Permission may have been revoked between check and notify.
         }
-    }
-
-    fun sendTestNotification(context: Context) {
-        showNotification(
-            context = context,
-            channelId = CHANNEL_CLASSES,
-            notificationId = 990001,
-            title = "StudySetu reminders are active",
-            body = "You'll get timely alerts before classes, 1 day before exams, and on task due dates."
-        )
     }
 }

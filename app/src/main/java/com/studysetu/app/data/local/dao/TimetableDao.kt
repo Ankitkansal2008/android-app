@@ -28,6 +28,17 @@ interface TimetableDao {
         SELECT t.*, s.name AS subjectName, s.teacher AS teacherName
         FROM timetable_entries t
         INNER JOIN subjects s ON t.subjectId = s.id
+        WHERE t.dayOfWeek = :dayOfWeek
+        ORDER BY t.startMinutes ASC, t.endMinutes ASC
+        """
+    )
+    suspend fun getByDayWithSubject(dayOfWeek: Int): List<TimetableWithSubject>
+
+    @Query(
+        """
+        SELECT t.*, s.name AS subjectName, s.teacher AS teacherName
+        FROM timetable_entries t
+        INNER JOIN subjects s ON t.subjectId = s.id
         ORDER BY t.dayOfWeek ASC, t.startMinutes ASC
         """
     )

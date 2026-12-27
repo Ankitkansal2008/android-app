@@ -1,3 +1,16 @@
 <resources>
     <color name="ic_launcher_background">#1E6B6B</color>
+    <color name="widget_bg">#FFFFFF</color>
+    <color name="widget_border">#E1E8E6</color>
+    <color name="widget_pill_bg">#DDF1E7</color>
+    <color name="widget_row_bg">#F6F8F7</color>
+    <color name="widget_text_primary">#192221</color>
+    <color name="widget_text_secondary">#536361</color>
+    <color name="widget_accent">#1E6B6B</color>
+    <color name="widget_status_good">#2B7A57</color>
+    <color name="widget_status_warning">#9F6500</color>
+    <color name="widget_status_danger">#B03A3A</color>
+    <color name="widget_status_good_bg">#DDF1E7</color>
+    <color name="widget_status_warning_bg">#FBF0D9</color>
+    <color name="widget_status_danger_bg">#F8E2E2</color>
 </resources>

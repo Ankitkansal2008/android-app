@@ -39,6 +39,7 @@ private val DarkSemanticColors = StudySemanticColors(
 )
 
 val LocalStudySemanticColors = staticCompositionLocalOf { LightSemanticColors }
+val LocalStudyDarkTheme = staticCompositionLocalOf { false }
 
 private val LightColorScheme = lightColorScheme(
     primary = TealPrimary,
@@ -108,7 +109,10 @@ fun StudySetuTheme(
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
     val semanticColors = if (darkTheme) DarkSemanticColors else LightSemanticColors
 
-    CompositionLocalProvider(LocalStudySemanticColors provides semanticColors) {
+    CompositionLocalProvider(
+        LocalStudySemanticColors provides semanticColors,
+        LocalStudyDarkTheme provides darkTheme
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = StudySetuTypography,
@@ -121,4 +125,6 @@ fun StudySetuTheme(
 object StudyTheme {
     val semanticColors: StudySemanticColors
         @Composable get() = LocalStudySemanticColors.current
+    val isDarkTheme: Boolean
+        @Composable get() = LocalStudyDarkTheme.current
 }

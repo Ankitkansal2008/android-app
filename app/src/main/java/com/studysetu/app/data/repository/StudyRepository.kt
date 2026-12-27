@@ -44,7 +44,9 @@ import java.time.LocalDate
 class StudyRepository(
     private val db: StudySetuDatabase,
     private val preferences: StudyPreferences,
-    private val reminderScheduler: ReminderScheduler
+    private val reminderScheduler: ReminderScheduler,
+    private val onDataChanged: () -> Unit = {},
+    private val onAttendanceChanged: (Long?) -> Unit = {}
 ) {
 
     private val subjectDao = db.subjectDao()
@@ -65,9 +67,16 @@ class StudyRepository(
     val overallTargetPercent: StateFlow<Int> = preferences.overallTargetPercent
     val reminderSettings: StateFlow<ReminderSettings> = preferences.reminderSettings
     val customGeminiApiKey: StateFlow<String> = preferences.customGeminiApiKey
+    val themeMode: StateFlow<com.studysetu.app.data.preferences.ThemeMode> = preferences.themeMode
+
+    fun setThemeMode(mode: com.studysetu.app.data.preferences.ThemeMode) {
+        preferences.setThemeMode(mode)
+    }
 
     fun setOverallTargetPercent(target: Int) {
         preferences.setOverallTargetPercent(target)
+        onDataChanged()
+        onAttendanceChanged(null)
     }
 
     fun setGeminiApiKey(apiKey: String) {
@@ -100,8 +109,8 @@ class StudyRepository(
     // Subjects
     fun observeSubjects(): Flow<List<SubjectEntity>> = subjectDao.observeAll()
 
-    suspend fun addSubject(name: String, teacher: String, credits: Int): Long =
-        subjectDao.insert(
+    suspend fun addSubject(name: String, teacher: String, credits: Int): Long {
+        val id = subjectDao.insert(
             SubjectEntity(
                 name = name.trim(),
                 teacher = teacher.trim(),
@@ -109,6 +118,9 @@ class StudyRepository(
                 targetPercentage = overallTargetPercent.value
             )
         )
+        onDataChanged()
+        return id
+    }
 
     suspend fun updateSubject(subject: SubjectEntity) {
         subjectDao.update(
@@ -118,15 +130,20 @@ class StudyRepository(
             )
         )
         reminderScheduler.rescheduleAllAsync()
+        onDataChanged()
     }
 
     suspend fun updateSubjectTargetPercentage(subjectId: Long, targetPercent: Int) {
         subjectDao.updateTargetPercentage(subjectId, targetPercent.coerceIn(1, 100))
+        onDataChanged()
+        onAttendanceChanged(subjectId)
     }
 
     suspend fun deleteSubject(subject: SubjectEntity) {
         subjectDao.delete(subject)
+        preferences.clearAttendanceAlertDay(subject.id)
         reminderScheduler.rescheduleAllAsync()
+        onDataChanged()
     }
 
     // Timetable
@@ -153,17 +170,20 @@ class StudyRepository(
             )
         )
         reminderScheduler.rescheduleAllAsync()
+        onDataChanged()
         return id
     }
 
     suspend fun updateTimetableEntry(entry: TimetableEntryEntity) {
         timetableDao.update(entry.copy(room = entry.room.trim()))
         reminderScheduler.rescheduleAllAsync()
+        onDataChanged()
     }
 
     suspend fun deleteTimetableEntry(entry: TimetableEntryEntity) {
         timetableDao.delete(entry)
         reminderScheduler.rescheduleAllAsync()
+        onDataChanged()
     }
 
     /**
@@ -230,6 +250,7 @@ class StudyRepository(
         }
 
         reminderScheduler.rescheduleAllAsync()
+        onDataChanged()
         return ImportSaveSummary(
             savedClassesCount = savedClasses,
             createdSubjectsCount = createdSubjects
@@ -271,52 +292,74 @@ class StudyRepository(
         subjectId: Long,
         date: LocalDate,
         isPresent: Boolean,
-        today: LocalDate = LocalDate.now()
-    ): AttendanceMarkResult = db.withTransaction {
-        require(!date.isAfter(today)) { "Cannot mark attendance for a future date." }
-        val epochDay = date.toEpochDay()
-        val existing = attendanceDao.getBySubjectAndDate(subjectId, epochDay)
-        if (existing != null) {
-            attendanceDao.update(existing.copy(isPresent = isPresent))
-            AttendanceMarkResult(
-                recordId = existing.id,
-                replacedExisting = true,
-                previousIsPresent = existing.isPresent
-            )
-        } else {
-            val id = attendanceDao.insert(
-                AttendanceRecordEntity(
-                    subjectId = subjectId,
-                    dateEpochDay = epochDay,
-                    isPresent = isPresent
-                )
-            )
-            AttendanceMarkResult(
-                recordId = id,
-                replacedExisting = false,
-                previousIsPresent = null
-            )
-        }
-    }
-
-    suspend fun restoreAttendanceMark(result: AttendanceMarkResult) = db.withTransaction {
-        if (result.replacedExisting && result.previousIsPresent != null) {
-            val existing = attendanceDao.getById(result.recordId)
+        today: LocalDate = LocalDate.now(),
+        suppressAlert: Boolean = false
+    ): AttendanceMarkResult {
+        val result = db.withTransaction {
+            require(!date.isAfter(today)) { "Cannot mark attendance for a future date." }
+            val epochDay = date.toEpochDay()
+            val existing = attendanceDao.getBySubjectAndDate(subjectId, epochDay)
             if (existing != null) {
-                attendanceDao.update(existing.copy(isPresent = result.previousIsPresent))
+                attendanceDao.update(existing.copy(isPresent = isPresent))
+                AttendanceMarkResult(
+                    recordId = existing.id,
+                    replacedExisting = true,
+                    previousIsPresent = existing.isPresent
+                )
+            } else {
+                val id = attendanceDao.insert(
+                    AttendanceRecordEntity(
+                        subjectId = subjectId,
+                        dateEpochDay = epochDay,
+                        isPresent = isPresent
+                    )
+                )
+                AttendanceMarkResult(
+                    recordId = id,
+                    replacedExisting = false,
+                    previousIsPresent = null
+                )
             }
-        } else {
-            attendanceDao.deleteById(result.recordId)
         }
+        onDataChanged()
+        if (!suppressAlert) {
+            onAttendanceChanged(subjectId)
+        }
+        return result
     }
 
-    suspend fun updateAttendanceRecord(record: AttendanceRecordEntity) =
+    suspend fun restoreAttendanceMark(result: AttendanceMarkResult) {
+        db.withTransaction {
+            if (result.replacedExisting && result.previousIsPresent != null) {
+                val existing = attendanceDao.getById(result.recordId)
+                if (existing != null) {
+                    attendanceDao.update(existing.copy(isPresent = result.previousIsPresent))
+                }
+            } else {
+                attendanceDao.deleteById(result.recordId)
+            }
+        }
+        onDataChanged()
+    }
+
+    suspend fun updateAttendanceRecord(record: AttendanceRecordEntity) {
         attendanceDao.update(record)
+        onDataChanged()
+        onAttendanceChanged(record.subjectId)
+    }
 
-    suspend fun deleteAttendanceRecord(record: AttendanceRecordEntity) =
+    suspend fun deleteAttendanceRecord(record: AttendanceRecordEntity) {
         attendanceDao.delete(record)
+        onDataChanged()
+        onAttendanceChanged(record.subjectId)
+    }
 
-    suspend fun deleteAttendanceById(id: Long) = attendanceDao.deleteById(id)
+    suspend fun deleteAttendanceById(id: Long) {
+        val existing = attendanceDao.getById(id)
+        attendanceDao.deleteById(id)
+        onDataChanged()
+        onAttendanceChanged(existing?.subjectId)
+    }
 
     // Exams
     fun observeExams(): Flow<List<ExamWithSubject>> = examDao.observeAll()
@@ -823,5 +866,6 @@ class StudyRepository(
             }
         }
         reminderScheduler.rescheduleAllAsync()
+        onDataChanged()
     }
 }

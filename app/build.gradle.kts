@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.roborazzi)
 }
 
 val localProps = Properties().apply {
@@ -49,8 +50,8 @@ android {
         applicationId = "com.studysetu.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 10
-        versionName = "7.0.3"
+        versionCode = 11
+        versionName = "8.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -99,6 +100,7 @@ android {
                     "robolectric.dependency.repo.url",
                     "https://maven-central.storage-download.googleapis.com/maven2/"
                 )
+                it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
                 // Compose UI tests require debugImplementation(ui-test-manifest) for ComponentActivity.
                 if (it.name == "testReleaseUnitTest") {
                     it.exclude("com/studysetu/app/ui/**")
@@ -110,6 +112,10 @@ android {
     sourceSets {
         getByName("test").assets.srcDir("$projectDir/schemas")
     }
+}
+
+roborazzi {
+    outputDir.set(rootProject.layout.projectDirectory.dir("screenshots"))
 }
 
 ksp {
@@ -143,6 +149,9 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.roborazzi.junit.rule)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.androidx.junit)
     testImplementation(libs.androidx.room.testing)

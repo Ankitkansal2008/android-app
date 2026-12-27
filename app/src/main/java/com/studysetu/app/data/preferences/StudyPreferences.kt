@@ -9,6 +9,17 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
+enum class ThemeMode(val storageValue: String, val label: String) {
+    SYSTEM("system", "System"),
+    LIGHT("light", "Light"),
+    DARK("dark", "Dark");
+
+    companion object {
+        fun fromStorage(raw: String?): ThemeMode =
+            entries.firstOrNull { it.storageValue == raw } ?: SYSTEM
+    }
+}
+
 data class ReminderSettings(
     val classEnabled: Boolean = true,
     val classLeadMinutes: Int = 15,
@@ -17,7 +28,8 @@ data class ReminderSettings(
     val examReminderMinute: Int = 0,
     val taskEnabled: Boolean = true,
     val taskReminderHour: Int = 8,
-    val taskReminderMinute: Int = 0
+    val taskReminderMinute: Int = 0,
+    val attendanceAlertEnabled: Boolean = true
 )
 
 class StudyPreferences(context: Context) {
@@ -37,6 +49,16 @@ class StudyPreferences(context: Context) {
     )
     val customGeminiApiKey: StateFlow<String> = _customGeminiApiKey.asStateFlow()
 
+    private val _themeMode = MutableStateFlow(
+        ThemeMode.fromStorage(prefs.getString(KEY_THEME_MODE, ThemeMode.SYSTEM.storageValue))
+    )
+    val themeMode: StateFlow<ThemeMode> = _themeMode.asStateFlow()
+
+    fun setThemeMode(mode: ThemeMode) {
+        prefs.edit().putString(KEY_THEME_MODE, mode.storageValue).apply()
+        _themeMode.value = mode
+    }
+
     fun setOverallTargetPercent(target: Int) {
         val clamped = target.coerceIn(1, 100)
         prefs.edit().putInt(KEY_OVERALL_TARGET, clamped).apply()
@@ -53,6 +75,7 @@ class StudyPreferences(context: Context) {
             .putBoolean(KEY_TASK_ENABLED, settings.taskEnabled)
             .putInt(KEY_TASK_HOUR, settings.taskReminderHour.coerceIn(0, 23))
             .putInt(KEY_TASK_MINUTE, settings.taskReminderMinute.coerceIn(0, 59))
+            .putBoolean(KEY_ATTENDANCE_ALERT_ENABLED, settings.attendanceAlertEnabled)
             .apply()
         _reminderSettings.value = readReminderSettings()
     }
@@ -104,6 +127,19 @@ class StudyPreferences(context: Context) {
             .apply()
     }
 
+    fun getLastAttendanceAlertDay(subjectId: Long): Long? {
+        val key = "$KEY_ATTENDANCE_ALERT_DAY_PREFIX$subjectId"
+        return if (prefs.contains(key)) prefs.getLong(key, Long.MIN_VALUE).takeIf { it != Long.MIN_VALUE } else null
+    }
+
+    fun markAttendanceAlertSent(subjectId: Long, epochDay: Long) {
+        prefs.edit().putLong("$KEY_ATTENDANCE_ALERT_DAY_PREFIX$subjectId", epochDay).apply()
+    }
+
+    fun clearAttendanceAlertDay(subjectId: Long) {
+        prefs.edit().remove("$KEY_ATTENDANCE_ALERT_DAY_PREFIX$subjectId").apply()
+    }
+
     private fun readReminderSettings(): ReminderSettings = ReminderSettings(
         classEnabled = prefs.getBoolean(KEY_CLASS_ENABLED, true),
         classLeadMinutes = prefs.getInt(KEY_CLASS_LEAD_MINUTES, 15).coerceIn(5, 120),
@@ -112,7 +148,8 @@ class StudyPreferences(context: Context) {
         examReminderMinute = prefs.getInt(KEY_EXAM_MINUTE, 0).coerceIn(0, 59),
         taskEnabled = prefs.getBoolean(KEY_TASK_ENABLED, true),
         taskReminderHour = prefs.getInt(KEY_TASK_HOUR, 8).coerceIn(0, 23),
-        taskReminderMinute = prefs.getInt(KEY_TASK_MINUTE, 0).coerceIn(0, 59)
+        taskReminderMinute = prefs.getInt(KEY_TASK_MINUTE, 0).coerceIn(0, 59),
+        attendanceAlertEnabled = prefs.getBoolean(KEY_ATTENDANCE_ALERT_ENABLED, true)
     )
 
     companion object {
@@ -127,7 +164,10 @@ class StudyPreferences(context: Context) {
         private const val KEY_TASK_ENABLED = "reminder_task_enabled"
         private const val KEY_TASK_HOUR = "reminder_task_hour"
         private const val KEY_TASK_MINUTE = "reminder_task_minute"
+        private const val KEY_ATTENDANCE_ALERT_ENABLED = "reminder_attendance_alert_enabled"
+        private const val KEY_ATTENDANCE_ALERT_DAY_PREFIX = "attendance_alert_day_"
         private const val KEY_ACTIVE_ALARMS = "tracked_alarm_codes"
         private const val KEY_GEMINI_API_KEY = "gemini_api_key"
+        private const val KEY_THEME_MODE = "theme_mode"
     }
 }

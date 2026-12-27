@@ -32,6 +32,24 @@ interface AttendanceDao {
 
     @Query(
         """
+        SELECT
+            s.id AS subjectId,
+            s.name AS subjectName,
+            s.teacher AS teacher,
+            s.credits AS credits,
+            s.targetPercentage AS targetPercentage,
+            COALESCE(SUM(CASE WHEN a.isPresent = 1 THEN 1 ELSE 0 END), 0) AS presentCount,
+            COUNT(a.id) AS totalCount
+        FROM subjects s
+        LEFT JOIN attendance_records a ON s.id = a.subjectId
+        GROUP BY s.id
+        ORDER BY s.name COLLATE NOCASE ASC
+        """
+    )
+    suspend fun getSubjectSummariesOnce(): List<SubjectAttendanceSummary>
+
+    @Query(
+        """
         SELECT * FROM attendance_records
         WHERE subjectId = :subjectId
         ORDER BY dateEpochDay DESC, id DESC
