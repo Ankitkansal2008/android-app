@@ -13,3 +13,5 @@ app/build/
 *.aab
 *.keystore
 *.jks
+reels/out/
+reels/.cache/

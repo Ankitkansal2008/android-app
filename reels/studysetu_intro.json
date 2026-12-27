@@ -1,0 +1,81 @@
+{
+  "name": "studysetu_intro",
+  "output": "out/studysetu_intro.mp4",
+  "style": {
+    "brand_chip": "StudySetu",
+    "footer_text": "StudySetu · free app",
+    "crossfade_sec": 0.3,
+    "fps": 30,
+    "width": 1080,
+    "height": 1920,
+    "progress_bar": true,
+    "counter_mode": "slides"
+  },
+  "audio": {
+    "tts": "auto",
+    "voice": "hi-IN-MadhurNeural",
+    "rate": "+22%",
+    "target_lufs": -14.0,
+    "true_peak_db": -1.0
+  },
+  "timing": {
+    "min_slide_sec": 2.6,
+    "max_slide_sec": 6.0,
+    "first_lead_in_sec": 0.08,
+    "voice_lead_in_sec": 0.22,
+    "voice_tail_pad_sec": 0.28,
+    "trim_silence": true
+  },
+  "slides": [
+    {
+      "image": "assets/attendance.png",
+      "headline": "Attendance 75%\nse neeche?",
+      "tag": "Attendance",
+      "voice": "अटेंडेंस पचहत्तर परसेंट से नीचे जा रही है?",
+      "zoom": "in",
+      "fit": "card"
+    },
+    {
+      "image": "assets/timetable.png",
+      "headline": "Timetable photo\nse import",
+      "tag": "Timetable",
+      "voice": "टाइमटेबल बस एक फोटो से इम्पोर्ट करो।",
+      "zoom": "out",
+      "fit": "card"
+    },
+    {
+      "image": "assets/quiz.png",
+      "headline": "AI quiz banalo",
+      "tag": "Quiz",
+      "voice": "किसी भी टॉपिक पर पाँच एमसीक्यू क्विज़ बनाओ।",
+      "zoom": "in",
+      "fit": "card"
+    },
+    {
+      "image": "assets/doubt_chat.png",
+      "headline": "Doubt? AI se\npoocho",
+      "tag": "AI Doubt Chat",
+      "voice": "कोई भी डाउट हो, एआई से तुरंत पूछो।",
+      "zoom": "out",
+      "fit": "card"
+    },
+    {
+      "image": "assets/sgpa.png",
+      "headline": "SGPA aur CGPA\nkhud calculate karo",
+      "tag": "SGPA / CGPA",
+      "voice": "एसजीपीए और सीजीपीए भी खुद कैलकुलेट करो।",
+      "zoom": "in",
+      "fit": "card"
+    },
+    {
+      "layout": "cta",
+      "headline": "College ke liye\nfree app",
+      "tag": "Download",
+      "cta_text": "Free download\nlink bio me",
+      "cta_url": "github.com/Ankitkansal2008/android-app/releases",
+      "voice": "StudySetu बिल्कुल फ्री है, लिंक बायो में है।",
+      "zoom": "none"
+    }
+  ],
+  "clips": []
+}
