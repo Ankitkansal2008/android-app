@@ -124,6 +124,8 @@ fun TimetableScreen(
     onOpenRevisions: () -> Unit = {},
     onOpenAnalytics: () -> Unit = {},
     onOpenDoubtChat: () -> Unit = {},
+    onOpenMarks: () -> Unit = {},
+    onOpenSemesterArchive: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
     onImportTimetable: () -> Unit,
     importMessage: String? = null,
@@ -167,6 +169,8 @@ fun TimetableScreen(
                     onOpenRevisions = onOpenRevisions,
                     onOpenAnalytics = onOpenAnalytics,
                     onOpenDoubtChat = onOpenDoubtChat,
+                    onOpenMarks = onOpenMarks,
+                    onOpenSemesterArchive = onOpenSemesterArchive,
                     onOpenSettings = onOpenSettings
                 )
 

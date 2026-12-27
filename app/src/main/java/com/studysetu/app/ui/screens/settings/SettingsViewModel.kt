@@ -3,6 +3,10 @@ package com.studysetu.app.ui.screens.settings
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.studysetu.app.backup.BackupManager
+import com.studysetu.app.backup.BackupPayload
+import com.studysetu.app.backup.BackupSummary
+import com.studysetu.app.backup.BackupValidationResult
 import com.studysetu.app.data.preferences.ThemeMode
 import com.studysetu.app.data.repository.StudyRepository
 import com.studysetu.app.settings.AiTarget
@@ -10,12 +14,26 @@ import com.studysetu.app.settings.ApiKeySource
 import com.studysetu.app.settings.ApiKeyTestResult
 import com.studysetu.app.settings.GeminiApiKeyHelper
 import com.studysetu.app.sync.SyncState
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+data class PendingBackupRestore(
+    val payload: BackupPayload,
+    val summary: BackupSummary
+)
+
+data class BackupUiState(
+    val isBusy: Boolean = false,
+    val pendingRestore: PendingBackupRestore? = null,
+    val message: String? = null,
+    val error: String? = null
+)
 
 data class SettingsUiState(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
@@ -24,7 +42,8 @@ data class SettingsUiState(
     val aiTarget: AiTarget = AiTarget.None,
     val isTestingKey: Boolean = false,
     val testResult: ApiKeyTestResult? = null,
-    val syncState: SyncState = SyncState()
+    val syncState: SyncState = SyncState(),
+    val backupState: BackupUiState = BackupUiState()
 ) {
     val hasSavedKey: Boolean get() = savedApiKey.isNotBlank()
     val isAnyKeyConfigured: Boolean get() = aiTarget !is AiTarget.None
@@ -37,8 +56,9 @@ class SettingsViewModel(
     private val isTestingKey = MutableStateFlow(false)
     private val testResult = MutableStateFlow<ApiKeyTestResult?>(null)
     private val fallbackSyncState = MutableStateFlow(SyncState())
+    private val backupState = MutableStateFlow(BackupUiState())
 
-    val uiState: StateFlow<SettingsUiState> = combine(
+    private val baseState = combine(
         repository.themeMode,
         repository.customGeminiApiKey,
         isTestingKey,
@@ -54,6 +74,13 @@ class SettingsViewModel(
             testResult = result,
             syncState = sync
         )
+    }
+
+    val uiState: StateFlow<SettingsUiState> = combine(
+        baseState,
+        backupState
+    ) { base, backup ->
+        base.copy(backupState = backup)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
@@ -132,5 +159,81 @@ class SettingsViewModel(
 
     fun clearTestResult() {
         testResult.value = null
+    }
+
+    suspend fun buildBackupJson(): String = withContext(Dispatchers.IO) {
+        repository.exportBackupJson()
+    }
+
+    fun setBackupBusy(busy: Boolean) {
+        backupState.value = backupState.value.copy(isBusy = busy)
+    }
+
+    fun reportBackupMessage(message: String) {
+        backupState.value = backupState.value.copy(
+            isBusy = false,
+            message = message,
+            error = null
+        )
+    }
+
+    fun reportBackupError(error: String) {
+        backupState.value = backupState.value.copy(
+            isBusy = false,
+            message = null,
+            error = error
+        )
+    }
+
+    fun validateAndStageRestore(rawJson: String) {
+        backupState.value = backupState.value.copy(isBusy = true, message = null, error = null)
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.Default) {
+                BackupManager.validateBackupJson(rawJson)
+            }
+            when (result) {
+                is BackupValidationResult.Valid -> {
+                    backupState.value = BackupUiState(
+                        isBusy = false,
+                        pendingRestore = PendingBackupRestore(result.payload, result.summary)
+                    )
+                }
+                is BackupValidationResult.Invalid -> {
+                    backupState.value = BackupUiState(
+                        isBusy = false,
+                        error = "Invalid backup: ${result.reason}"
+                    )
+                }
+            }
+        }
+    }
+
+    fun confirmPendingRestore() {
+        val pending = backupState.value.pendingRestore ?: return
+        backupState.value = backupState.value.copy(isBusy = true, pendingRestore = null, error = null)
+        viewModelScope.launch {
+            try {
+                val restored = withContext(Dispatchers.IO) {
+                    repository.restoreFromBackup(pending.payload)
+                }
+                backupState.value = BackupUiState(
+                    isBusy = false,
+                    message = "Restored ${restored.totalRestored} records (${restored.subjectsCount} subjects, ${restored.archivedSemestersCount} archives)."
+                )
+            } catch (e: Exception) {
+                backupState.value = BackupUiState(
+                    isBusy = false,
+                    error = "Restore failed: ${e.message ?: "unexpected error"}. Existing data was kept safe."
+                )
+            }
+        }
+    }
+
+    fun cancelPendingRestore() {
+        backupState.value = backupState.value.copy(pendingRestore = null)
+    }
+
+    fun clearBackupMessages() {
+        backupState.value = backupState.value.copy(message = null, error = null)
     }
 }

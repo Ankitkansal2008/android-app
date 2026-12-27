@@ -1,5 +1,7 @@
 package com.studysetu.app.ui.screens.settings
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -15,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.CloudOff
@@ -25,7 +28,9 @@ import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.KeyOff
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -69,7 +74,14 @@ import com.studysetu.app.ui.components.StudyBackTopBar
 import com.studysetu.app.ui.components.StudyBadge
 import com.studysetu.app.ui.components.StudyCard
 import com.studysetu.app.ui.theme.StudyTheme
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -88,6 +100,45 @@ fun SettingsScreen(
     var initialized by remember { mutableStateOf(false) }
     var showKey by remember { mutableStateOf(false) }
 
+    val exportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        viewModel.setBackupBusy(true)
+        scope.launch {
+            try {
+                val json = viewModel.buildBackupJson()
+                withContext(Dispatchers.IO) {
+                    context.contentResolver.openOutputStream(uri)?.use { stream ->
+                        stream.write(json.toByteArray(Charsets.UTF_8))
+                    } ?: error("Could not open selected file for writing.")
+                }
+                viewModel.reportBackupMessage("Backup exported successfully.")
+            } catch (e: Exception) {
+                viewModel.reportBackupError("Export failed: ${e.message ?: "could not write file"}.")
+            }
+        }
+    }
+
+    val importLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        viewModel.setBackupBusy(true)
+        scope.launch {
+            try {
+                val raw = withContext(Dispatchers.IO) {
+                    context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use {
+                        it.readText()
+                    } ?: error("Could not read selected file.")
+                }
+                viewModel.validateAndStageRestore(raw)
+            } catch (e: Exception) {
+                viewModel.reportBackupError("Could not read backup file: ${e.message ?: "unknown error"}.")
+            }
+        }
+    }
+
     LaunchedEffect(state.savedApiKey) {
         if (!initialized) {
             keyInput = state.savedApiKey
@@ -101,7 +152,7 @@ fun SettingsScreen(
         topBar = {
             StudyBackTopBar(
                 title = "Settings",
-                subtitle = "Appearance, cloud sync & Gemini API key",
+                subtitle = "Appearance, backup, cloud sync & AI key",
                 onBack = onBack
             )
         }
@@ -154,6 +205,21 @@ fun SettingsScreen(
                         }
                     }
                 }
+            }
+
+            item {
+                BackupRestoreCard(
+                    backupState = state.backupState,
+                    onExport = {
+                        viewModel.clearBackupMessages()
+                        val defaultName = "studysetu-backup-${LocalDate.now()}.json"
+                        exportLauncher.launch(defaultName)
+                    },
+                    onImport = {
+                        viewModel.clearBackupMessages()
+                        importLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+                    }
+                )
             }
 
             item {
@@ -432,6 +498,62 @@ fun SettingsScreen(
             }
         }
     }
+
+    state.backupState.pendingRestore?.let { pending ->
+        val summary = pending.summary
+        val dateText = remember(summary.exportedAtMillis) {
+            if (summary.exportedAtMillis > 0L) {
+                Instant.ofEpochMilli(summary.exportedAtMillis)
+                    .atZone(ZoneId.systemDefault())
+                    .toLocalDateTime()
+                    .format(DateTimeFormatter.ofPattern("d MMM yyyy, h:mm a", Locale.ENGLISH))
+            } else {
+                "Unknown date"
+            }
+        }
+        AlertDialog(
+            onDismissRequest = viewModel::cancelPendingRestore,
+            title = { Text("Restore backup?", style = MaterialTheme.typography.titleLarge) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "This will replace all current data on this device with the selected backup.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = "Exported: $dateText",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = "• ${summary.subjectsCount} subjects, ${summary.timetableCount} classes\n" +
+                            "• ${summary.attendanceCount} attendance entries, ${summary.marksCount} marks\n" +
+                            "• ${summary.examsCount} exams, ${summary.tasksCount} tasks, ${summary.gpaCount} GPA entries\n" +
+                            "• ${summary.archivedSemestersCount} archived semesters\n" +
+                            "• Total records: ${summary.totalRecords}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = viewModel::confirmPendingRestore,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary
+                    )
+                ) {
+                    Text("Restore & overwrite")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = viewModel::cancelPendingRestore) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
 }
 
 private data class TestBannerStyle(
@@ -694,6 +816,88 @@ private fun CloudSyncCard(
                 text = msg,
                 style = MaterialTheme.typography.bodySmall,
                 color = semantic.good
+            )
+        }
+    }
+}
+
+@Composable
+private fun BackupRestoreCard(
+    backupState: BackupUiState,
+    onExport: () -> Unit,
+    onImport: () -> Unit
+) {
+    val semantic = StudyTheme.semanticColors
+
+    StudyCard {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Backup,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Backup & Restore",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = "Export all StudySetu data to a JSON file, or restore a validated backup.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Button(
+                onClick = onExport,
+                enabled = !backupState.isBusy,
+                modifier = Modifier.weight(1f)
+            ) {
+                if (backupState.isBusy) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text("Working…")
+                } else {
+                    Text("Export JSON")
+                }
+            }
+            OutlinedButton(
+                onClick = onImport,
+                enabled = !backupState.isBusy,
+                modifier = Modifier.weight(1f)
+            ) {
+                Text("Import JSON")
+            }
+        }
+
+        backupState.message?.let { msg ->
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = msg,
+                style = MaterialTheme.typography.bodySmall,
+                color = semantic.good
+            )
+        }
+        backupState.error?.let { err ->
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = err,
+                style = MaterialTheme.typography.bodySmall,
+                color = semantic.danger
             )
         }
     }

@@ -105,6 +105,8 @@ fun StudyScreen(
     onOpenRevisions: () -> Unit = {},
     onOpenAnalytics: () -> Unit = {},
     onOpenDoubtChat: () -> Unit = {},
+    onOpenMarks: () -> Unit = {},
+    onOpenSemesterArchive: () -> Unit = {},
     onOpenSettings: () -> Unit = {}
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -158,6 +160,8 @@ fun StudyScreen(
                     onOpenRevisions = onOpenRevisions,
                     onOpenAnalytics = onOpenAnalytics,
                     onOpenDoubtChat = onOpenDoubtChat,
+                    onOpenMarks = onOpenMarks,
+                    onOpenSemesterArchive = onOpenSemesterArchive,
                     onOpenSettings = onOpenSettings
                 )
 

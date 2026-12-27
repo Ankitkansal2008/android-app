@@ -251,17 +251,45 @@ class RoomMigrationsTest {
     }
 
     @Test
-    fun migrate1To7_fullChainPreservesData() {
+    fun migrate7To8_addsInternalMarksAndArchivedSemesters() {
+        val db = runAndValidate("mig_7_8.db", 7, 8, StudySetuDatabase.MIGRATION_7_8) {
+            it.execSQL("INSERT INTO subjects (id, name, teacher, credits, targetPercentage) VALUES (1, 'DBMS', 'Dr C', 4, 75)")
+        }
+        db.execSQL(
+            "INSERT INTO internal_marks (subjectId, test1, test1Max, test2, test2Max, assignment, assignmentMax, updatedAtMillis) " +
+                "VALUES (1, 18.0, 20.0, 17.5, 20.0, 9.0, 10.0, 100)"
+        )
+        var duplicateFailed = false
+        try {
+            db.execSQL(
+                "INSERT INTO internal_marks (subjectId, test1, test1Max, test2, test2Max, assignment, assignmentMax, updatedAtMillis) " +
+                    "VALUES (1, 15.0, 20.0, NULL, 20.0, NULL, 10.0, 200)"
+            )
+        } catch (_: SQLiteConstraintException) {
+            duplicateFailed = true
+        }
+        assertTrue("Expected unique constraint on internal_marks.subjectId", duplicateFailed)
+
+        db.execSQL(
+            "INSERT INTO archived_semesters (name, semesterNumber, archivedAtMillis, sgpa, cgpa, overallAttendancePercent, overallMarksPercent, subjectsJson, gpaEntriesJson) " +
+                "VALUES ('Sem 3', 3, 1000, 8.5, 8.4, 82.0, 88.0, '[]', '[]')"
+        )
+        db.close()
+    }
+
+    @Test
+    fun migrate1To8_fullChainPreservesData() {
         val db = runAndValidate(
-            "mig_1_7.db",
+            "mig_1_8.db",
             1,
-            7,
+            8,
             StudySetuDatabase.MIGRATION_1_2,
             StudySetuDatabase.MIGRATION_2_3,
             StudySetuDatabase.MIGRATION_3_4,
             StudySetuDatabase.MIGRATION_4_5,
             StudySetuDatabase.MIGRATION_5_6,
-            StudySetuDatabase.MIGRATION_6_7
+            StudySetuDatabase.MIGRATION_6_7,
+            StudySetuDatabase.MIGRATION_7_8
         ) {
             it.execSQL("INSERT INTO subjects (id, name, teacher, credits) VALUES (1, 'DSA', 'Dr B', 4)")
             it.execSQL("INSERT INTO attendance_records (id, subjectId, dateEpochDay, isPresent) VALUES (1, 1, 20810, 1)")

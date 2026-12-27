@@ -19,7 +19,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Chat
 import androidx.compose.material.icons.automirrored.rounded.EventNote
+import androidx.compose.material.icons.automirrored.rounded.Grading
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import androidx.compose.material.icons.rounded.Archive
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Autorenew
 import androidx.compose.material.icons.rounded.BarChart
@@ -70,6 +72,8 @@ fun StudyTopBar(
     onOpenRevisions: () -> Unit = {},
     onOpenAnalytics: () -> Unit = {},
     onOpenDoubtChat: () -> Unit = {},
+    onOpenMarks: () -> Unit = {},
+    onOpenSemesterArchive: () -> Unit = {},
     onOpenSettings: () -> Unit = {}
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
@@ -285,6 +289,52 @@ fun StudyTopBar(
                         onClick = {
                             menuExpanded = false
                             onOpenGpa()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = {
+                            Column {
+                                Text("Internal Marks", style = MaterialTheme.typography.titleSmall)
+                                Text(
+                                    "Test 1, Test 2 & assignment avg",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.Grading,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        },
+                        onClick = {
+                            menuExpanded = false
+                            onOpenMarks()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = {
+                            Column {
+                                Text("Semester Archive", style = MaterialTheme.typography.titleSmall)
+                                Text(
+                                    "Archive semester & view history",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Rounded.Archive,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.tertiary
+                            )
+                        },
+                        onClick = {
+                            menuExpanded = false
+                            onOpenSemesterArchive()
                         }
                     )
                     DropdownMenuItem(

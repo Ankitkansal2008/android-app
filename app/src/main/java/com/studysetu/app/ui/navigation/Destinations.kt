@@ -29,6 +29,8 @@ sealed class Destinations(val route: String, val label: String) {
     data object Revisions : Destinations("revisions", "Revisions")
     data object Analytics : Destinations("analytics", "Analytics")
     data object DoubtChat : Destinations("doubt_chat", "AI Doubt Chat")
+    data object Marks : Destinations("marks", "Internal Marks")
+    data object SemesterArchive : Destinations("semester_archive", "Semester Archive")
     data object Settings : Destinations("settings", "Settings")
 
     data object Practice : Destinations(

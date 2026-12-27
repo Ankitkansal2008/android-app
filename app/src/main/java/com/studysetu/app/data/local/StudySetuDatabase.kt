@@ -7,11 +7,13 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.studysetu.app.data.local.dao.ArchivedSemesterDao
 import com.studysetu.app.data.local.dao.AttendanceDao
 import com.studysetu.app.data.local.dao.ChatDao
 import com.studysetu.app.data.local.dao.ExamDao
 import com.studysetu.app.data.local.dao.FlashcardDao
 import com.studysetu.app.data.local.dao.GpaDao
+import com.studysetu.app.data.local.dao.InternalMarkDao
 import com.studysetu.app.data.local.dao.QuizDao
 import com.studysetu.app.data.local.dao.RevisionDao
 import com.studysetu.app.data.local.dao.StudyPlanDao
@@ -20,12 +22,14 @@ import com.studysetu.app.data.local.dao.SubjectDao
 import com.studysetu.app.data.local.dao.SyllabusDao
 import com.studysetu.app.data.local.dao.TaskDao
 import com.studysetu.app.data.local.dao.TimetableDao
+import com.studysetu.app.data.local.entity.ArchivedSemesterEntity
 import com.studysetu.app.data.local.entity.AttendanceRecordEntity
 import com.studysetu.app.data.local.entity.ChatMessageEntity
 import com.studysetu.app.data.local.entity.ExamEntity
 import com.studysetu.app.data.local.entity.FlashcardDeckEntity
 import com.studysetu.app.data.local.entity.FlashcardEntity
 import com.studysetu.app.data.local.entity.GpaEntryEntity
+import com.studysetu.app.data.local.entity.InternalMarkEntity
 import com.studysetu.app.data.local.entity.QuizEntity
 import com.studysetu.app.data.local.entity.QuizQuestionEntity
 import com.studysetu.app.data.local.entity.RevisionItemEntity
@@ -52,9 +56,11 @@ import com.studysetu.app.data.local.entity.TimetableEntryEntity
         FlashcardDeckEntity::class,
         FlashcardEntity::class,
         RevisionItemEntity::class,
-        ChatMessageEntity::class
+        ChatMessageEntity::class,
+        InternalMarkEntity::class,
+        ArchivedSemesterEntity::class
     ],
-    version = 7,
+    version = 8,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -72,6 +78,8 @@ abstract class StudySetuDatabase : RoomDatabase() {
     abstract fun flashcardDao(): FlashcardDao
     abstract fun revisionDao(): RevisionDao
     abstract fun chatDao(): ChatDao
+    abstract fun internalMarkDao(): InternalMarkDao
+    abstract fun archivedSemesterDao(): ArchivedSemesterDao
 
     companion object {
         private const val DATABASE_NAME = "studysetu.db"
@@ -286,6 +294,46 @@ abstract class StudySetuDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `internal_marks` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `subjectId` INTEGER NOT NULL,
+                        `test1` REAL,
+                        `test1Max` REAL NOT NULL,
+                        `test2` REAL,
+                        `test2Max` REAL NOT NULL,
+                        `assignment` REAL,
+                        `assignmentMax` REAL NOT NULL,
+                        `updatedAtMillis` INTEGER NOT NULL,
+                        FOREIGN KEY(`subjectId`) REFERENCES `subjects`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS `index_internal_marks_subjectId` ON `internal_marks` (`subjectId`)"
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `archived_semesters` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `name` TEXT NOT NULL,
+                        `semesterNumber` INTEGER NOT NULL,
+                        `archivedAtMillis` INTEGER NOT NULL,
+                        `sgpa` REAL,
+                        `cgpa` REAL,
+                        `overallAttendancePercent` REAL,
+                        `overallMarksPercent` REAL,
+                        `subjectsJson` TEXT NOT NULL,
+                        `gpaEntriesJson` TEXT NOT NULL
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
         @Volatile
         private var INSTANCE: StudySetuDatabase? = null
 
@@ -302,7 +350,8 @@ abstract class StudySetuDatabase : RoomDatabase() {
                         MIGRATION_3_4,
                         MIGRATION_4_5,
                         MIGRATION_5_6,
-                        MIGRATION_6_7
+                        MIGRATION_6_7,
+                        MIGRATION_7_8
                     )
                     .build()
                     .also { INSTANCE = it }

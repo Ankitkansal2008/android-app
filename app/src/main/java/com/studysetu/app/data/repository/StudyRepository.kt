@@ -1,9 +1,13 @@
 package com.studysetu.app.data.repository
 
 import androidx.room.withTransaction
+import com.studysetu.app.backup.BackupManager
+import com.studysetu.app.backup.BackupPayload
+import com.studysetu.app.backup.RestoreSummary
 import com.studysetu.app.data.local.StudySetuDatabase
 import com.studysetu.app.data.local.dao.FlashcardDeckWithCards
 import com.studysetu.app.data.local.dao.QuizWithQuestions
+import com.studysetu.app.data.local.entity.ArchivedSemesterEntity
 import com.studysetu.app.data.local.entity.AttendanceRecordEntity
 import com.studysetu.app.data.local.entity.ChatMessageEntity
 import com.studysetu.app.data.local.entity.ExamEntity
@@ -12,6 +16,7 @@ import com.studysetu.app.data.local.entity.FlashcardDeckEntity
 import com.studysetu.app.data.local.entity.FlashcardEntity
 import com.studysetu.app.data.local.entity.FlashcardStatus
 import com.studysetu.app.data.local.entity.GpaEntryEntity
+import com.studysetu.app.data.local.entity.InternalMarkEntity
 import com.studysetu.app.data.local.entity.QuizEntity
 import com.studysetu.app.data.local.entity.QuizQuestionEntity
 import com.studysetu.app.data.local.entity.RevisionItemEntity
@@ -39,6 +44,9 @@ import com.studysetu.app.sync.CloudSyncManager
 import com.studysetu.app.sync.SyncResult
 import com.studysetu.app.sync.SyncState
 import com.studysetu.app.sync.SyncTable
+import com.studysetu.app.util.ArchivedSubjectSnapshot
+import com.studysetu.app.util.MarksCalculator
+import com.studysetu.app.util.StudyCalculators
 import com.studysetu.app.util.V7Calculators
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
@@ -69,6 +77,8 @@ class StudyRepository(
     private val flashcardDao = db.flashcardDao()
     private val revisionDao = db.revisionDao()
     private val chatDao = db.chatDao()
+    private val internalMarkDao = db.internalMarkDao()
+    private val archivedSemesterDao = db.archivedSemesterDao()
 
     // Cloud Sync (optional; no-op when not logged in or syncManager is null)
     val syncState: StateFlow<SyncState>? get() = syncManager?.state
@@ -817,6 +827,143 @@ class StudyRepository(
         val existingIds = chatDao.observeAll().first().map { it.id }
         chatDao.clearAll()
         existingIds.forEach { syncManager?.recordLocalDelete(SyncTable.CHAT_MESSAGES, it) }
+    }
+
+    // Internal Marks Tracker (v11)
+    fun observeInternalMarks(): Flow<List<InternalMarkEntity>> =
+        internalMarkDao.observeAll()
+
+    suspend fun upsertInternalMark(
+        subjectId: Long,
+        test1: Double?,
+        test1Max: Double,
+        test2: Double?,
+        test2Max: Double,
+        assignment: Double?,
+        assignmentMax: Double
+    ): Long {
+        val existing = internalMarkDao.getBySubjectId(subjectId)
+        val now = System.currentTimeMillis()
+        val entity = InternalMarkEntity(
+            id = existing?.id ?: 0L,
+            subjectId = subjectId,
+            test1 = test1,
+            test1Max = test1Max,
+            test2 = test2,
+            test2Max = test2Max,
+            assignment = assignment,
+            assignmentMax = assignmentMax,
+            updatedAtMillis = now
+        )
+        return internalMarkDao.insert(entity)
+    }
+
+    suspend fun deleteInternalMark(mark: InternalMarkEntity) {
+        internalMarkDao.delete(mark)
+    }
+
+    // Semester Archive (v11)
+    fun observeArchivedSemesters(): Flow<List<ArchivedSemesterEntity>> =
+        archivedSemesterDao.observeAll()
+
+    /**
+     * Snapshots current subjects (with attendance and internal marks) plus GPA entries
+     * into an immutable archived semester row, then clears active semester tables so
+     * the student starts fresh. Archived semesters remain readable offline.
+     */
+    suspend fun archiveCurrentSemesterAndStartNew(
+        archiveName: String,
+        semesterNumber: Int,
+        keepGpaHistory: Boolean = true
+    ): Long {
+        val cleanName = archiveName.trim().ifEmpty { "Semester ${semesterNumber.coerceIn(1, 20)}" }
+        val cleanSemNumber = semesterNumber.coerceIn(1, 20)
+        val clearedSubjectIds = mutableListOf<Long>()
+
+        val archiveId = db.withTransaction {
+            val subjects = subjectDao.getAll()
+            clearedSubjectIds.addAll(subjects.map { it.id })
+            val attendanceRecords = attendanceDao.observeAll().first().groupBy { it.subjectId }
+            val marksBySubject = internalMarkDao.getAll().associateBy { it.subjectId }
+            val gpaEntries = gpaDao.observeAll().first()
+
+            val snapshots = subjects.map { subject ->
+                val records = attendanceRecords[subject.id].orEmpty()
+                val present = records.count { it.isPresent }
+                val total = records.size
+                val mark = marksBySubject[subject.id]
+                val markSummary = MarksCalculator.summarizeSubjectMark(mark)
+                ArchivedSubjectSnapshot(
+                    name = subject.name,
+                    teacher = subject.teacher,
+                    credits = subject.credits,
+                    targetPercentage = subject.targetPercentage,
+                    presentCount = present,
+                    totalCount = total,
+                    attendancePercent = StudyCalculators.attendancePercentage(present, total),
+                    test1 = mark?.test1,
+                    test1Max = mark?.test1Max ?: 20.0,
+                    test2 = mark?.test2,
+                    test2Max = mark?.test2Max ?: 20.0,
+                    assignment = mark?.assignment,
+                    assignmentMax = mark?.assignmentMax ?: 10.0,
+                    marksPercent = markSummary?.percent
+                )
+            }
+
+            val totalPresent = snapshots.sumOf { it.presentCount }
+            val totalClasses = snapshots.sumOf { it.totalCount }
+            val overallAttendance = StudyCalculators.attendancePercentage(totalPresent, totalClasses)
+            val overallMarks = MarksCalculator.overallAveragePercent(marksBySubject.values.toList())
+            val gpaSummary = StudyCalculators.summarizeGpa(gpaEntries)
+            val semGpa = gpaSummary.semesters.firstOrNull { it.semester == cleanSemNumber }?.sgpa
+
+            val archive = ArchivedSemesterEntity(
+                name = cleanName,
+                semesterNumber = cleanSemNumber,
+                archivedAtMillis = System.currentTimeMillis(),
+                sgpa = semGpa,
+                cgpa = gpaSummary.cgpa,
+                overallAttendancePercent = overallAttendance,
+                overallMarksPercent = overallMarks,
+                subjectsJson = MarksCalculator.encodeArchivedSubjects(snapshots),
+                gpaEntriesJson = MarksCalculator.encodeGpaEntries(gpaEntries)
+            )
+            val id = archivedSemesterDao.insert(archive)
+
+            val sqlDb = db.openHelper.writableDatabase
+            // Deleting subjects cascades timetable_entries, attendance_records, exams,
+            // syllabus_chapters, revision_items, and internal_marks.
+            sqlDb.execSQL("DELETE FROM `subjects`")
+            sqlDb.execSQL("DELETE FROM `tasks`")
+            sqlDb.execSQL("DELETE FROM `study_plan_sessions`")
+            sqlDb.execSQL("DELETE FROM `study_sessions`")
+            if (!keepGpaHistory) {
+                sqlDb.execSQL("DELETE FROM `gpa_entries`")
+            }
+            id
+        }
+
+        clearedSubjectIds.forEach { preferences.clearAttendanceAlertDay(it) }
+        reminderScheduler.rescheduleAllAsync()
+        syncManager?.scheduleDebouncedSync()
+        onDataChanged()
+        return archiveId
+    }
+
+    suspend fun deleteArchivedSemester(archive: ArchivedSemesterEntity) {
+        archivedSemesterDao.delete(archive)
+    }
+
+    // Backup & Restore (v11)
+    suspend fun exportBackupJson(): String = BackupManager.exportBackupJson(db)
+
+    suspend fun restoreFromBackup(payload: BackupPayload): RestoreSummary {
+        val summary = BackupManager.restoreBackup(db, payload)
+        reminderScheduler.rescheduleAllAsync()
+        syncManager?.scheduleDebouncedSync()
+        onDataChanged()
+        return summary
     }
 
     /**

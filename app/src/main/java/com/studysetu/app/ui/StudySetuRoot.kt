@@ -28,6 +28,8 @@ import com.studysetu.app.ui.navigation.Destinations
 import com.studysetu.app.ui.navigation.bottomNavItems
 import com.studysetu.app.ui.screens.analytics.AnalyticsScreen
 import com.studysetu.app.ui.screens.analytics.AnalyticsViewModel
+import com.studysetu.app.ui.screens.archive.SemesterArchiveScreen
+import com.studysetu.app.ui.screens.archive.SemesterArchiveViewModel
 import com.studysetu.app.ui.screens.attendance.AttendanceScreen
 import com.studysetu.app.ui.screens.attendance.AttendanceViewModel
 import com.studysetu.app.ui.screens.chat.DoubtChatScreen
@@ -38,6 +40,8 @@ import com.studysetu.app.ui.screens.gpa.GpaScreen
 import com.studysetu.app.ui.screens.gpa.GpaViewModel
 import com.studysetu.app.ui.screens.home.HomeScreen
 import com.studysetu.app.ui.screens.home.HomeViewModel
+import com.studysetu.app.ui.screens.marks.MarksScreen
+import com.studysetu.app.ui.screens.marks.MarksViewModel
 import com.studysetu.app.ui.screens.practice.FlashcardStudyScreen
 import com.studysetu.app.ui.screens.practice.PracticeHubScreen
 import com.studysetu.app.ui.screens.practice.PracticeTab
@@ -168,6 +172,8 @@ fun StudySetuRoot(repository: StudyRepository) {
                     onOpenRevisions = { navigateSecondary(Destinations.Revisions) },
                     onOpenAnalytics = { navigateSecondary(Destinations.Analytics) },
                     onOpenDoubtChat = { navigateSecondary(Destinations.DoubtChat) },
+                    onOpenMarks = { navigateSecondary(Destinations.Marks) },
+                    onOpenSemesterArchive = { navigateSecondary(Destinations.SemesterArchive) },
                     onOpenSettings = { navigateSecondary(Destinations.Settings) },
                     onOpenTimetable = { navigateTopLevel(Destinations.Timetable) },
                     onOpenAttendance = { navigateTopLevel(Destinations.Attendance) },
@@ -194,6 +200,8 @@ fun StudySetuRoot(repository: StudyRepository) {
                     onOpenRevisions = { navigateSecondary(Destinations.Revisions) },
                     onOpenAnalytics = { navigateSecondary(Destinations.Analytics) },
                     onOpenDoubtChat = { navigateSecondary(Destinations.DoubtChat) },
+                    onOpenMarks = { navigateSecondary(Destinations.Marks) },
+                    onOpenSemesterArchive = { navigateSecondary(Destinations.SemesterArchive) },
                     onOpenSettings = { navigateSecondary(Destinations.Settings) },
                     onImportTimetable = { navigateSecondary(Destinations.TimetableImport) },
                     importMessage = importMsg,
@@ -239,6 +247,8 @@ fun StudySetuRoot(repository: StudyRepository) {
                     onOpenRevisions = { navigateSecondary(Destinations.Revisions) },
                     onOpenAnalytics = { navigateSecondary(Destinations.Analytics) },
                     onOpenDoubtChat = { navigateSecondary(Destinations.DoubtChat) },
+                    onOpenMarks = { navigateSecondary(Destinations.Marks) },
+                    onOpenSemesterArchive = { navigateSecondary(Destinations.SemesterArchive) },
                     onOpenSettings = { navigateSecondary(Destinations.Settings) }
                 )
             }
@@ -255,6 +265,8 @@ fun StudySetuRoot(repository: StudyRepository) {
                     onOpenRevisions = { navigateSecondary(Destinations.Revisions) },
                     onOpenAnalytics = { navigateSecondary(Destinations.Analytics) },
                     onOpenDoubtChat = { navigateSecondary(Destinations.DoubtChat) },
+                    onOpenMarks = { navigateSecondary(Destinations.Marks) },
+                    onOpenSemesterArchive = { navigateSecondary(Destinations.SemesterArchive) },
                     onOpenSettings = { navigateSecondary(Destinations.Settings) }
                 )
             }
@@ -274,6 +286,8 @@ fun StudySetuRoot(repository: StudyRepository) {
                     onOpenRevisions = { navigateSecondary(Destinations.Revisions) },
                     onOpenAnalytics = { navigateSecondary(Destinations.Analytics) },
                     onOpenDoubtChat = { navigateSecondary(Destinations.DoubtChat) },
+                    onOpenMarks = { navigateSecondary(Destinations.Marks) },
+                    onOpenSemesterArchive = { navigateSecondary(Destinations.SemesterArchive) },
                     onOpenSettings = { navigateSecondary(Destinations.Settings) }
                 )
             }
@@ -420,6 +434,27 @@ fun StudySetuRoot(repository: StudyRepository) {
                     viewModel = vm,
                     onBack = { navController.popBackStack() },
                     onOpenSettings = { navigateSecondary(Destinations.Settings) }
+                )
+            }
+
+            composable(Destinations.Marks.route) {
+                val vm: MarksViewModel = viewModel(
+                    factory = StudyViewModelFactory { MarksViewModel(repository) }
+                )
+                MarksScreen(
+                    viewModel = vm,
+                    onBack = { navController.popBackStack() },
+                    onOpenSubjects = { navigateSecondary(Destinations.Subjects) }
+                )
+            }
+
+            composable(Destinations.SemesterArchive.route) {
+                val vm: SemesterArchiveViewModel = viewModel(
+                    factory = StudyViewModelFactory { SemesterArchiveViewModel(repository) }
+                )
+                SemesterArchiveScreen(
+                    viewModel = vm,
+                    onBack = { navController.popBackStack() }
                 )
             }
 

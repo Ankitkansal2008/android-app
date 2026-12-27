@@ -5,7 +5,7 @@ An offline-first study planner built for Indian college students. Core data live
 ## Tech Stack
 - **Language:** Kotlin 2.1
 - **UI:** Jetpack Compose + Material 3 (calm sage-teal & warm paper palette, light/dark themes, custom `Canvas` analytics charts)
-- **Persistence:** Room 2.7 (`studysetu.db`, schema v7 with explicit `MIGRATION_1_2` → `MIGRATION_6_7`) + KSP
+- **Persistence:** Room 2.7 (`studysetu.db`, schema v8 with explicit `MIGRATION_1_2` → `MIGRATION_7_8`) + KSP
 - **Reminders:** Local `AlarmManager` + `NotificationCompat` channels (API 33+ runtime permission)
 - **AI Features:** On-device **ML Kit Text Recognition** (`16.0.1`) + Android `PdfRenderer` + **Gemini REST API** (multimodal timetable vision + strict JSON schema output & multi-turn doubt chat)
 - **Navigation:** Navigation Compose
@@ -86,9 +86,14 @@ An offline-first study planner built for Indian college students. Core data live
    ```
    *(If left empty, the app builds cleanly and runs strictly offline.)*
 
+### v11 Additions — Backup & Restore, Marks Tracker & Semester Archive
+- **JSON Backup & Restore (`Settings → Backup & Restore`):** Export all 17 Room tables (including marks and archived semesters) to a local `.json` file using the Android file picker (`CreateDocument`), and import it back (`OpenDocument`). Imported files are validated before any data changes (JSON syntax, app identifier, schema version, required fields, and foreign-key references), and a confirmation dialog summarizes record counts and backup date before overwriting device data atomically.
+- **Internal Marks Tracker** *(top-bar menu)*: Record **Test 1**, **Test 2**, and **Assignment** scores (with customizable max marks) per subject. Automatically computes subject-wise totals & percentages and the overall internal marks average.
+- **Semester Archive** *(top-bar menu)*: Start a new semester by saving an immutable snapshot of your current subjects, attendance, internal marks, and SGPA/CGPA (with an option to keep cumulative GPA history). Active semester tables reset cleanly while archived semesters remain browsable separately offline with full subject and GPA breakdowns.
+
 ## Navigation Structure
 - **Bottom navigation:** `Home` · `Timetable` · `Attendance` · `Study` · `Tasks`
-- **Top-bar overflow menu (`⋮`):** `Subjects` · `Exams` · `Study Plan` · `Quiz & Flashcards` · `Revisions` · `Analytics` · `AI Doubt Chat` · `SGPA / CGPA` · `Reminders` · `Settings` (also accessible from the Home quick-access pills)
+- **Top-bar overflow menu (`⋮`):** `Subjects` · `Exams` · `Study Plan` · `Quiz & Flashcards` · `Revisions` · `Analytics` · `AI Doubt Chat` · `SGPA / CGPA` · `Internal Marks` · `Semester Archive` · `Reminders` · `Settings` (also accessible from the Home quick-access pills)
 - **Timetable screen:** `Day` / `Week` toggle + `Import timetable` button
 - **Study screen:** `Timer` / `Syllabus` toggle (+ per-subject `Quiz`/`Cards` & per-chapter `Quiz` buttons)
 
