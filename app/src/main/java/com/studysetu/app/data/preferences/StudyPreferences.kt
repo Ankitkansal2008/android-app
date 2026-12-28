@@ -54,9 +54,39 @@ class StudyPreferences(context: Context) {
     )
     val themeMode: StateFlow<ThemeMode> = _themeMode.asStateFlow()
 
+    private val _customPomodoroConfig = MutableStateFlow(readCustomPomodoroConfig())
+    val customPomodoroConfig: StateFlow<com.studysetu.app.util.CustomPomodoroConfig> =
+        _customPomodoroConfig.asStateFlow()
+
+    private val _revisionIntervals = MutableStateFlow(readRevisionIntervals())
+    val revisionIntervals: StateFlow<List<Int>> = _revisionIntervals.asStateFlow()
+
     fun setThemeMode(mode: ThemeMode) {
         prefs.edit().putString(KEY_THEME_MODE, mode.storageValue).apply()
         _themeMode.value = mode
+    }
+
+    fun setCustomPomodoroConfig(focusMinutes: Int, breakMinutes: Int) {
+        val clean = com.studysetu.app.util.CustomPomodoroConfig.validated(focusMinutes, breakMinutes)
+        prefs.edit()
+            .putInt(KEY_CUSTOM_POMODORO_FOCUS, clean.focusMinutes)
+            .putInt(KEY_CUSTOM_POMODORO_BREAK, clean.breakMinutes)
+            .apply()
+        _customPomodoroConfig.value = clean
+    }
+
+    fun setRevisionIntervals(intervals: List<Int>) {
+        val clean = com.studysetu.app.util.V7Calculators.parseRevisionIntervals(
+            intervals.joinToString(",")
+        ) ?: com.studysetu.app.util.V7Calculators.SPACED_REPETITION_INTERVALS
+        prefs.edit()
+            .putString(KEY_REVISION_INTERVALS, clean.joinToString(","))
+            .apply()
+        _revisionIntervals.value = clean
+    }
+
+    fun resetRevisionIntervals() {
+        setRevisionIntervals(com.studysetu.app.util.V7Calculators.SPACED_REPETITION_INTERVALS)
     }
 
     fun setOverallTargetPercent(target: Int) {
@@ -140,6 +170,24 @@ class StudyPreferences(context: Context) {
         prefs.edit().remove("$KEY_ATTENDANCE_ALERT_DAY_PREFIX$subjectId").apply()
     }
 
+    private fun readCustomPomodoroConfig(): com.studysetu.app.util.CustomPomodoroConfig =
+        com.studysetu.app.util.CustomPomodoroConfig.validated(
+            focusMinutes = prefs.getInt(
+                KEY_CUSTOM_POMODORO_FOCUS,
+                com.studysetu.app.util.CustomPomodoroConfig.DEFAULT_FOCUS_MINUTES
+            ),
+            breakMinutes = prefs.getInt(
+                KEY_CUSTOM_POMODORO_BREAK,
+                com.studysetu.app.util.CustomPomodoroConfig.DEFAULT_BREAK_MINUTES
+            )
+        )
+
+    private fun readRevisionIntervals(): List<Int> {
+        val raw = prefs.getString(KEY_REVISION_INTERVALS, null)
+        return raw?.let { com.studysetu.app.util.V7Calculators.parseRevisionIntervals(it) }
+            ?: com.studysetu.app.util.V7Calculators.SPACED_REPETITION_INTERVALS
+    }
+
     private fun readReminderSettings(): ReminderSettings = ReminderSettings(
         classEnabled = prefs.getBoolean(KEY_CLASS_ENABLED, true),
         classLeadMinutes = prefs.getInt(KEY_CLASS_LEAD_MINUTES, 15).coerceIn(5, 120),
@@ -169,5 +217,8 @@ class StudyPreferences(context: Context) {
         private const val KEY_ACTIVE_ALARMS = "tracked_alarm_codes"
         private const val KEY_GEMINI_API_KEY = "gemini_api_key"
         private const val KEY_THEME_MODE = "theme_mode"
+        private const val KEY_CUSTOM_POMODORO_FOCUS = "custom_pomodoro_focus_minutes"
+        private const val KEY_CUSTOM_POMODORO_BREAK = "custom_pomodoro_break_minutes"
+        private const val KEY_REVISION_INTERVALS = "revision_intervals_days"
     }
 }

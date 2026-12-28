@@ -15,10 +15,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.outlined.Delete
@@ -34,6 +37,7 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -107,6 +111,7 @@ fun StudyScreen(
     onOpenDoubtChat: () -> Unit = {},
     onOpenMarks: () -> Unit = {},
     onOpenSemesterArchive: () -> Unit = {},
+    onOpenNotes: () -> Unit = {},
     onOpenSettings: () -> Unit = {}
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -123,6 +128,7 @@ fun StudyScreen(
     val expandedSubjects = remember { mutableStateMapOf<Long, Boolean>() }
     var addingForSubject by remember { mutableStateOf<SubjectEntity?>(null) }
     var editingChapter by remember { mutableStateOf<SyllabusChapterEntity?>(null) }
+    var showCustomTimerDialog by remember { mutableStateOf(false) }
 
     val subtitle = when (state.tabMode) {
         StudyTabMode.TIMER -> {
@@ -162,6 +168,7 @@ fun StudyScreen(
                     onOpenDoubtChat = onOpenDoubtChat,
                     onOpenMarks = onOpenMarks,
                     onOpenSemesterArchive = onOpenSemesterArchive,
+                    onOpenNotes = onOpenNotes,
                     onOpenSettings = onOpenSettings
                 )
 
@@ -199,6 +206,7 @@ fun StudyScreen(
                         timer = state.timer,
                         subjects = state.subjects,
                         onSelectMode = viewModel::selectMode,
+                        onOpenCustomDialog = { showCustomTimerDialog = true },
                         onSelectSubject = viewModel::selectSubject,
                         onToggleStartPause = viewModel::toggleStartPause,
                         onReset = viewModel::resetTimer,
@@ -324,6 +332,18 @@ fun StudyScreen(
             }
         )
     }
+
+    if (showCustomTimerDialog) {
+        CustomPomodoroDialog(
+            initialFocus = state.timer.customFocusMinutes,
+            initialBreak = state.timer.customBreakMinutes,
+            onDismiss = { showCustomTimerDialog = false },
+            onSave = { focus, brk ->
+                viewModel.saveCustomDurations(focus, brk)
+                showCustomTimerDialog = false
+            }
+        )
+    }
 }
 
 @Composable
@@ -331,6 +351,7 @@ private fun PomodoroTimerCard(
     timer: TimerUiState,
     subjects: List<SubjectEntity>,
     onSelectMode: (PomodoroMode) -> Unit,
+    onOpenCustomDialog: () -> Unit,
     onSelectSubject: (Long?) -> Unit,
     onToggleStartPause: () -> Unit,
     onReset: () -> Unit,
@@ -347,12 +368,35 @@ private fun PomodoroTimerCard(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .horizontalScroll(rememberScrollState())
+                    .padding(end = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 PomodoroMode.entries.forEach { mode ->
+                    val label = if (mode == PomodoroMode.CUSTOM) {
+                        "${timer.customFocusMinutes}/${timer.customBreakMinutes}"
+                    } else {
+                        mode.label
+                    }
                     FilterChip(
                         selected = timer.mode == mode,
                         onClick = { onSelectMode(mode) },
-                        label = { Text(mode.label) }
+                        label = { Text(label, maxLines = 1) }
+                    )
+                }
+                IconButton(
+                    onClick = onOpenCustomDialog,
+                    modifier = Modifier.size(32.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Tune,
+                        contentDescription = "Set custom timer",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp)
                     )
                 }
             }
@@ -421,9 +465,9 @@ private fun PomodoroTimerCard(
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = if (isFocus) {
-                        "${timer.mode.focusMinutes}m focus session"
+                        "${timer.activeFocusMinutes}m focus session"
                     } else {
-                        "${timer.mode.breakMinutes}m short break"
+                        "${timer.activeBreakMinutes}m short break"
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -466,6 +510,84 @@ private fun PomodoroTimerCard(
             }
         }
     }
+}
+
+@Composable
+private fun CustomPomodoroDialog(
+    initialFocus: Int,
+    initialBreak: Int,
+    onDismiss: () -> Unit,
+    onSave: (focusMinutes: Int, breakMinutes: Int) -> Unit
+) {
+    var focusText by remember { mutableStateOf(initialFocus.toString()) }
+    var breakText by remember { mutableStateOf(initialBreak.toString()) }
+    var errorText by remember { mutableStateOf<String?>(null) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Custom Timer", style = MaterialTheme.typography.titleLarge) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = "Set your own focus (1–180 min) and break (1–60 min) durations.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    OutlinedTextField(
+                        value = focusText,
+                        onValueChange = { focusText = it; errorText = null },
+                        label = { Text("Focus (min)") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedTextField(
+                        value = breakText,
+                        onValueChange = { breakText = it; errorText = null },
+                        label = { Text("Break (min)") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                errorText?.let { msg ->
+                    Text(
+                        text = msg,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val focus = focusText.trim().toIntOrNull()
+                    val brk = breakText.trim().toIntOrNull()
+                    if (focus == null || focus !in 1..180) {
+                        errorText = "Focus minutes must be between 1 and 180."
+                        return@Button
+                    }
+                    if (brk == null || brk !in 1..60) {
+                        errorText = "Break minutes must be between 1 and 60."
+                        return@Button
+                    }
+                    onSave(focus, brk)
+                }
+            ) {
+                Text("Apply")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        }
+    )
 }
 
 @Composable

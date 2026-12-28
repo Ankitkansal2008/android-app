@@ -107,6 +107,7 @@ fun AttendanceScreen(
     onOpenDoubtChat: () -> Unit = {},
     onOpenMarks: () -> Unit = {},
     onOpenSemesterArchive: () -> Unit = {},
+    onOpenNotes: () -> Unit = {},
     onOpenSettings: () -> Unit = {}
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -136,6 +137,7 @@ fun AttendanceScreen(
                 onOpenDoubtChat = onOpenDoubtChat,
                 onOpenMarks = onOpenMarks,
                 onOpenSemesterArchive = onOpenSemesterArchive,
+                onOpenNotes = onOpenNotes,
                 onOpenSettings = onOpenSettings
             )
         }

@@ -79,6 +79,7 @@ fun HomeScreen(
     onOpenDoubtChat: () -> Unit = {},
     onOpenMarks: () -> Unit = {},
     onOpenSemesterArchive: () -> Unit = {},
+    onOpenNotes: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
     onOpenTimetable: () -> Unit,
     onOpenAttendance: () -> Unit,
@@ -102,6 +103,7 @@ fun HomeScreen(
             onOpenDoubtChat = onOpenDoubtChat,
             onOpenMarks = onOpenMarks,
             onOpenSemesterArchive = onOpenSemesterArchive,
+            onOpenNotes = onOpenNotes,
             onOpenSettings = onOpenSettings
         )
 

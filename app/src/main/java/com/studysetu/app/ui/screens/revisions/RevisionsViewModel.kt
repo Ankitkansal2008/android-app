@@ -8,14 +8,15 @@ import com.studysetu.app.util.GroupedRevisions
 import com.studysetu.app.util.V7Calculators
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 data class RevisionsUiState(
     val today: LocalDate = LocalDate.now(),
-    val grouped: GroupedRevisions = GroupedRevisions(emptyList(), emptyList(), emptyList(), emptyList())
+    val grouped: GroupedRevisions = GroupedRevisions(emptyList(), emptyList(), emptyList(), emptyList()),
+    val intervals: List<Int> = V7Calculators.SPACED_REPETITION_INTERVALS
 ) {
     val hasAnyItems: Boolean
         get() = grouped.missed.isNotEmpty() ||
@@ -27,18 +28,31 @@ data class RevisionsUiState(
 class RevisionsViewModel(private val repository: StudyRepository) : ViewModel() {
     private val today = LocalDate.now()
 
-    val uiState: StateFlow<RevisionsUiState> = repository.observeRevisions()
-        .map { list ->
-            RevisionsUiState(
-                today = today,
-                grouped = V7Calculators.groupRevisions(list, today)
-            )
-        }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = RevisionsUiState(today = today)
+    val uiState: StateFlow<RevisionsUiState> = combine(
+        repository.observeRevisions(),
+        repository.revisionIntervals
+    ) { list, intervals ->
+        RevisionsUiState(
+            today = today,
+            grouped = V7Calculators.groupRevisions(list, today),
+            intervals = intervals
         )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = RevisionsUiState(
+            today = today,
+            intervals = repository.revisionIntervals.value
+        )
+    )
+
+    fun saveIntervals(intervals: List<Int>) {
+        repository.setRevisionIntervals(intervals)
+    }
+
+    fun resetIntervals() {
+        repository.resetRevisionIntervals()
+    }
 
     fun setDone(id: Long, isDone: Boolean) {
         viewModelScope.launch {

@@ -19,6 +19,7 @@ import com.studysetu.app.data.local.dao.RevisionDao
 import com.studysetu.app.data.local.dao.StudyPlanDao
 import com.studysetu.app.data.local.dao.StudySessionDao
 import com.studysetu.app.data.local.dao.SubjectDao
+import com.studysetu.app.data.local.dao.SubjectNoteDao
 import com.studysetu.app.data.local.dao.SyllabusDao
 import com.studysetu.app.data.local.dao.TaskDao
 import com.studysetu.app.data.local.dao.TimetableDao
@@ -36,6 +37,7 @@ import com.studysetu.app.data.local.entity.RevisionItemEntity
 import com.studysetu.app.data.local.entity.StudyPlanSessionEntity
 import com.studysetu.app.data.local.entity.StudySessionEntity
 import com.studysetu.app.data.local.entity.SubjectEntity
+import com.studysetu.app.data.local.entity.SubjectNoteEntity
 import com.studysetu.app.data.local.entity.SyllabusChapterEntity
 import com.studysetu.app.data.local.entity.TaskEntity
 import com.studysetu.app.data.local.entity.TimetableEntryEntity
@@ -58,9 +60,10 @@ import com.studysetu.app.data.local.entity.TimetableEntryEntity
         RevisionItemEntity::class,
         ChatMessageEntity::class,
         InternalMarkEntity::class,
-        ArchivedSemesterEntity::class
+        ArchivedSemesterEntity::class,
+        SubjectNoteEntity::class
     ],
-    version = 8,
+    version = 9,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -80,6 +83,7 @@ abstract class StudySetuDatabase : RoomDatabase() {
     abstract fun chatDao(): ChatDao
     abstract fun internalMarkDao(): InternalMarkDao
     abstract fun archivedSemesterDao(): ArchivedSemesterDao
+    abstract fun subjectNoteDao(): SubjectNoteDao
 
     companion object {
         private const val DATABASE_NAME = "studysetu.db"
@@ -334,6 +338,26 @@ abstract class StudySetuDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `subject_notes` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `subjectId` INTEGER NOT NULL,
+                        `title` TEXT NOT NULL,
+                        `content` TEXT NOT NULL,
+                        `updatedAtMillis` INTEGER NOT NULL,
+                        FOREIGN KEY(`subjectId`) REFERENCES `subjects`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_subject_notes_subjectId` ON `subject_notes` (`subjectId`)"
+                )
+            }
+        }
+
         @Volatile
         private var INSTANCE: StudySetuDatabase? = null
 
@@ -351,7 +375,8 @@ abstract class StudySetuDatabase : RoomDatabase() {
                         MIGRATION_4_5,
                         MIGRATION_5_6,
                         MIGRATION_6_7,
-                        MIGRATION_7_8
+                        MIGRATION_7_8,
+                        MIGRATION_8_9
                     )
                     .build()
                     .also { INSTANCE = it }

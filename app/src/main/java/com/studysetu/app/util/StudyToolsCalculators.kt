@@ -12,7 +12,30 @@ enum class PomodoroMode(
     val breakMinutes: Int
 ) {
     CLASSIC("25/5", 25, 5),
-    DEEP("50/10", 50, 10)
+    DEEP("50/10", 50, 10),
+    CUSTOM("Custom", 40, 10)
+}
+
+data class CustomPomodoroConfig(
+    val focusMinutes: Int = DEFAULT_FOCUS_MINUTES,
+    val breakMinutes: Int = DEFAULT_BREAK_MINUTES
+) {
+    val label: String get() = "$focusMinutes/$breakMinutes"
+
+    companion object {
+        const val DEFAULT_FOCUS_MINUTES = 40
+        const val DEFAULT_BREAK_MINUTES = 10
+        const val MIN_FOCUS_MINUTES = 1
+        const val MAX_FOCUS_MINUTES = 180
+        const val MIN_BREAK_MINUTES = 1
+        const val MAX_BREAK_MINUTES = 60
+
+        fun validated(focusMinutes: Int, breakMinutes: Int): CustomPomodoroConfig =
+            CustomPomodoroConfig(
+                focusMinutes = focusMinutes.coerceIn(MIN_FOCUS_MINUTES, MAX_FOCUS_MINUTES),
+                breakMinutes = breakMinutes.coerceIn(MIN_BREAK_MINUTES, MAX_BREAK_MINUTES)
+            )
+    }
 }
 
 enum class PomodoroPhase(val label: String) {

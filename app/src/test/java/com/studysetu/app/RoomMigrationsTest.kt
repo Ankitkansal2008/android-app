@@ -278,18 +278,36 @@ class RoomMigrationsTest {
     }
 
     @Test
-    fun migrate1To8_fullChainPreservesData() {
+    fun migrate8To9_addsSubjectNotesTable() {
+        val db = runAndValidate("mig_8_9.db", 8, 9, StudySetuDatabase.MIGRATION_8_9) {
+            it.execSQL("INSERT INTO subjects (id, name, teacher, credits, targetPercentage) VALUES (1, 'OS', 'Dr D', 4, 75)")
+        }
+        db.execSQL(
+            "INSERT INTO subject_notes (subjectId, title, content, updatedAtMillis) " +
+                "VALUES (1, 'Deadlocks', 'Mutual exclusion, hold and wait...', 1000)"
+        )
+        db.query("SELECT title, content FROM subject_notes WHERE subjectId = 1").use { c ->
+            assertTrue(c.moveToFirst())
+            assertEquals("Deadlocks", c.getString(0))
+            assertTrue(c.getString(1).contains("Mutual exclusion"))
+        }
+        db.close()
+    }
+
+    @Test
+    fun migrate1To9_fullChainPreservesData() {
         val db = runAndValidate(
-            "mig_1_8.db",
+            "mig_1_9.db",
             1,
-            8,
+            9,
             StudySetuDatabase.MIGRATION_1_2,
             StudySetuDatabase.MIGRATION_2_3,
             StudySetuDatabase.MIGRATION_3_4,
             StudySetuDatabase.MIGRATION_4_5,
             StudySetuDatabase.MIGRATION_5_6,
             StudySetuDatabase.MIGRATION_6_7,
-            StudySetuDatabase.MIGRATION_7_8
+            StudySetuDatabase.MIGRATION_7_8,
+            StudySetuDatabase.MIGRATION_8_9
         ) {
             it.execSQL("INSERT INTO subjects (id, name, teacher, credits) VALUES (1, 'DSA', 'Dr B', 4)")
             it.execSQL("INSERT INTO attendance_records (id, subjectId, dateEpochDay, isPresent) VALUES (1, 1, 20810, 1)")

@@ -18,6 +18,7 @@ import com.studysetu.app.data.local.entity.RevisionItemEntity
 import com.studysetu.app.data.local.entity.StudyPlanSessionEntity
 import com.studysetu.app.data.local.entity.StudySessionEntity
 import com.studysetu.app.data.local.entity.SubjectEntity
+import com.studysetu.app.data.local.entity.SubjectNoteEntity
 import com.studysetu.app.data.local.entity.SyllabusChapterEntity
 import com.studysetu.app.data.local.entity.TaskEntity
 import com.studysetu.app.data.local.entity.TimetableEntryEntity
@@ -45,7 +46,8 @@ data class BackupPayload(
     val revisionItems: List<RevisionItemEntity>,
     val chatMessages: List<ChatMessageEntity>,
     val internalMarks: List<InternalMarkEntity>,
-    val archivedSemesters: List<ArchivedSemesterEntity>
+    val archivedSemesters: List<ArchivedSemesterEntity>,
+    val subjectNotes: List<SubjectNoteEntity> = emptyList()
 ) {
     val totalRecords: Int
         get() = subjects.size +
@@ -64,7 +66,8 @@ data class BackupPayload(
             revisionItems.size +
             chatMessages.size +
             internalMarks.size +
-            archivedSemesters.size
+            archivedSemesters.size +
+            subjectNotes.size
 
     fun summary(): BackupSummary = BackupSummary(
         exportedAtMillis = exportedAtMillis,
@@ -77,6 +80,7 @@ data class BackupPayload(
         gpaCount = gpaEntries.size,
         marksCount = internalMarks.size,
         archivedSemestersCount = archivedSemesters.size,
+        notesCount = subjectNotes.size,
         studySessionsCount = studySessions.size,
         chaptersCount = syllabusChapters.size,
         quizzesCount = quizzes.size,
@@ -97,6 +101,7 @@ data class BackupSummary(
     val gpaCount: Int,
     val marksCount: Int,
     val archivedSemestersCount: Int,
+    val notesCount: Int = 0,
     val studySessionsCount: Int,
     val chaptersCount: Int,
     val quizzesCount: Int,
@@ -137,7 +142,8 @@ object BackupManager {
         "revision_items",
         "chat_messages",
         "internal_marks",
-        "archived_semesters"
+        "archived_semesters",
+        "subject_notes"
     )
 
     suspend fun exportBackupJson(
@@ -163,6 +169,7 @@ object BackupManager {
         val chats = db.chatDao().observeAll().first()
         val internalMarks = db.internalMarkDao().getAll()
         val archivedSemesters = db.archivedSemesterDao().getAll()
+        val subjectNotes = db.subjectNoteDao().getAll()
 
         val data = JSONObject()
             .put("subjects", JSONArray().apply {
@@ -391,6 +398,18 @@ object BackupManager {
                             .put("overallMarksPercent", e.overallMarksPercent?.toDouble() ?: JSONObject.NULL)
                             .put("subjectsJson", e.subjectsJson)
                             .put("gpaEntriesJson", e.gpaEntriesJson)
+                    )
+                }
+            })
+            .put("subject_notes", JSONArray().apply {
+                subjectNotes.forEach { e ->
+                    put(
+                        JSONObject()
+                            .put("id", e.id)
+                            .put("subjectId", e.subjectId)
+                            .put("title", e.title)
+                            .put("content", e.content)
+                            .put("updatedAtMillis", e.updatedAtMillis)
                     )
                 }
             })
@@ -662,6 +681,17 @@ object BackupManager {
                 )
             }
 
+            val subjectNotes = parseArray(data, "subject_notes") { o ->
+                val subjectId = o.requireFkId("subjectId", subjectIds, "subject_notes")
+                SubjectNoteEntity(
+                    id = o.requirePositiveId("subject_notes"),
+                    subjectId = subjectId,
+                    title = o.requireNonBlankString("title", "subject_notes"),
+                    content = o.optString("content", ""),
+                    updatedAtMillis = o.optLong("updatedAtMillis", 0L)
+                )
+            }
+
             val payload = BackupPayload(
                 exportedAtMillis = root.optLong("exportedAtMillis", 0L),
                 schemaVersion = schemaVersion,
@@ -681,7 +711,8 @@ object BackupManager {
                 revisionItems = revisionItems,
                 chatMessages = chatMessages,
                 internalMarks = internalMarks,
-                archivedSemesters = archivedSemesters
+                archivedSemesters = archivedSemesters,
+                subjectNotes = subjectNotes
             )
             BackupValidationResult.Valid(payload, payload.summary())
         } catch (e: IllegalArgumentException) {
@@ -698,6 +729,7 @@ object BackupManager {
             listOf(
                 "revision_items",
                 "internal_marks",
+                "subject_notes",
                 "syllabus_chapters",
                 "timetable_entries",
                 "attendance_records",
@@ -734,6 +766,7 @@ object BackupManager {
             if (payload.revisionItems.isNotEmpty()) db.revisionDao().insertAll(payload.revisionItems)
             payload.chatMessages.forEach { db.chatDao().insert(it) }
             if (payload.internalMarks.isNotEmpty()) db.internalMarkDao().insertAll(payload.internalMarks)
+            if (payload.subjectNotes.isNotEmpty()) db.subjectNoteDao().insertAll(payload.subjectNotes)
             if (payload.archivedSemesters.isNotEmpty()) db.archivedSemesterDao().insertAll(payload.archivedSemesters)
         }
 

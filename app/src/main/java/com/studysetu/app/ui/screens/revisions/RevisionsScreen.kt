@@ -20,11 +20,16 @@ import androidx.compose.material.icons.rounded.Autorenew
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Today
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -50,6 +55,7 @@ import com.studysetu.app.ui.components.StudyBadge
 import com.studysetu.app.ui.components.StudyCard
 import com.studysetu.app.ui.theme.StudyTheme
 import com.studysetu.app.util.Formatters
+import com.studysetu.app.util.V7Calculators
 import java.time.LocalDate
 
 private enum class RevisionBucket { MISSED, DUE_TODAY, UPCOMING, DONE }
@@ -63,14 +69,24 @@ fun RevisionsScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val semantic = StudyTheme.semanticColors
     var showDone by remember { mutableStateOf(false) }
+    var showIntervalsDialog by remember { mutableStateOf(false) }
+    val scheduleText = V7Calculators.formatRevisionIntervals(state.intervals)
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             StudyBackTopBar(
                 title = "Revisions",
-                subtitle = "Spaced repetition · 1 / 3 / 7 / 15 days",
-                onBack = onBack
+                subtitle = "Spaced repetition · $scheduleText",
+                onBack = onBack,
+                actions = {
+                    IconButton(onClick = { showIntervalsDialog = true }) {
+                        Icon(
+                            imageVector = Icons.Rounded.Tune,
+                            contentDescription = "Customize revision intervals"
+                        )
+                    }
+                }
             )
         }
     ) { padding ->
@@ -86,9 +102,11 @@ fun RevisionsScreen(
                     EmptyStateCard(
                         icon = Icons.Rounded.Autorenew,
                         title = "No revisions scheduled yet",
-                        message = "Whenever you tick a chapter as done in Study → Syllabus, StudySetu automatically schedules revision cards at 1, 3, 7, and 15 days.",
+                        message = "Whenever you tick a chapter as done in Study → Syllabus, StudySetu automatically schedules revision cards at $scheduleText.",
                         primaryActionLabel = "Open Syllabus Tracker",
-                        onPrimaryAction = onOpenSyllabus
+                        onPrimaryAction = onOpenSyllabus,
+                        secondaryActionLabel = "Customize intervals",
+                        onSecondaryAction = { showIntervalsDialog = true }
                     )
                 }
             } else {
@@ -249,6 +267,109 @@ fun RevisionsScreen(
             }
         }
     }
+
+    if (showIntervalsDialog) {
+        EditRevisionIntervalsDialog(
+            currentIntervals = state.intervals,
+            onDismiss = { showIntervalsDialog = false },
+            onResetDefault = {
+                viewModel.resetIntervals()
+                showIntervalsDialog = false
+            },
+            onSave = { parsed ->
+                viewModel.saveIntervals(parsed)
+                showIntervalsDialog = false
+            }
+        )
+    }
+}
+
+@Composable
+private fun EditRevisionIntervalsDialog(
+    currentIntervals: List<Int>,
+    onDismiss: () -> Unit,
+    onResetDefault: () -> Unit,
+    onSave: (List<Int>) -> Unit
+) {
+    var input by remember { mutableStateOf(currentIntervals.joinToString(", ")) }
+    var errorText by remember { mutableStateOf<String?>(null) }
+
+    val presets = listOf(
+        "Default" to listOf(1, 3, 7, 15),
+        "Exam sprint" to listOf(1, 2, 4, 7),
+        "Long term" to listOf(1, 7, 14, 30)
+    )
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Revision Intervals", style = MaterialTheme.typography.titleLarge) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = "Set days after finishing a chapter to schedule revision cards (1–8 values, 1–365 days). Changes apply to newly completed chapters.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                OutlinedTextField(
+                    value = input,
+                    onValueChange = {
+                        input = it
+                        errorText = null
+                    },
+                    label = { Text("Days (comma-separated)") },
+                    placeholder = { Text("1, 3, 7, 15") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    presets.forEach { (label, days) ->
+                        FilterChip(
+                            selected = V7Calculators.parseRevisionIntervals(input) == days,
+                            onClick = {
+                                input = days.joinToString(", ")
+                                errorText = null
+                            },
+                            label = { Text(label, maxLines = 1) }
+                        )
+                    }
+                }
+                errorText?.let { msg ->
+                    Text(
+                        text = msg,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val parsed = V7Calculators.parseRevisionIntervals(input)
+                    if (parsed == null) {
+                        errorText = "Enter 1 to 8 whole numbers between 1 and 365 (e.g. 1, 3, 7, 15)."
+                    } else {
+                        onSave(parsed)
+                    }
+                }
+            ) {
+                Text("Save")
+            }
+        },
+        dismissButton = {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextButton(onClick = onResetDefault) {
+                    Text("Reset")
+                }
+                TextButton(onClick = onDismiss) {
+                    Text("Cancel")
+                }
+            }
+        }
+    )
 }
 
 @Composable

@@ -31,12 +31,23 @@ enum class StudyTabMode(val label: String) {
 data class TimerUiState(
     val mode: PomodoroMode = PomodoroMode.CLASSIC,
     val phase: PomodoroPhase = PomodoroPhase.FOCUS,
+    val customFocusMinutes: Int = com.studysetu.app.util.CustomPomodoroConfig.DEFAULT_FOCUS_MINUTES,
+    val customBreakMinutes: Int = com.studysetu.app.util.CustomPomodoroConfig.DEFAULT_BREAK_MINUTES,
     val totalSeconds: Int = PomodoroMode.CLASSIC.focusMinutes * 60,
     val remainingSeconds: Int = PomodoroMode.CLASSIC.focusMinutes * 60,
     val isRunning: Boolean = false,
     val selectedSubjectId: Long? = null,
     val lastMessage: String? = null
 ) {
+    val activeFocusMinutes: Int
+        get() = if (mode == PomodoroMode.CUSTOM) customFocusMinutes else mode.focusMinutes
+
+    val activeBreakMinutes: Int
+        get() = if (mode == PomodoroMode.CUSTOM) customBreakMinutes else mode.breakMinutes
+
+    val activeModeLabel: String
+        get() = if (mode == PomodoroMode.CUSTOM) "$customFocusMinutes/$customBreakMinutes" else mode.label
+
     val progressFraction: Float
         get() = if (totalSeconds <= 0) 0f
         else ((totalSeconds - remainingSeconds).toFloat() / totalSeconds.toFloat()).coerceIn(0f, 1f)
@@ -54,8 +65,14 @@ data class StudyUiState(
 
 class StudyViewModel(private val repository: StudyRepository) : ViewModel() {
 
+    private val initialCustom = repository.customPomodoroConfig.value
     private val tabMode = MutableStateFlow(StudyTabMode.TIMER)
-    private val timerState = MutableStateFlow(TimerUiState())
+    private val timerState = MutableStateFlow(
+        TimerUiState(
+            customFocusMinutes = initialCustom.focusMinutes,
+            customBreakMinutes = initialCustom.breakMinutes
+        )
+    )
     private var tickJob: Job? = null
     private var endElapsedMillis: Long = 0L
 
@@ -94,7 +111,7 @@ class StudyViewModel(private val repository: StudyRepository) : ViewModel() {
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = StudyUiState()
+        initialValue = StudyUiState(timer = timerState.value)
     )
 
     fun setTabMode(mode: StudyTabMode) {
@@ -103,13 +120,30 @@ class StudyViewModel(private val repository: StudyRepository) : ViewModel() {
 
     fun selectMode(mode: PomodoroMode) {
         pauseTimer()
-        val total = mode.focusMinutes * 60
-        timerState.value = timerState.value.copy(
-            mode = mode,
-            phase = PomodoroPhase.FOCUS,
+        val current = timerState.value
+        val updated = current.copy(mode = mode, phase = PomodoroPhase.FOCUS)
+        val total = updated.activeFocusMinutes * 60
+        timerState.value = updated.copy(
             totalSeconds = total,
             remainingSeconds = total,
             isRunning = false
+        )
+    }
+
+    fun saveCustomDurations(focusMinutes: Int, breakMinutes: Int) {
+        pauseTimer()
+        val clean = com.studysetu.app.util.CustomPomodoroConfig.validated(focusMinutes, breakMinutes)
+        repository.setCustomPomodoroConfig(clean.focusMinutes, clean.breakMinutes)
+        val total = clean.focusMinutes * 60
+        timerState.value = timerState.value.copy(
+            mode = PomodoroMode.CUSTOM,
+            phase = PomodoroPhase.FOCUS,
+            customFocusMinutes = clean.focusMinutes,
+            customBreakMinutes = clean.breakMinutes,
+            totalSeconds = total,
+            remainingSeconds = total,
+            isRunning = false,
+            lastMessage = "Custom timer set to ${clean.focusMinutes}m focus / ${clean.breakMinutes}m break."
         )
     }
 
@@ -168,7 +202,7 @@ class StudyViewModel(private val repository: StudyRepository) : ViewModel() {
         tickJob?.cancel()
         tickJob = null
         val current = timerState.value
-        val total = phaseDurationSeconds(current.mode, current.phase)
+        val total = phaseDurationSeconds(current, current.phase)
         timerState.value = current.copy(
             totalSeconds = total,
             remainingSeconds = total,
@@ -181,7 +215,7 @@ class StudyViewModel(private val repository: StudyRepository) : ViewModel() {
         tickJob = null
         val current = timerState.value
         val nextPhase = if (current.phase == PomodoroPhase.FOCUS) PomodoroPhase.BREAK else PomodoroPhase.FOCUS
-        val total = phaseDurationSeconds(current.mode, nextPhase)
+        val total = phaseDurationSeconds(current, nextPhase)
         timerState.value = current.copy(
             phase = nextPhase,
             totalSeconds = total,
@@ -198,28 +232,30 @@ class StudyViewModel(private val repository: StudyRepository) : ViewModel() {
         if (current.phase == PomodoroPhase.FOCUS) {
             val linkedSubject = subjects.firstOrNull { it.id == current.selectedSubjectId }
             val subjectName = linkedSubject?.name ?: "General"
-            val durationMin = current.mode.focusMinutes
+            val durationMin = current.activeFocusMinutes
+            val breakMin = current.activeBreakMinutes
+            val modeLabel = current.activeModeLabel
 
             viewModelScope.launch {
                 repository.logCompletedStudySession(
                     subjectId = linkedSubject?.id,
                     subjectName = subjectName,
-                    modeLabel = current.mode.label,
+                    modeLabel = modeLabel,
                     durationMinutes = durationMin,
                     date = LocalDate.now()
                 )
             }
 
-            val breakTotal = current.mode.breakMinutes * 60
+            val breakTotal = breakMin * 60
             timerState.value = current.copy(
                 phase = PomodoroPhase.BREAK,
                 totalSeconds = breakTotal,
                 remainingSeconds = breakTotal,
                 isRunning = false,
-                lastMessage = "Saved ${durationMin}m focus session ($subjectName). Time for a ${current.mode.breakMinutes}m break!"
+                lastMessage = "Saved ${durationMin}m focus session ($subjectName). Time for a ${breakMin}m break!"
             )
         } else {
-            val focusTotal = current.mode.focusMinutes * 60
+            val focusTotal = current.activeFocusMinutes * 60
             timerState.value = current.copy(
                 phase = PomodoroPhase.FOCUS,
                 totalSeconds = focusTotal,
@@ -272,8 +308,8 @@ class StudyViewModel(private val repository: StudyRepository) : ViewModel() {
         }
     }
 
-    private fun phaseDurationSeconds(mode: PomodoroMode, phase: PomodoroPhase): Int =
-        (if (phase == PomodoroPhase.FOCUS) mode.focusMinutes else mode.breakMinutes) * 60
+    private fun phaseDurationSeconds(timer: TimerUiState, phase: PomodoroPhase): Int =
+        (if (phase == PomodoroPhase.FOCUS) timer.activeFocusMinutes else timer.activeBreakMinutes) * 60
 
     override fun onCleared() {
         tickJob?.cancel()

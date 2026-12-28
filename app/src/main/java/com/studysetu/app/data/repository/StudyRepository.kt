@@ -23,6 +23,7 @@ import com.studysetu.app.data.local.entity.RevisionItemEntity
 import com.studysetu.app.data.local.entity.StudyPlanSessionEntity
 import com.studysetu.app.data.local.entity.StudySessionEntity
 import com.studysetu.app.data.local.entity.SubjectEntity
+import com.studysetu.app.data.local.entity.SubjectNoteEntity
 import com.studysetu.app.data.local.entity.SyllabusChapterEntity
 import com.studysetu.app.data.local.entity.TaskEntity
 import com.studysetu.app.data.local.entity.TimetableEntryEntity
@@ -79,6 +80,7 @@ class StudyRepository(
     private val chatDao = db.chatDao()
     private val internalMarkDao = db.internalMarkDao()
     private val archivedSemesterDao = db.archivedSemesterDao()
+    private val subjectNoteDao = db.subjectNoteDao()
 
     // Cloud Sync (optional; no-op when not logged in or syncManager is null)
     val syncState: StateFlow<SyncState>? get() = syncManager?.state
@@ -107,9 +109,24 @@ class StudyRepository(
     val reminderSettings: StateFlow<ReminderSettings> = preferences.reminderSettings
     val customGeminiApiKey: StateFlow<String> = preferences.customGeminiApiKey
     val themeMode: StateFlow<com.studysetu.app.data.preferences.ThemeMode> = preferences.themeMode
+    val customPomodoroConfig: StateFlow<com.studysetu.app.util.CustomPomodoroConfig> =
+        preferences.customPomodoroConfig
+    val revisionIntervals: StateFlow<List<Int>> = preferences.revisionIntervals
 
     fun setThemeMode(mode: com.studysetu.app.data.preferences.ThemeMode) {
         preferences.setThemeMode(mode)
+    }
+
+    fun setCustomPomodoroConfig(focusMinutes: Int, breakMinutes: Int) {
+        preferences.setCustomPomodoroConfig(focusMinutes, breakMinutes)
+    }
+
+    fun setRevisionIntervals(intervals: List<Int>) {
+        preferences.setRevisionIntervals(intervals)
+    }
+
+    fun resetRevisionIntervals() {
+        preferences.resetRevisionIntervals()
     }
 
     fun setOverallTargetPercent(target: Int) {
@@ -656,7 +673,8 @@ class StudyRepository(
                     chapterTitle = chapter.title,
                     subjectName = subjectName,
                     completedDate = LocalDate.now(),
-                    existingIntervals = existing
+                    existingIntervals = existing,
+                    intervals = revisionIntervals.value
                 )
                 if (newItems.isNotEmpty()) {
                     revisionDao.insertAll(newItems)
@@ -953,6 +971,39 @@ class StudyRepository(
 
     suspend fun deleteArchivedSemester(archive: ArchivedSemesterEntity) {
         archivedSemesterDao.delete(archive)
+    }
+
+    // Notes per Subject (v12)
+    fun observeSubjectNotes(): Flow<List<SubjectNoteEntity>> =
+        subjectNoteDao.observeAll()
+
+    fun observeNotesForSubject(subjectId: Long): Flow<List<SubjectNoteEntity>> =
+        subjectNoteDao.observeBySubject(subjectId)
+
+    suspend fun addSubjectNote(subjectId: Long, title: String, content: String): Long {
+        val now = System.currentTimeMillis()
+        return subjectNoteDao.insert(
+            SubjectNoteEntity(
+                subjectId = subjectId,
+                title = title.trim(),
+                content = content.trim(),
+                updatedAtMillis = now
+            )
+        )
+    }
+
+    suspend fun updateSubjectNote(note: SubjectNoteEntity) {
+        subjectNoteDao.update(
+            note.copy(
+                title = note.title.trim(),
+                content = note.content.trim(),
+                updatedAtMillis = System.currentTimeMillis()
+            )
+        )
+    }
+
+    suspend fun deleteSubjectNote(note: SubjectNoteEntity) {
+        subjectNoteDao.delete(note)
     }
 
     // Backup & Restore (v11)

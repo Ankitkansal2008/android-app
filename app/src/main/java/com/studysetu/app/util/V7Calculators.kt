@@ -38,6 +38,32 @@ data class QuizScoreBar(
 
 object V7Calculators {
     val SPACED_REPETITION_INTERVALS = listOf(1, 3, 7, 15)
+    const val MIN_REVISION_INTERVAL_DAYS = 1
+    const val MAX_REVISION_INTERVAL_DAYS = 365
+    const val MAX_REVISION_INTERVAL_COUNT = 8
+
+    /**
+     * Parses a comma/space-separated list of positive day intervals into a sorted,
+     * deduplicated list (1..8 entries, each 1..365 days). Returns null if invalid.
+     */
+    fun parseRevisionIntervals(raw: String): List<Int>? {
+        val tokens = raw.split(',', ' ', ';', '/')
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+        if (tokens.isEmpty()) return null
+        val values = mutableListOf<Int>()
+        for (tok in tokens) {
+            val num = tok.toIntOrNull() ?: return null
+            if (num !in MIN_REVISION_INTERVAL_DAYS..MAX_REVISION_INTERVAL_DAYS) return null
+            values.add(num)
+        }
+        val sorted = values.distinct().sorted()
+        return if (sorted.size in 1..MAX_REVISION_INTERVAL_COUNT) sorted else null
+    }
+
+    fun formatRevisionIntervals(intervals: List<Int>): String =
+        intervals.ifEmpty { SPACED_REPETITION_INTERVALS }
+            .joinToString(" / ") + " days"
 
     fun buildRevisionItemsForChapter(
         chapterId: Long,
@@ -45,9 +71,15 @@ object V7Calculators {
         chapterTitle: String,
         subjectName: String,
         completedDate: LocalDate,
-        existingIntervals: Set<Int>
+        existingIntervals: Set<Int>,
+        intervals: List<Int> = SPACED_REPETITION_INTERVALS
     ): List<RevisionItemEntity> {
-        return SPACED_REPETITION_INTERVALS
+        val schedule = intervals
+            .filter { it in MIN_REVISION_INTERVAL_DAYS..MAX_REVISION_INTERVAL_DAYS }
+            .distinct()
+            .sorted()
+            .ifEmpty { SPACED_REPETITION_INTERVALS }
+        return schedule
             .filter { it !in existingIntervals }
             .map { interval ->
                 RevisionItemEntity(

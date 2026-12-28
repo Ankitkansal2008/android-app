@@ -42,6 +42,8 @@ import com.studysetu.app.ui.screens.home.HomeScreen
 import com.studysetu.app.ui.screens.home.HomeViewModel
 import com.studysetu.app.ui.screens.marks.MarksScreen
 import com.studysetu.app.ui.screens.marks.MarksViewModel
+import com.studysetu.app.ui.screens.notes.NotesScreen
+import com.studysetu.app.ui.screens.notes.NotesViewModel
 import com.studysetu.app.ui.screens.practice.FlashcardStudyScreen
 import com.studysetu.app.ui.screens.practice.PracticeHubScreen
 import com.studysetu.app.ui.screens.practice.PracticeTab
@@ -174,6 +176,7 @@ fun StudySetuRoot(repository: StudyRepository) {
                     onOpenDoubtChat = { navigateSecondary(Destinations.DoubtChat) },
                     onOpenMarks = { navigateSecondary(Destinations.Marks) },
                     onOpenSemesterArchive = { navigateSecondary(Destinations.SemesterArchive) },
+                    onOpenNotes = { navigateSecondary(Destinations.Notes) },
                     onOpenSettings = { navigateSecondary(Destinations.Settings) },
                     onOpenTimetable = { navigateTopLevel(Destinations.Timetable) },
                     onOpenAttendance = { navigateTopLevel(Destinations.Attendance) },
@@ -202,6 +205,7 @@ fun StudySetuRoot(repository: StudyRepository) {
                     onOpenDoubtChat = { navigateSecondary(Destinations.DoubtChat) },
                     onOpenMarks = { navigateSecondary(Destinations.Marks) },
                     onOpenSemesterArchive = { navigateSecondary(Destinations.SemesterArchive) },
+                    onOpenNotes = { navigateSecondary(Destinations.Notes) },
                     onOpenSettings = { navigateSecondary(Destinations.Settings) },
                     onImportTimetable = { navigateSecondary(Destinations.TimetableImport) },
                     importMessage = importMsg,
@@ -249,6 +253,7 @@ fun StudySetuRoot(repository: StudyRepository) {
                     onOpenDoubtChat = { navigateSecondary(Destinations.DoubtChat) },
                     onOpenMarks = { navigateSecondary(Destinations.Marks) },
                     onOpenSemesterArchive = { navigateSecondary(Destinations.SemesterArchive) },
+                    onOpenNotes = { navigateSecondary(Destinations.Notes) },
                     onOpenSettings = { navigateSecondary(Destinations.Settings) }
                 )
             }
@@ -267,6 +272,7 @@ fun StudySetuRoot(repository: StudyRepository) {
                     onOpenDoubtChat = { navigateSecondary(Destinations.DoubtChat) },
                     onOpenMarks = { navigateSecondary(Destinations.Marks) },
                     onOpenSemesterArchive = { navigateSecondary(Destinations.SemesterArchive) },
+                    onOpenNotes = { navigateSecondary(Destinations.Notes) },
                     onOpenSettings = { navigateSecondary(Destinations.Settings) }
                 )
             }
@@ -288,6 +294,7 @@ fun StudySetuRoot(repository: StudyRepository) {
                     onOpenDoubtChat = { navigateSecondary(Destinations.DoubtChat) },
                     onOpenMarks = { navigateSecondary(Destinations.Marks) },
                     onOpenSemesterArchive = { navigateSecondary(Destinations.SemesterArchive) },
+                    onOpenNotes = { navigateSecondary(Destinations.Notes) },
                     onOpenSettings = { navigateSecondary(Destinations.Settings) }
                 )
             }
@@ -455,6 +462,17 @@ fun StudySetuRoot(repository: StudyRepository) {
                 SemesterArchiveScreen(
                     viewModel = vm,
                     onBack = { navController.popBackStack() }
+                )
+            }
+
+            composable(Destinations.Notes.route) {
+                val vm: NotesViewModel = viewModel(
+                    factory = StudyViewModelFactory { NotesViewModel(repository) }
+                )
+                NotesScreen(
+                    viewModel = vm,
+                    onBack = { navController.popBackStack() },
+                    onOpenSubjects = { navigateSecondary(Destinations.Subjects) }
                 )
             }
 

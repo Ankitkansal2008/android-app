@@ -21,6 +21,7 @@ import androidx.compose.material.icons.automirrored.rounded.Chat
 import androidx.compose.material.icons.automirrored.rounded.EventNote
 import androidx.compose.material.icons.automirrored.rounded.Grading
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import androidx.compose.material.icons.automirrored.rounded.StickyNote2
 import androidx.compose.material.icons.rounded.Archive
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Autorenew
@@ -74,6 +75,7 @@ fun StudyTopBar(
     onOpenDoubtChat: () -> Unit = {},
     onOpenMarks: () -> Unit = {},
     onOpenSemesterArchive: () -> Unit = {},
+    onOpenNotes: () -> Unit = {},
     onOpenSettings: () -> Unit = {}
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
@@ -335,6 +337,29 @@ fun StudyTopBar(
                         onClick = {
                             menuExpanded = false
                             onOpenSemesterArchive()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = {
+                            Column {
+                                Text("Notes", style = MaterialTheme.typography.titleSmall)
+                                Text(
+                                    "Subject-wise notes & search",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.StickyNote2,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.secondary
+                            )
+                        },
+                        onClick = {
+                            menuExpanded = false
+                            onOpenNotes()
                         }
                     )
                     DropdownMenuItem(
