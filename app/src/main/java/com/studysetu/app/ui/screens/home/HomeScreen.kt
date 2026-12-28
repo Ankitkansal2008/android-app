@@ -50,6 +50,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.studysetu.app.BuildConfig
 import com.studysetu.app.data.local.model.ExamWithSubject
 import com.studysetu.app.data.local.model.TaskWithSubject
 import com.studysetu.app.data.local.model.TimetableWithSubject
@@ -84,7 +85,8 @@ fun HomeScreen(
     onOpenTimetable: () -> Unit,
     onOpenAttendance: () -> Unit,
     onOpenStudy: () -> Unit,
-    onOpenTasks: () -> Unit
+    onOpenTasks: () -> Unit,
+    showDebugControls: Boolean = BuildConfig.DEBUG
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -234,8 +236,8 @@ fun HomeScreen(
                         message = "Add your semester subjects to build your timetable, track attendance, calculate SGPA/CGPA, and stay ahead of exams and assignments.",
                         primaryActionLabel = "Add first subject",
                         onPrimaryAction = onOpenSubjects,
-                        secondaryActionLabel = "Load sample semester",
-                        onSecondaryAction = viewModel::loadSampleSemester
+                        secondaryActionLabel = if (showDebugControls) "Load sample semester" else null,
+                        onSecondaryAction = if (showDebugControls) viewModel::loadSampleSemester else null
                     )
                 }
             }

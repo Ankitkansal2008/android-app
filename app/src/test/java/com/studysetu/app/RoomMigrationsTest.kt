@@ -295,11 +295,30 @@ class RoomMigrationsTest {
     }
 
     @Test
-    fun migrate1To9_fullChainPreservesData() {
+    fun migrate9To10_addsNoteAttachmentsTable() {
+        val db = runAndValidate("mig_9_10.db", 9, 10, StudySetuDatabase.MIGRATION_9_10) {
+            it.execSQL("INSERT INTO subjects (id, name, teacher, credits, targetPercentage) VALUES (1, 'OS', 'Dr D', 4, 75)")
+            it.execSQL("INSERT INTO subject_notes (id, subjectId, title, content, updatedAtMillis) VALUES (1, 1, 'Deadlocks', 'Notes', 1000)")
+        }
+        db.execSQL(
+            "INSERT INTO note_attachments (noteId, displayName, mimeType, localPath, sizeBytes, createdAtMillis) " +
+                "VALUES (1, 'diagram.png', 'image/png', '/tmp/diagram.png', 2048, 2000)"
+        )
+        db.query("SELECT displayName, mimeType, sizeBytes FROM note_attachments WHERE noteId = 1").use { c ->
+            assertTrue(c.moveToFirst())
+            assertEquals("diagram.png", c.getString(0))
+            assertEquals("image/png", c.getString(1))
+            assertEquals(2048L, c.getLong(2))
+        }
+        db.close()
+    }
+
+    @Test
+    fun migrate1To10_fullChainPreservesData() {
         val db = runAndValidate(
-            "mig_1_9.db",
+            "mig_1_10.db",
             1,
-            9,
+            10,
             StudySetuDatabase.MIGRATION_1_2,
             StudySetuDatabase.MIGRATION_2_3,
             StudySetuDatabase.MIGRATION_3_4,
@@ -307,7 +326,8 @@ class RoomMigrationsTest {
             StudySetuDatabase.MIGRATION_5_6,
             StudySetuDatabase.MIGRATION_6_7,
             StudySetuDatabase.MIGRATION_7_8,
-            StudySetuDatabase.MIGRATION_8_9
+            StudySetuDatabase.MIGRATION_8_9,
+            StudySetuDatabase.MIGRATION_9_10
         ) {
             it.execSQL("INSERT INTO subjects (id, name, teacher, credits) VALUES (1, 'DSA', 'Dr B', 4)")
             it.execSQL("INSERT INTO attendance_records (id, subjectId, dateEpochDay, isPresent) VALUES (1, 1, 20810, 1)")

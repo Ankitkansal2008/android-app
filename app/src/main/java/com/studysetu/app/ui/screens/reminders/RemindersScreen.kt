@@ -45,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.studysetu.app.BuildConfig
 import com.studysetu.app.notifications.ReminderNotificationHelper
 import com.studysetu.app.ui.components.StudyBackTopBar
 import com.studysetu.app.ui.components.StudyCard
@@ -56,7 +57,8 @@ import kotlinx.coroutines.launch
 @Composable
 fun RemindersScreen(
     viewModel: RemindersViewModel,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    showDebugControls: Boolean = BuildConfig.DEBUG
 ) {
     val context = LocalContext.current
     val settings by viewModel.settings.collectAsStateWithLifecycle()
@@ -384,34 +386,36 @@ fun RemindersScreen(
                 }
             }
 
-            // Test notification button
-            item {
-                OutlinedButton(
-                    onClick = {
-                        if (!ReminderNotificationHelper.hasNotificationPermission(context)) {
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            // Test notification button (debug builds only)
+            if (showDebugControls) {
+                item {
+                    OutlinedButton(
+                        onClick = {
+                            if (!ReminderNotificationHelper.hasNotificationPermission(context)) {
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                    permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                } else {
+                                    scope.launch {
+                                        snackbarHostState.showSnackbar("Enable notifications in Android Settings")
+                                    }
+                                }
                             } else {
+                                ReminderNotificationHelper.sendTestNotification(context)
                                 scope.launch {
-                                    snackbarHostState.showSnackbar("Enable notifications in Android Settings")
+                                    snackbarHostState.showSnackbar("Test notification sent")
                                 }
                             }
-                        } else {
-                            ReminderNotificationHelper.sendTestNotification(context)
-                            scope.launch {
-                                snackbarHostState.showSnackbar("Test notification sent")
-                            }
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.NotificationsActive,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text("Send test notification")
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.NotificationsActive,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text("Send test notification")
+                    }
                 }
             }
 

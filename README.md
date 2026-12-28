@@ -5,7 +5,7 @@ An offline-first study planner built for Indian college students. Core data live
 ## Tech Stack
 - **Language:** Kotlin 2.1
 - **UI:** Jetpack Compose + Material 3 (calm sage-teal & warm paper palette, light/dark themes, custom `Canvas` analytics charts)
-- **Persistence:** Room 2.7 (`studysetu.db`, schema v9 with explicit `MIGRATION_1_2` → `MIGRATION_8_9`) + KSP
+- **Persistence:** Room 2.7 (`studysetu.db`, schema v10 with explicit `MIGRATION_1_2` → `MIGRATION_9_10`) + KSP
 - **Reminders:** Local `AlarmManager` + `NotificationCompat` channels (API 33+ runtime permission)
 - **AI Features:** On-device **ML Kit Text Recognition** (`16.0.1`) + Android `PdfRenderer` + **Gemini REST API** (multimodal timetable vision + strict JSON schema output & multi-turn doubt chat)
 - **Navigation:** Navigation Compose
@@ -87,14 +87,17 @@ An offline-first study planner built for Indian college students. Core data live
    *(If left empty, the app builds cleanly and runs strictly offline.)*
 
 ### v11 Additions — Backup & Restore, Marks Tracker & Semester Archive
-- **JSON Backup & Restore (`Settings → Backup & Restore`):** Export all 18 Room tables (including marks, archived semesters, and notes) to a local `.json` file using the Android file picker (`CreateDocument`), and import it back (`OpenDocument`). Imported files are validated before any data changes (JSON syntax, app identifier, schema version, required fields, and foreign-key references), and a confirmation dialog summarizes record counts and backup date before overwriting device data atomically.
+- **JSON Backup & Restore (`Settings → Backup & Restore`):** Export all 19 Room tables (including marks, archived semesters, notes, and attachment metadata) to a local `.json` file using the Android file picker (`CreateDocument`), and import it back (`OpenDocument`). Imported files are validated before any data changes (JSON syntax, app identifier, schema version, required fields, and foreign-key references), and a confirmation dialog summarizes record counts and backup date before overwriting device data atomically.
 - **Internal Marks Tracker** *(top-bar menu)*: Record **Test 1**, **Test 2**, and **Assignment** scores (with customizable max marks) per subject. Automatically computes subject-wise totals & percentages and the overall internal marks average.
 - **Semester Archive** *(top-bar menu)*: Start a new semester by saving an immutable snapshot of your current subjects, attendance, internal marks, and SGPA/CGPA (with an option to keep cumulative GPA history). Active semester tables reset cleanly while archived semesters remain browsable separately offline with full subject and GPA breakdowns.
 
-### v12 Additions — Subject Notes, Custom Pomodoro & Revision Timings
-- **Notes per Subject** *(top-bar menu)*: Add, edit, and delete offline notes organized under each subject (`subject_notes` table with FK cascade on subject delete), filter by subject chip, and search live inside note titles, bodies, and subject names. Included automatically in JSON backup & restore.
+### v12 Additions — Subject Notes, Attachments, Custom Pomodoro & Revision Timings
+- **Notes per Subject** *(top-bar menu)*: Add, edit, and delete offline text notes organized under each subject (`subject_notes` table with FK cascade on subject delete), filter by subject chip, and search live inside note titles, bodies, attachment names, and subject names. Included automatically in JSON backup & restore.
+- **Image & PDF Attachments (`Notes` → tap note):** Pick images or PDFs from your phone (copied into app-private storage under `files/note_attachments/`), view images full-screen or flip through PDF pages inside the built-in `PdfRenderer` viewer, and delete attachments cleanly (removing both the DB record and local file).
+- **Generate Quiz / Flashcards from Note:** Inside any note, tap **Quiz** or **Flashcards** to generate 5 MCQs or 10 flip cards from the note text and/or attached images/PDF pages (up to 3 pages sent via Gemini multimodal `inlineData`), saved locally for offline study.
 - **Custom Pomodoro Durations (`Study → Timer`):** Besides `25/5` and `50/10`, tap the **tune** icon next to the mode chips to set custom **focus (1–180 min)** and **break (1–60 min)** durations. Saved locally across launches and logged accurately with session history and streaks.
 - **Custom Revision Reminder Timings (`Revisions`):** Tap the **tune** icon in the **Revisions** top bar (or **Customize intervals** in the empty state) to choose your own spaced-repetition intervals (1–8 whole days between 1–365, presets for **Default `1, 3, 7, 15`**, **Exam sprint `1, 2, 4, 7`**, and **Long term `1, 7, 14, 30`**). Applied whenever you complete a chapter in **Study → Syllabus**.
+- **Debug-only test controls:** `"Load sample semester"` (**Home** & **Subjects**) and `"Send test notification"` (**Reminders**) are gated behind `BuildConfig.DEBUG` so they never appear in release builds.
 
 ## Navigation Structure
 - **Bottom navigation:** `Home` · `Timetable` · `Attendance` · `Study` · `Tasks`

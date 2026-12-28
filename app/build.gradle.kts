@@ -62,8 +62,8 @@ android {
         applicationId = "com.studysetu.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 14
-        versionName = "12.0.0"
+        versionCode = 15
+        versionName = "12.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

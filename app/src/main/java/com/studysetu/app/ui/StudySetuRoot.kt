@@ -472,7 +472,14 @@ fun StudySetuRoot(repository: StudyRepository) {
                 NotesScreen(
                     viewModel = vm,
                     onBack = { navController.popBackStack() },
-                    onOpenSubjects = { navigateSecondary(Destinations.Subjects) }
+                    onOpenSubjects = { navigateSecondary(Destinations.Subjects) },
+                    onOpenQuiz = { quizId ->
+                        navController.navigate(Destinations.QuizPlay.createRoute(quizId))
+                    },
+                    onOpenDeck = { deckId ->
+                        navController.navigate(Destinations.FlashcardStudy.createRoute(deckId))
+                    },
+                    onOpenSettings = { navigateSecondary(Destinations.Settings) }
                 )
             }
 

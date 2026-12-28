@@ -41,6 +41,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.studysetu.app.BuildConfig
 import com.studysetu.app.data.local.entity.SubjectEntity
 import com.studysetu.app.ui.components.ConfirmDeleteDialog
 import com.studysetu.app.ui.components.EmptyStateCard
@@ -51,7 +52,8 @@ import com.studysetu.app.ui.components.StudyCard
 @Composable
 fun SubjectsScreen(
     viewModel: SubjectsViewModel,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    showDebugControls: Boolean = BuildConfig.DEBUG
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var showDialog by remember { mutableStateOf(false) }
@@ -102,8 +104,8 @@ fun SubjectsScreen(
                             editingSubject = null
                             showDialog = true
                         },
-                        secondaryActionLabel = "Load sample semester",
-                        onSecondaryAction = viewModel::loadSampleSemester
+                        secondaryActionLabel = if (showDebugControls) "Load sample semester" else null,
+                        onSecondaryAction = if (showDebugControls) viewModel::loadSampleSemester else null
                     )
                 }
             } else {

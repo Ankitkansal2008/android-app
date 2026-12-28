@@ -17,6 +17,7 @@ import com.studysetu.app.data.local.entity.FlashcardEntity
 import com.studysetu.app.data.local.entity.FlashcardStatus
 import com.studysetu.app.data.local.entity.GpaEntryEntity
 import com.studysetu.app.data.local.entity.InternalMarkEntity
+import com.studysetu.app.data.local.entity.NoteAttachmentEntity
 import com.studysetu.app.data.local.entity.QuizEntity
 import com.studysetu.app.data.local.entity.QuizQuestionEntity
 import com.studysetu.app.data.local.entity.RevisionItemEntity
@@ -36,6 +37,7 @@ import com.studysetu.app.data.preferences.ReminderSettings
 import com.studysetu.app.data.preferences.StudyPreferences
 import com.studysetu.app.importer.ImportSaveSummary
 import com.studysetu.app.importer.ImportedClassDraft
+import com.studysetu.app.notes.NoteAttachmentStorage
 import com.studysetu.app.notifications.ReminderScheduler
 import com.studysetu.app.practice.FlashcardDraft
 import com.studysetu.app.practice.GeminiPracticeGenerator.toEntity
@@ -81,6 +83,7 @@ class StudyRepository(
     private val internalMarkDao = db.internalMarkDao()
     private val archivedSemesterDao = db.archivedSemesterDao()
     private val subjectNoteDao = db.subjectNoteDao()
+    private val noteAttachmentDao = db.noteAttachmentDao()
 
     // Cloud Sync (optional; no-op when not logged in or syncManager is null)
     val syncState: StateFlow<SyncState>? get() = syncManager?.state
@@ -199,7 +202,10 @@ class StudyRepository(
     }
 
     suspend fun deleteSubject(subject: SubjectEntity) {
+        val noteIds = subjectNoteDao.observeBySubject(subject.id).first().map { it.id }
+        val filePaths = noteIds.flatMap { id -> noteAttachmentDao.getByNote(id).map { it.localPath } }
         subjectDao.delete(subject)
+        filePaths.forEach { NoteAttachmentStorage.deleteFileQuietly(it) }
         preferences.clearAttendanceAlertDay(subject.id)
         syncManager?.recordLocalDelete(SyncTable.SUBJECTS, subject.id)
         reminderScheduler.rescheduleAllAsync()
@@ -1003,7 +1009,37 @@ class StudyRepository(
     }
 
     suspend fun deleteSubjectNote(note: SubjectNoteEntity) {
+        val attachments = noteAttachmentDao.getByNote(note.id)
         subjectNoteDao.delete(note)
+        attachments.forEach { NoteAttachmentStorage.deleteFileQuietly(it.localPath) }
+    }
+
+    // Note Attachments (v12.1)
+    fun observeAllNoteAttachments(): Flow<List<NoteAttachmentEntity>> =
+        noteAttachmentDao.observeAll()
+
+    fun observeAttachmentsForNote(noteId: Long): Flow<List<NoteAttachmentEntity>> =
+        noteAttachmentDao.observeByNote(noteId)
+
+    suspend fun addNoteAttachment(
+        noteId: Long,
+        displayName: String,
+        mimeType: String,
+        localPath: String,
+        sizeBytes: Long
+    ): Long = noteAttachmentDao.insert(
+        NoteAttachmentEntity(
+            noteId = noteId,
+            displayName = displayName.trim(),
+            mimeType = mimeType,
+            localPath = localPath,
+            sizeBytes = sizeBytes
+        )
+    )
+
+    suspend fun deleteNoteAttachment(attachment: NoteAttachmentEntity) {
+        noteAttachmentDao.delete(attachment)
+        NoteAttachmentStorage.deleteFileQuietly(attachment.localPath)
     }
 
     // Backup & Restore (v11)

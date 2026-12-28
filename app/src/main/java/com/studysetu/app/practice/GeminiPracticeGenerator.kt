@@ -53,7 +53,9 @@ object GeminiPracticeGenerator {
         chapterName: String,
         apiKey: String = BuildConfig.GEMINI_API_KEY,
         model: String = BuildConfig.GEMINI_MODEL,
-        target: AiTarget? = null
+        target: AiTarget? = null,
+        notesText: String = "",
+        images: List<Pair<String, String>> = emptyList()
     ): PracticeResult<List<QuizQuestionDraft>> = withContext(Dispatchers.IO) {
         val effectiveTarget = target ?: if (apiKey.isNotBlank()) {
             AiTarget.DirectGemini(apiKey.trim())
@@ -63,7 +65,7 @@ object GeminiPracticeGenerator {
         if (effectiveTarget is AiTarget.None) return@withContext PracticeResult.MissingApiKey
         if (!hasInternetConnection(context)) return@withContext PracticeResult.NoInternet
 
-        val requestJson = buildQuizRequestJson(subjectName, chapterName)
+        val requestJson = buildQuizRequestJson(subjectName, chapterName, notesText, images)
         when (val raw = executeGeminiPost(context, requestJson, effectiveTarget, model)) {
             is PracticeResult.Success -> {
                 try {
@@ -92,7 +94,8 @@ object GeminiPracticeGenerator {
         topicOrNotes: String,
         apiKey: String = BuildConfig.GEMINI_API_KEY,
         model: String = BuildConfig.GEMINI_MODEL,
-        target: AiTarget? = null
+        target: AiTarget? = null,
+        images: List<Pair<String, String>> = emptyList()
     ): PracticeResult<List<FlashcardDraft>> = withContext(Dispatchers.IO) {
         val effectiveTarget = target ?: if (apiKey.isNotBlank()) {
             AiTarget.DirectGemini(apiKey.trim())
@@ -102,7 +105,7 @@ object GeminiPracticeGenerator {
         if (effectiveTarget is AiTarget.None) return@withContext PracticeResult.MissingApiKey
         if (!hasInternetConnection(context)) return@withContext PracticeResult.NoInternet
 
-        val requestJson = buildFlashcardsRequestJson(subjectName, topicOrNotes)
+        val requestJson = buildFlashcardsRequestJson(subjectName, topicOrNotes, images)
         when (val raw = executeGeminiPost(context, requestJson, effectiveTarget, model)) {
             is PracticeResult.Success -> {
                 try {
@@ -189,11 +192,24 @@ object GeminiPracticeGenerator {
         }
     }
 
-    internal fun buildQuizRequestJson(subjectName: String, chapterName: String): JSONObject {
-        val target = if (chapterName.isNotBlank()) {
-            "Subject: $subjectName\nChapter / Topic: $chapterName"
-        } else {
-            "Subject: $subjectName (cover core concepts from the subject)"
+    internal fun buildQuizRequestJson(
+        subjectName: String,
+        chapterName: String,
+        notesText: String = "",
+        images: List<Pair<String, String>> = emptyList()
+    ): JSONObject {
+        val target = buildString {
+            if (chapterName.isNotBlank()) {
+                append("Subject: $subjectName\nChapter / Topic: $chapterName")
+            } else {
+                append("Subject: $subjectName (cover core concepts from the subject)")
+            }
+            if (notesText.isNotBlank()) {
+                append("\n\nNOTES:\n${notesText.take(8_000)}")
+            }
+            if (images.isNotEmpty()) {
+                append("\n\nUse the attached note image(s) / document page(s) as the primary source for the questions.")
+            }
         }
 
         val prompt = """
@@ -231,13 +247,26 @@ object GeminiPracticeGenerator {
             put("required", JSONArray(listOf("question", "options", "correctIndex", "explanation")))
         }
 
+        val parts = JSONArray().put(JSONObject().put("text", prompt)).apply {
+            images.forEach { (mime, base64Data) ->
+                put(
+                    JSONObject().put(
+                        "inlineData",
+                        JSONObject()
+                            .put("mimeType", mime)
+                            .put("data", base64Data)
+                    )
+                )
+            }
+        }
+
         return JSONObject().apply {
             put(
                 "contents",
                 JSONArray().put(
                     JSONObject().apply {
                         put("role", "user")
-                        put("parts", JSONArray().put(JSONObject().put("text", prompt)))
+                        put("parts", parts)
                     }
                 )
             )
@@ -258,8 +287,18 @@ object GeminiPracticeGenerator {
         }
     }
 
-    internal fun buildFlashcardsRequestJson(subjectName: String, topicOrNotes: String): JSONObject {
+    internal fun buildFlashcardsRequestJson(
+        subjectName: String,
+        topicOrNotes: String,
+        images: List<Pair<String, String>> = emptyList()
+    ): JSONObject {
         val contextLine = if (subjectName.isNotBlank()) "Subject: $subjectName\n" else ""
+        val imageHint = if (images.isNotEmpty()) {
+            "\nAlso read the attached note image(s) / document page(s) as a primary source."
+        } else {
+            ""
+        }
+        val notesBlock = topicOrNotes.take(8_000)
         val prompt = """
             Generate exactly 10 concise study flashcards for an Indian college student based on the topic or notes below.
             Return ONLY a strict JSON array of objects matching this exact schema:
@@ -271,9 +310,9 @@ object GeminiPracticeGenerator {
             - Keep "back" crisp and exam-ready (1–3 short sentences).
             - ${PlainTextFormatter.PLAIN_TEXT_AI_RULE}
 
-            $contextLine
+            $contextLine$imageHint
             TOPIC OR NOTES:
-            $topicOrNotes
+            $notesBlock
         """.trimIndent()
 
         val itemSchema = JSONObject().apply {
@@ -288,13 +327,26 @@ object GeminiPracticeGenerator {
             put("required", JSONArray(listOf("front", "back")))
         }
 
+        val parts = JSONArray().put(JSONObject().put("text", prompt)).apply {
+            images.forEach { (mime, base64Data) ->
+                put(
+                    JSONObject().put(
+                        "inlineData",
+                        JSONObject()
+                            .put("mimeType", mime)
+                            .put("data", base64Data)
+                    )
+                )
+            }
+        }
+
         return JSONObject().apply {
             put(
                 "contents",
                 JSONArray().put(
                     JSONObject().apply {
                         put("role", "user")
-                        put("parts", JSONArray().put(JSONObject().put("text", prompt)))
+                        put("parts", parts)
                     }
                 )
             )

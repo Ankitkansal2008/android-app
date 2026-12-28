@@ -1,10 +1,17 @@
 package com.studysetu.app.ui.screens.notes
 
+import android.content.Context
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.studysetu.app.data.local.entity.NoteAttachmentEntity
 import com.studysetu.app.data.local.entity.SubjectEntity
 import com.studysetu.app.data.local.entity.SubjectNoteEntity
 import com.studysetu.app.data.repository.StudyRepository
+import com.studysetu.app.notes.NoteAttachmentStorage
+import com.studysetu.app.practice.GeminiPracticeGenerator
+import com.studysetu.app.practice.PracticeResult
+import com.studysetu.app.settings.GeminiApiKeyHelper
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -14,7 +21,14 @@ import kotlinx.coroutines.launch
 
 data class NoteWithSubject(
     val note: SubjectNoteEntity,
-    val subjectName: String
+    val subjectName: String,
+    val attachments: List<NoteAttachmentEntity> = emptyList()
+)
+
+data class NoteAiMessage(
+    val title: String,
+    val body: String,
+    val showSettingsAction: Boolean = false
 )
 
 data class NotesUiState(
@@ -22,7 +36,12 @@ data class NotesUiState(
     val allNotesCount: Int = 0,
     val notes: List<NoteWithSubject> = emptyList(),
     val selectedSubjectId: Long? = null,
-    val searchQuery: String = ""
+    val searchQuery: String = "",
+    val isBusyAttachment: Boolean = false,
+    val isGeneratingQuiz: Boolean = false,
+    val isGeneratingFlashcards: Boolean = false,
+    val aiError: NoteAiMessage? = null,
+    val statusMessage: String? = null
 )
 
 class NotesViewModel(
@@ -31,14 +50,46 @@ class NotesViewModel(
 
     private val selectedSubjectId = MutableStateFlow<Long?>(null)
     private val searchQuery = MutableStateFlow("")
+    private val isBusyAttachment = MutableStateFlow(false)
+    private val isGeneratingQuiz = MutableStateFlow(false)
+    private val isGeneratingFlashcards = MutableStateFlow(false)
+    private val aiError = MutableStateFlow<NoteAiMessage?>(null)
+    private val statusMessage = MutableStateFlow<String?>(null)
 
-    val uiState: StateFlow<NotesUiState> = combine(
+    private val dataFlow = combine(
         repository.observeSubjects(),
         repository.observeSubjectNotes(),
+        repository.observeAllNoteAttachments()
+    ) { subjects, notes, attachments ->
+        Triple(subjects, notes, attachments)
+    }
+
+    private val uiFlags = combine(
+        isBusyAttachment,
+        isGeneratingQuiz,
+        isGeneratingFlashcards,
+        aiError,
+        statusMessage
+    ) { busy, genQuiz, genCards, err, msg ->
+        Flags(busy, genQuiz, genCards, err, msg)
+    }
+
+    private data class Flags(
+        val busyAttachment: Boolean,
+        val generatingQuiz: Boolean,
+        val generatingFlashcards: Boolean,
+        val aiError: NoteAiMessage?,
+        val statusMessage: String?
+    )
+
+    val uiState: StateFlow<NotesUiState> = combine(
+        dataFlow,
         selectedSubjectId,
-        searchQuery
-    ) { subjects, notes, subjectFilter, query ->
+        searchQuery,
+        uiFlags
+    ) { (subjects, notes, attachments), subjectFilter, query, flags ->
         val subjectMap = subjects.associateBy { it.id }
+        val attachmentsByNote = attachments.groupBy { it.noteId }
         val activeFilter = if (subjectFilter != null && subjectFilter in subjectMap) {
             subjectFilter
         } else {
@@ -51,7 +102,8 @@ class NotesViewModel(
             .map { note ->
                 NoteWithSubject(
                     note = note,
-                    subjectName = subjectMap[note.subjectId]?.name ?: "Subject"
+                    subjectName = subjectMap[note.subjectId]?.name ?: "Subject",
+                    attachments = attachmentsByNote[note.id].orEmpty()
                 )
             }
             .filter { item ->
@@ -60,7 +112,8 @@ class NotesViewModel(
                 } else {
                     item.note.title.contains(needle, ignoreCase = true) ||
                         item.note.content.contains(needle, ignoreCase = true) ||
-                        item.subjectName.contains(needle, ignoreCase = true)
+                        item.subjectName.contains(needle, ignoreCase = true) ||
+                        item.attachments.any { it.displayName.contains(needle, ignoreCase = true) }
                 }
             }
 
@@ -69,7 +122,12 @@ class NotesViewModel(
             allNotesCount = notes.size,
             notes = filtered,
             selectedSubjectId = activeFilter,
-            searchQuery = query
+            searchQuery = query,
+            isBusyAttachment = flags.busyAttachment,
+            isGeneratingQuiz = flags.generatingQuiz,
+            isGeneratingFlashcards = flags.generatingFlashcards,
+            aiError = flags.aiError,
+            statusMessage = flags.statusMessage
         )
     }.stateIn(
         scope = viewModelScope,
@@ -83,6 +141,14 @@ class NotesViewModel(
 
     fun updateSearchQuery(query: String) {
         searchQuery.value = query
+    }
+
+    fun clearStatusMessage() {
+        statusMessage.value = null
+    }
+
+    fun clearAiError() {
+        aiError.value = null
     }
 
     fun addNote(subjectId: Long, title: String, content: String) {
@@ -110,6 +176,190 @@ class NotesViewModel(
     fun deleteNote(note: SubjectNoteEntity) {
         viewModelScope.launch {
             repository.deleteSubjectNote(note)
+        }
+    }
+
+    fun attachFileToNote(context: Context, noteId: Long, uri: Uri) {
+        if (isBusyAttachment.value) return
+        val appContext = context.applicationContext
+        isBusyAttachment.value = true
+        viewModelScope.launch {
+            try {
+                val stored = NoteAttachmentStorage.copyUriToAppStorage(appContext, uri)
+                stored.onSuccess { file ->
+                    repository.addNoteAttachment(
+                        noteId = noteId,
+                        displayName = file.displayName,
+                        mimeType = file.mimeType,
+                        localPath = file.localPath,
+                        sizeBytes = file.sizeBytes
+                    )
+                    statusMessage.value = "Attached ${file.displayName}"
+                }.onFailure { err ->
+                    statusMessage.value = err.message ?: "Could not attach file."
+                }
+            } finally {
+                isBusyAttachment.value = false
+            }
+        }
+    }
+
+    fun deleteAttachment(attachment: NoteAttachmentEntity) {
+        viewModelScope.launch {
+            repository.deleteNoteAttachment(attachment)
+            statusMessage.value = "Removed ${attachment.displayName}"
+        }
+    }
+
+    fun generateQuizFromNote(
+        context: Context,
+        item: NoteWithSubject,
+        onCreated: (Long) -> Unit
+    ) {
+        if (isGeneratingQuiz.value || isGeneratingFlashcards.value) return
+        if (item.note.content.isBlank() && item.attachments.isEmpty()) {
+            aiError.value = NoteAiMessage(
+                title = "Nothing to generate from",
+                body = "Add some note text or attach an image/PDF first."
+            )
+            return
+        }
+
+        val appContext = context.applicationContext
+        aiError.value = null
+        isGeneratingQuiz.value = true
+        viewModelScope.launch {
+            try {
+                val images = NoteAttachmentStorage.loadImagesForGemini(item.attachments)
+                if (item.note.content.isBlank() && images.isEmpty()) {
+                    aiError.value = NoteAiMessage(
+                        title = "Could not read attachment",
+                        body = "Try attaching a clearer image or PDF, or add text to the note."
+                    )
+                    return@launch
+                }
+                val result = GeminiPracticeGenerator.generateQuiz(
+                    context = appContext,
+                    subjectName = item.subjectName,
+                    chapterName = item.note.title,
+                    target = repository.resolveAiTarget(),
+                    notesText = item.note.content,
+                    images = images
+                )
+                when (result) {
+                    is PracticeResult.Success -> {
+                        val quizId = repository.saveGeneratedQuiz(
+                            subjectName = item.subjectName,
+                            chapterName = item.note.title,
+                            drafts = result.data
+                        )
+                        onCreated(quizId)
+                    }
+                    PracticeResult.MissingApiKey -> aiError.value = NoteAiMessage(
+                        title = "API key needed",
+                        body = GeminiApiKeyHelper.MISSING_API_KEY_MESSAGE,
+                        showSettingsAction = true
+                    )
+                    PracticeResult.DailyLimit -> aiError.value = NoteAiMessage(
+                        title = "Daily free limit reached",
+                        body = GeminiApiKeyHelper.DAILY_LIMIT_MESSAGE,
+                        showSettingsAction = true
+                    )
+                    PracticeResult.NoInternet -> aiError.value = NoteAiMessage(
+                        title = "No internet connection",
+                        body = "Connect to the internet to generate a quiz with Gemini."
+                    )
+                    is PracticeResult.ApiError -> aiError.value = NoteAiMessage(
+                        title = "Gemini error",
+                        body = result.message
+                    )
+                    is PracticeResult.ParseError -> aiError.value = NoteAiMessage(
+                        title = "Could not parse quiz",
+                        body = result.message
+                    )
+                }
+            } finally {
+                isGeneratingQuiz.value = false
+            }
+        }
+    }
+
+    fun generateFlashcardsFromNote(
+        context: Context,
+        item: NoteWithSubject,
+        onCreated: (Long) -> Unit
+    ) {
+        if (isGeneratingQuiz.value || isGeneratingFlashcards.value) return
+        if (item.note.content.isBlank() && item.attachments.isEmpty()) {
+            aiError.value = NoteAiMessage(
+                title = "Nothing to generate from",
+                body = "Add some note text or attach an image/PDF first."
+            )
+            return
+        }
+
+        val appContext = context.applicationContext
+        aiError.value = null
+        isGeneratingFlashcards.value = true
+        viewModelScope.launch {
+            try {
+                val images = NoteAttachmentStorage.loadImagesForGemini(item.attachments)
+                if (item.note.content.isBlank() && images.isEmpty()) {
+                    aiError.value = NoteAiMessage(
+                        title = "Could not read attachment",
+                        body = "Try attaching a clearer image or PDF, or add text to the note."
+                    )
+                    return@launch
+                }
+                val combinedText = buildString {
+                    append(item.note.title)
+                    if (item.note.content.isNotBlank()) {
+                        append("\n\n")
+                        append(item.note.content)
+                    }
+                }
+                val result = GeminiPracticeGenerator.generateFlashcards(
+                    context = appContext,
+                    subjectName = item.subjectName,
+                    topicOrNotes = combinedText,
+                    target = repository.resolveAiTarget(),
+                    images = images
+                )
+                when (result) {
+                    is PracticeResult.Success -> {
+                        val deckId = repository.saveGeneratedFlashcardDeck(
+                            subjectName = item.subjectName,
+                            sourceLabel = item.note.title,
+                            drafts = result.data
+                        )
+                        onCreated(deckId)
+                    }
+                    PracticeResult.MissingApiKey -> aiError.value = NoteAiMessage(
+                        title = "API key needed",
+                        body = GeminiApiKeyHelper.MISSING_API_KEY_MESSAGE,
+                        showSettingsAction = true
+                    )
+                    PracticeResult.DailyLimit -> aiError.value = NoteAiMessage(
+                        title = "Daily free limit reached",
+                        body = GeminiApiKeyHelper.DAILY_LIMIT_MESSAGE,
+                        showSettingsAction = true
+                    )
+                    PracticeResult.NoInternet -> aiError.value = NoteAiMessage(
+                        title = "No internet connection",
+                        body = "Connect to the internet to generate flashcards with Gemini."
+                    )
+                    is PracticeResult.ApiError -> aiError.value = NoteAiMessage(
+                        title = "Gemini error",
+                        body = result.message
+                    )
+                    is PracticeResult.ParseError -> aiError.value = NoteAiMessage(
+                        title = "Could not parse flashcards",
+                        body = result.message
+                    )
+                }
+            } finally {
+                isGeneratingFlashcards.value = false
+            }
         }
     }
 }
