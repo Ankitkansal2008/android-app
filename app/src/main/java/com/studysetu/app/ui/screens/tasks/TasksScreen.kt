@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -20,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarToday
+import androidx.compose.material.icons.rounded.EventAvailable
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.TaskAlt
@@ -31,9 +33,12 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -41,10 +46,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextDecoration
@@ -54,6 +61,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.studysetu.app.data.local.entity.SubjectEntity
 import com.studysetu.app.data.local.entity.TaskEntity
 import com.studysetu.app.data.local.model.TaskWithSubject
+import com.studysetu.app.export.IcsCalendarExporter
 import com.studysetu.app.ui.components.ConfirmDeleteDialog
 import com.studysetu.app.ui.components.EmptyStateCard
 import com.studysetu.app.ui.components.SectionHeader
@@ -64,6 +72,7 @@ import com.studysetu.app.ui.components.StudyTopBar
 import com.studysetu.app.ui.components.SubjectDropdown
 import com.studysetu.app.ui.theme.StudyTheme
 import com.studysetu.app.util.Formatters
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 private enum class TaskBucket { OVERDUE, TODAY, UPCOMING, COMPLETED }
@@ -83,12 +92,17 @@ fun TasksScreen(
     onOpenMarks: () -> Unit = {},
     onOpenSemesterArchive: () -> Unit = {},
     onOpenNotes: () -> Unit = {},
+    onOpenGlobalSearch: () -> Unit = {},
     onOpenSettings: () -> Unit = {}
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val semantic = StudyTheme.semanticColors
 
     var showDialog by remember { mutableStateOf(false) }
+    var showExportDialog by remember { mutableStateOf(false) }
     var editingTask by remember { mutableStateOf<TaskEntity?>(null) }
     var deletingTask by remember { mutableStateOf<TaskWithSubject?>(null) }
     var showCompleted by remember { mutableStateOf(false) }
@@ -97,6 +111,7 @@ fun TasksScreen(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             StudyTopBar(
                 title = "Tasks",
@@ -113,7 +128,26 @@ fun TasksScreen(
                 onOpenMarks = onOpenMarks,
                 onOpenSemesterArchive = onOpenSemesterArchive,
                 onOpenNotes = onOpenNotes,
-                onOpenSettings = onOpenSettings
+                onOpenGlobalSearch = onOpenGlobalSearch,
+                onOpenSettings = onOpenSettings,
+                leadingActions = {
+                    IconButton(
+                        onClick = {
+                            if (pendingTotal == 0 && state.allExams.isEmpty()) {
+                                scope.launch {
+                                    snackbarHostState.showSnackbar("Add a pending task or exam first to export a calendar.")
+                                }
+                            } else {
+                                showExportDialog = true
+                            }
+                        }
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.EventAvailable,
+                            contentDescription = "Export to Google Calendar (.ics)"
+                        )
+                    }
+                }
             )
         },
         floatingActionButton = {
@@ -343,6 +377,68 @@ fun TasksScreen(
             onDismiss = { deletingTask = null }
         )
     }
+
+    if (showExportDialog) {
+        val pendingTasks = state.allTasks.filter { !it.task.isDone }
+        AlertDialog(
+            onDismissRequest = { showExportDialog = false },
+            title = { Text("Export to Google Calendar") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = "Creates an .ics file you can import directly into Google Calendar for your assignment deadlines and exam dates.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Button(
+                        onClick = {
+                            showExportDialog = false
+                            val ics = IcsCalendarExporter.generateTasksIcs(state.allTasks)
+                            IcsCalendarExporter.saveAndShareIcs(
+                                context = context,
+                                fileName = IcsCalendarExporter.TASKS_FILE_NAME,
+                                icsContent = ics
+                            ).onFailure { err ->
+                                scope.launch {
+                                    snackbarHostState.showSnackbar(err.message ?: "Could not export tasks calendar.")
+                                }
+                            }
+                        },
+                        enabled = pendingTasks.isNotEmpty(),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Pending tasks only (${pendingTasks.size})")
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            showExportDialog = false
+                            val ics = IcsCalendarExporter.generateCalendarIcs(
+                                exams = state.allExams,
+                                tasks = state.allTasks
+                            )
+                            IcsCalendarExporter.saveAndShareIcs(
+                                context = context,
+                                fileName = IcsCalendarExporter.COMBINED_FILE_NAME,
+                                icsContent = ics
+                            ).onFailure { err ->
+                                scope.launch {
+                                    snackbarHostState.showSnackbar(err.message ?: "Could not export calendar.")
+                                }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Exams & tasks (${state.allExams.size + pendingTasks.size})")
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showExportDialog = false }) {
+                    Text("Close")
+                }
+            }
+        )
+    }
 }
 
 @Composable
@@ -541,6 +637,33 @@ private fun TaskFormDialog(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                         }
+                    }
+                }
+
+                if (initial != null) {
+                    val calContext = LocalContext.current
+                    val subjectName = subjects.firstOrNull { it.id == selectedSubjectId }?.name
+                    OutlinedButton(
+                        onClick = {
+                            val item = TaskWithSubject(
+                                task = initial.copy(
+                                    title = title.trim().ifBlank { initial.title },
+                                    subjectId = selectedSubjectId,
+                                    dueDateEpochDay = dueDate.toEpochDay()
+                                ),
+                                subjectName = subjectName
+                            )
+                            IcsCalendarExporter.openTaskInCalendarApp(calContext, item)
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.EventAvailable,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text("Add to Google Calendar")
                     }
                 }
             }

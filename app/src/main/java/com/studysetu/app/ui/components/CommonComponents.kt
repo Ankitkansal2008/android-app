@@ -30,6 +30,7 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Quiz
 import androidx.compose.material.icons.rounded.School
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -76,7 +77,9 @@ fun StudyTopBar(
     onOpenMarks: () -> Unit = {},
     onOpenSemesterArchive: () -> Unit = {},
     onOpenNotes: () -> Unit = {},
-    onOpenSettings: () -> Unit = {}
+    onOpenGlobalSearch: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
+    leadingActions: @Composable RowScope.() -> Unit = {}
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
 
@@ -98,6 +101,7 @@ fun StudyTopBar(
             }
         },
         actions = {
+            leadingActions()
             Box {
                 IconButton(onClick = { menuExpanded = true }) {
                     Icon(
@@ -109,6 +113,29 @@ fun StudyTopBar(
                     expanded = menuExpanded,
                     onDismissRequest = { menuExpanded = false }
                 ) {
+                    DropdownMenuItem(
+                        text = {
+                            Column {
+                                Text("Search", style = MaterialTheme.typography.titleSmall)
+                                Text(
+                                    "Subjects, tasks, notes & exams",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Rounded.Search,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        },
+                        onClick = {
+                            menuExpanded = false
+                            onOpenGlobalSearch()
+                        }
+                    )
                     DropdownMenuItem(
                         text = {
                             Column {

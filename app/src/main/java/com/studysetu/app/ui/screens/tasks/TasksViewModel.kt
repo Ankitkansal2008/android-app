@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.studysetu.app.data.local.entity.SubjectEntity
 import com.studysetu.app.data.local.entity.TaskEntity
+import com.studysetu.app.data.local.model.ExamWithSubject
+import com.studysetu.app.data.local.model.TaskWithSubject
 import com.studysetu.app.data.repository.StudyRepository
 import com.studysetu.app.util.GroupedTasks
 import com.studysetu.app.util.StudyCalculators
@@ -17,7 +19,9 @@ import java.time.LocalDate
 data class TasksUiState(
     val today: LocalDate = LocalDate.now(),
     val subjects: List<SubjectEntity> = emptyList(),
-    val grouped: GroupedTasks = GroupedTasks(emptyList(), emptyList(), emptyList(), emptyList())
+    val grouped: GroupedTasks = GroupedTasks(emptyList(), emptyList(), emptyList(), emptyList()),
+    val allTasks: List<TaskWithSubject> = emptyList(),
+    val allExams: List<ExamWithSubject> = emptyList()
 ) {
     val hasAnyTasks: Boolean
         get() = grouped.overdue.isNotEmpty() ||
@@ -31,12 +35,15 @@ class TasksViewModel(private val repository: StudyRepository) : ViewModel() {
 
     val uiState: StateFlow<TasksUiState> = combine(
         repository.observeSubjects(),
-        repository.observeTasks()
-    ) { subjects, tasks ->
+        repository.observeTasks(),
+        repository.observeExams()
+    ) { subjects, tasks, exams ->
         TasksUiState(
             today = today,
             subjects = subjects,
-            grouped = StudyCalculators.groupTasks(tasks, today)
+            grouped = StudyCalculators.groupTasks(tasks, today),
+            allTasks = tasks,
+            allExams = exams
         )
     }.stateIn(
         scope = viewModelScope,

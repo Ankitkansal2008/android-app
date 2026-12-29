@@ -55,6 +55,8 @@ import com.studysetu.app.ui.screens.reminders.RemindersScreen
 import com.studysetu.app.ui.screens.reminders.RemindersViewModel
 import com.studysetu.app.ui.screens.revisions.RevisionsScreen
 import com.studysetu.app.ui.screens.revisions.RevisionsViewModel
+import com.studysetu.app.ui.screens.search.GlobalSearchScreen
+import com.studysetu.app.ui.screens.search.GlobalSearchViewModel
 import com.studysetu.app.ui.screens.settings.SettingsScreen
 import com.studysetu.app.ui.screens.settings.SettingsViewModel
 import com.studysetu.app.ui.screens.study.StudyScreen
@@ -179,6 +181,7 @@ fun StudySetuRoot(repository: StudyRepository) {
                     onOpenMarks = { navigateSecondary(Destinations.Marks) },
                     onOpenSemesterArchive = { navigateSecondary(Destinations.SemesterArchive) },
                     onOpenNotes = { navigateSecondary(Destinations.Notes) },
+                    onOpenGlobalSearch = { navigateSecondary(Destinations.GlobalSearch) },
                     onOpenSettings = { navigateSecondary(Destinations.Settings) },
                     onOpenTimetable = { navigateTopLevel(Destinations.Timetable) },
                     onOpenAttendance = { navigateTopLevel(Destinations.Attendance) },
@@ -208,6 +211,7 @@ fun StudySetuRoot(repository: StudyRepository) {
                     onOpenMarks = { navigateSecondary(Destinations.Marks) },
                     onOpenSemesterArchive = { navigateSecondary(Destinations.SemesterArchive) },
                     onOpenNotes = { navigateSecondary(Destinations.Notes) },
+                    onOpenGlobalSearch = { navigateSecondary(Destinations.GlobalSearch) },
                     onOpenSettings = { navigateSecondary(Destinations.Settings) },
                     onImportTimetable = { navigateSecondary(Destinations.TimetableImport) },
                     importMessage = importMsg,
@@ -256,6 +260,7 @@ fun StudySetuRoot(repository: StudyRepository) {
                     onOpenMarks = { navigateSecondary(Destinations.Marks) },
                     onOpenSemesterArchive = { navigateSecondary(Destinations.SemesterArchive) },
                     onOpenNotes = { navigateSecondary(Destinations.Notes) },
+                    onOpenGlobalSearch = { navigateSecondary(Destinations.GlobalSearch) },
                     onOpenSettings = { navigateSecondary(Destinations.Settings) }
                 )
             }
@@ -275,6 +280,7 @@ fun StudySetuRoot(repository: StudyRepository) {
                     onOpenMarks = { navigateSecondary(Destinations.Marks) },
                     onOpenSemesterArchive = { navigateSecondary(Destinations.SemesterArchive) },
                     onOpenNotes = { navigateSecondary(Destinations.Notes) },
+                    onOpenGlobalSearch = { navigateSecondary(Destinations.GlobalSearch) },
                     onOpenSettings = { navigateSecondary(Destinations.Settings) }
                 )
             }
@@ -297,6 +303,7 @@ fun StudySetuRoot(repository: StudyRepository) {
                     onOpenMarks = { navigateSecondary(Destinations.Marks) },
                     onOpenSemesterArchive = { navigateSecondary(Destinations.SemesterArchive) },
                     onOpenNotes = { navigateSecondary(Destinations.Notes) },
+                    onOpenGlobalSearch = { navigateSecondary(Destinations.GlobalSearch) },
                     onOpenSettings = { navigateSecondary(Destinations.Settings) }
                 )
             }
@@ -506,6 +513,20 @@ fun StudySetuRoot(repository: StudyRepository) {
                         navController.navigate(Destinations.FlashcardStudy.createRoute(deckId))
                     },
                     onOpenSettings = { navigateSecondary(Destinations.Settings) }
+                )
+            }
+
+            composable(Destinations.GlobalSearch.route) {
+                val vm: GlobalSearchViewModel = viewModel(
+                    factory = StudyViewModelFactory { GlobalSearchViewModel(repository) }
+                )
+                GlobalSearchScreen(
+                    viewModel = vm,
+                    onBack = { navController.popBackStack() },
+                    onOpenSubjects = { navigateSecondary(Destinations.Subjects) },
+                    onOpenTasks = { navigateTopLevel(Destinations.Tasks) },
+                    onOpenNotes = { navigateSecondary(Destinations.Notes) },
+                    onOpenExams = { navigateSecondary(Destinations.Exams) }
                 )
             }
 

@@ -109,9 +109,16 @@ An offline-first study planner built for Indian college students. Core data live
 - **Extracted-Text Search & Viewer:** Live search covers note titles, typed content, attachment names, **and extracted file text**. Note cards show file-kind badges (`PDF`, `Image`, `PPTX`, `PPT`, `DOCX`, `DOC`), the note detail dialog shows a collapsible **Extracted text** preview, and tapping Office attachments opens an in-app extracted-text viewer (alongside the existing image and paginated PDF viewers).
 - **AI Teach from This Note (`NoteTeachScreen`):** Tap **AI teach from this note** inside any note to open a dedicated chat/tutor screen grounded strictly in that note's text, extracted content, and attached images/PDF pages (up to 3 pages). Quick action chips include **Explain**, **Summarise**, **Make quiz**, and **Make flashcards**, plus a free-form doubt box (**"Ask a doubt from this note…"**). Generated quizzes and flashcards are saved offline in Room.
 
+### v14 Additions — Timetable Share, Google Calendar Sync & Global Search
+- **Timetable Share (PNG):** Tap the **Share** icon in the **Timetable** top bar to render your full Mon–Sat weekly timetable (matching light/dark theme with color-coded blocks, timings, and room numbers) to a crisp PNG (`studysetu-timetable.png`) and share it via the Android share sheet using `FileProvider`.
+- **Google Calendar Sync (`.ics` & One-Tap Add):**
+  - Tap the **Calendar export** icon on **Exams** or **Tasks** to generate an RFC 5545 `.ics` file (`studysetu-exams.ics`, `studysetu-tasks.ics`, or combined `studysetu-calendar.ics`) with all-day events, deterministic UIDs (re-importing updates instead of duplicating), and reminders (`-P1D` for exams, `PT8H` for tasks).
+  - When editing any existing **Exam** or **Task**, tap **Add to Google Calendar** to open Google Calendar's event composer (`Intent.ACTION_INSERT`) pre-filled with the date and details.
+- **Global Search:** Tap the **Search** icon on **Home** (or **Search** in any screen's `⋮` menu) to search across **Subjects** (name & teacher), **Tasks** (title & subject), **Notes** (title, body, attachment filenames & extracted file text), and **Exams** (subject, type & date) from one place, with live category filter chips and result counts.
+
 ## Navigation Structure
 - **Bottom navigation:** `Home` · `Timetable` · `Attendance` · `Study` · `Tasks`
-- **Top-bar overflow menu (`⋮`):** `Subjects` · `Exams` · `Study Plan` · `Quiz & Flashcards` · `Revisions` · `Analytics` · `AI Doubt Chat` · `SGPA / CGPA` · `Internal Marks` · `Semester Archive` · `Notes` · `Reminders` · `Settings` (also accessible from the Home quick-access pills)
+- **Top-bar actions & overflow menu (`⋮`):** `Search` · `Subjects` · `Exams` · `Study Plan` · `Quiz & Flashcards` · `Revisions` · `Analytics` · `AI Doubt Chat` · `SGPA / CGPA` · `Internal Marks` · `Semester Archive` · `Notes` · `Reminders` · `Settings` (also accessible from the Home quick-access pills)
 - **Timetable screen:** `Day` / `Week` toggle + `Import timetable` button
 - **Study screen:** `Timer` / `Syllabus` toggle (+ per-subject `Quiz`/`Cards` & per-chapter `Quiz` buttons)
 

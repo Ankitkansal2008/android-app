@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarToday
+import androidx.compose.material.icons.rounded.EventAvailable
 import androidx.compose.material.icons.rounded.EventNote
 import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material3.AlertDialog
@@ -28,8 +29,11 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -37,9 +41,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -48,6 +54,7 @@ import com.studysetu.app.data.local.entity.ExamEntity
 import com.studysetu.app.data.local.entity.ExamType
 import com.studysetu.app.data.local.entity.SubjectEntity
 import com.studysetu.app.data.local.model.ExamWithSubject
+import com.studysetu.app.export.IcsCalendarExporter
 import com.studysetu.app.ui.components.ConfirmDeleteDialog
 import com.studysetu.app.ui.components.EmptyStateCard
 import com.studysetu.app.ui.components.SectionHeader
@@ -58,6 +65,7 @@ import com.studysetu.app.ui.components.StudyDatePickerDialog
 import com.studysetu.app.ui.components.SubjectDropdown
 import com.studysetu.app.util.Formatters
 import com.studysetu.app.util.StudyCalculators
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 @Composable
@@ -66,18 +74,41 @@ fun ExamsScreen(
     onBack: () -> Unit,
     onOpenSubjects: () -> Unit
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var showDialog by remember { mutableStateOf(false) }
+    var showExportDialog by remember { mutableStateOf(false) }
     var editingExam by remember { mutableStateOf<ExamEntity?>(null) }
     var deletingExam by remember { mutableStateOf<ExamWithSubject?>(null) }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             StudyBackTopBar(
                 title = "Exams",
                 subtitle = "Internal & end-sem countdown",
-                onBack = onBack
+                onBack = onBack,
+                actions = {
+                    IconButton(
+                        onClick = {
+                            if (state.allExams.isEmpty() && state.allTasks.none { !it.task.isDone }) {
+                                scope.launch {
+                                    snackbarHostState.showSnackbar("Add an exam or task first to export a calendar.")
+                                }
+                            } else {
+                                showExportDialog = true
+                            }
+                        }
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.EventAvailable,
+                            contentDescription = "Export to Google Calendar (.ics)"
+                        )
+                    }
+                }
             )
         },
         floatingActionButton = {
@@ -209,6 +240,68 @@ fun ExamsScreen(
                 deletingExam = null
             },
             onDismiss = { deletingExam = null }
+        )
+    }
+
+    if (showExportDialog) {
+        val pendingTaskCount = state.allTasks.count { !it.task.isDone }
+        AlertDialog(
+            onDismissRequest = { showExportDialog = false },
+            title = { Text("Export to Google Calendar") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = "Creates an .ics file you can import directly into Google Calendar (with 1-day exam reminders).",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Button(
+                        onClick = {
+                            showExportDialog = false
+                            val ics = IcsCalendarExporter.generateExamsIcs(state.allExams)
+                            IcsCalendarExporter.saveAndShareIcs(
+                                context = context,
+                                fileName = IcsCalendarExporter.EXAMS_FILE_NAME,
+                                icsContent = ics
+                            ).onFailure { err ->
+                                scope.launch {
+                                    snackbarHostState.showSnackbar(err.message ?: "Could not export exams calendar.")
+                                }
+                            }
+                        },
+                        enabled = state.allExams.isNotEmpty(),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Exams only (${state.allExams.size})")
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            showExportDialog = false
+                            val ics = IcsCalendarExporter.generateCalendarIcs(
+                                exams = state.allExams,
+                                tasks = state.allTasks
+                            )
+                            IcsCalendarExporter.saveAndShareIcs(
+                                context = context,
+                                fileName = IcsCalendarExporter.COMBINED_FILE_NAME,
+                                icsContent = ics
+                            ).onFailure { err ->
+                                scope.launch {
+                                    snackbarHostState.showSnackbar(err.message ?: "Could not export calendar.")
+                                }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Exams & tasks (${state.allExams.size + pendingTaskCount})")
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showExportDialog = false }) {
+                    Text("Close")
+                }
+            }
         )
     }
 }
@@ -402,6 +495,36 @@ private fun ExamFormDialog(
                                 onClick = { selectedType = type },
                                 label = { Text(type.label) }
                             )
+                        }
+                    }
+                }
+
+                if (initial != null) {
+                    val calContext = LocalContext.current
+                    val subject = subjects.firstOrNull { it.id == selectedSubjectId }
+                    if (subject != null) {
+                        OutlinedButton(
+                            onClick = {
+                                val item = ExamWithSubject(
+                                    exam = initial.copy(
+                                        subjectId = subject.id,
+                                        dateEpochDay = selectedDate.toEpochDay(),
+                                        type = selectedType
+                                    ),
+                                    subjectName = subject.name,
+                                    teacherName = subject.teacher
+                                )
+                                IcsCalendarExporter.openExamInCalendarApp(calContext, item)
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.EventAvailable,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text("Add to Google Calendar")
                         }
                     }
                 }

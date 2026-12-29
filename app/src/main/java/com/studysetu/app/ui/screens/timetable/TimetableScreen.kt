@@ -32,6 +32,7 @@ import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -61,11 +62,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -73,6 +76,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.studysetu.app.data.local.entity.SubjectEntity
 import com.studysetu.app.data.local.entity.TimetableEntryEntity
 import com.studysetu.app.data.local.model.TimetableWithSubject
+import com.studysetu.app.export.TimetablePngExporter
 import com.studysetu.app.ui.components.ConfirmDeleteDialog
 import com.studysetu.app.ui.components.EmptyStateCard
 import com.studysetu.app.ui.components.StudyBadge
@@ -82,6 +86,9 @@ import com.studysetu.app.ui.components.StudyTopBar
 import com.studysetu.app.ui.theme.StudyTheme
 import com.studysetu.app.ui.components.SubjectDropdown
 import com.studysetu.app.util.Formatters
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import kotlin.math.abs
 
@@ -127,15 +134,20 @@ fun TimetableScreen(
     onOpenMarks: () -> Unit = {},
     onOpenSemesterArchive: () -> Unit = {},
     onOpenNotes: () -> Unit = {},
+    onOpenGlobalSearch: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
     onImportTimetable: () -> Unit,
     importMessage: String? = null,
     onImportMessageConsumed: () -> Unit = {}
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val isDark = StudyTheme.isDarkTheme
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val days = remember { (1..6).toList() }
     val todayDayValue = remember { LocalDate.now().dayOfWeek.value }
     val snackbarHostState = remember { SnackbarHostState() }
+    var isExportingPng by remember { mutableStateOf(false) }
 
     LaunchedEffect(importMessage) {
         if (!importMessage.isNullOrBlank()) {
@@ -173,7 +185,44 @@ fun TimetableScreen(
                     onOpenMarks = onOpenMarks,
                     onOpenSemesterArchive = onOpenSemesterArchive,
                     onOpenNotes = onOpenNotes,
-                    onOpenSettings = onOpenSettings
+                    onOpenGlobalSearch = onOpenGlobalSearch,
+                    onOpenSettings = onOpenSettings,
+                    leadingActions = {
+                        IconButton(
+                            onClick = {
+                                if (state.allEntries.isEmpty()) {
+                                    scope.launch {
+                                        snackbarHostState.showSnackbar("Add classes to your timetable before sharing.")
+                                    }
+                                    return@IconButton
+                                }
+                                if (isExportingPng) return@IconButton
+                                isExportingPng = true
+                                scope.launch {
+                                    val result = withContext(Dispatchers.IO) {
+                                        runCatching {
+                                            TimetablePngExporter.saveTimetablePng(context, state.allEntries, isDark)
+                                        }
+                                    }
+                                    isExportingPng = false
+                                    result.onSuccess { file ->
+                                        TimetablePngExporter.shareSavedTimetablePng(context, file)
+                                            .onFailure { err ->
+                                                snackbarHostState.showSnackbar(err.message ?: "Could not share timetable.")
+                                            }
+                                    }.onFailure { err ->
+                                        snackbarHostState.showSnackbar(err.message ?: "Could not export timetable PNG.")
+                                    }
+                                }
+                            },
+                            enabled = !isExportingPng
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Share,
+                                contentDescription = "Share timetable as PNG"
+                            )
+                        }
+                    }
                 )
 
                 // Day / Week toggle + Import timetable button

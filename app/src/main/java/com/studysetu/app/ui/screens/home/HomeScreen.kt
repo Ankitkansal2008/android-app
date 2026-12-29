@@ -31,11 +31,13 @@ import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Quiz
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.School
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.TaskAlt
 import androidx.compose.material.icons.rounded.Weekend
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -81,6 +83,7 @@ fun HomeScreen(
     onOpenMarks: () -> Unit = {},
     onOpenSemesterArchive: () -> Unit = {},
     onOpenNotes: () -> Unit = {},
+    onOpenGlobalSearch: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
     onOpenTimetable: () -> Unit,
     onOpenAttendance: () -> Unit,
@@ -106,7 +109,16 @@ fun HomeScreen(
             onOpenMarks = onOpenMarks,
             onOpenSemesterArchive = onOpenSemesterArchive,
             onOpenNotes = onOpenNotes,
-            onOpenSettings = onOpenSettings
+            onOpenGlobalSearch = onOpenGlobalSearch,
+            onOpenSettings = onOpenSettings,
+            leadingActions = {
+                IconButton(onClick = onOpenGlobalSearch) {
+                    Icon(
+                        imageVector = Icons.Rounded.Search,
+                        contentDescription = "Global search"
+                    )
+                }
+            }
         )
 
         LazyColumn(
