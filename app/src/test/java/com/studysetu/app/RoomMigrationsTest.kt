@@ -314,11 +314,39 @@ class RoomMigrationsTest {
     }
 
     @Test
-    fun migrate1To10_fullChainPreservesData() {
+    fun migrate10To11_addsExtractedTextColumns() {
+        val db = runAndValidate("mig_10_11.db", 10, 11, StudySetuDatabase.MIGRATION_10_11) {
+            it.execSQL("INSERT INTO subjects (id, name, teacher, credits, targetPercentage) VALUES (1, 'DBMS', 'Dr E', 4, 75)")
+            it.execSQL("INSERT INTO subject_notes (id, subjectId, title, content, updatedAtMillis) VALUES (1, 1, 'Joins', 'Inner join basics', 1000)")
+            it.execSQL(
+                "INSERT INTO note_attachments (id, noteId, displayName, mimeType, localPath, sizeBytes, createdAtMillis) " +
+                    "VALUES (1, 1, 'joins.pptx', 'application/vnd.openxmlformats-officedocument.presentationml.presentation', '/tmp/joins.pptx', 4096, 2000)"
+            )
+        }
+        db.query("SELECT title, extractedText FROM subject_notes WHERE id = 1").use { c ->
+            assertTrue(c.moveToFirst())
+            assertEquals("Joins", c.getString(0))
+            assertEquals("", c.getString(1))
+        }
+        db.query("SELECT displayName, extractedText FROM note_attachments WHERE id = 1").use { c ->
+            assertTrue(c.moveToFirst())
+            assertEquals("joins.pptx", c.getString(0))
+            assertEquals("", c.getString(1))
+        }
+        db.execSQL("UPDATE subject_notes SET extractedText = 'Natural join matches common columns' WHERE id = 1")
+        db.query("SELECT extractedText FROM subject_notes WHERE id = 1").use { c ->
+            assertTrue(c.moveToFirst())
+            assertEquals("Natural join matches common columns", c.getString(0))
+        }
+        db.close()
+    }
+
+    @Test
+    fun migrate1To11_fullChainPreservesData() {
         val db = runAndValidate(
-            "mig_1_10.db",
+            "mig_1_11.db",
             1,
-            10,
+            11,
             StudySetuDatabase.MIGRATION_1_2,
             StudySetuDatabase.MIGRATION_2_3,
             StudySetuDatabase.MIGRATION_3_4,
@@ -327,7 +355,8 @@ class RoomMigrationsTest {
             StudySetuDatabase.MIGRATION_6_7,
             StudySetuDatabase.MIGRATION_7_8,
             StudySetuDatabase.MIGRATION_8_9,
-            StudySetuDatabase.MIGRATION_9_10
+            StudySetuDatabase.MIGRATION_9_10,
+            StudySetuDatabase.MIGRATION_10_11
         ) {
             it.execSQL("INSERT INTO subjects (id, name, teacher, credits) VALUES (1, 'DSA', 'Dr B', 4)")
             it.execSQL("INSERT INTO attendance_records (id, subjectId, dateEpochDay, isPresent) VALUES (1, 1, 20810, 1)")

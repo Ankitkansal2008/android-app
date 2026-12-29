@@ -416,6 +416,7 @@ object BackupManager {
                             .put("subjectId", e.subjectId)
                             .put("title", e.title)
                             .put("content", e.content)
+                            .put("extractedText", e.extractedText)
                             .put("updatedAtMillis", e.updatedAtMillis)
                     )
                 }
@@ -430,6 +431,7 @@ object BackupManager {
                             .put("mimeType", e.mimeType)
                             .put("localPath", e.localPath)
                             .put("sizeBytes", e.sizeBytes)
+                            .put("extractedText", e.extractedText)
                             .put("createdAtMillis", e.createdAtMillis)
                     )
                 }
@@ -709,6 +711,7 @@ object BackupManager {
                     subjectId = subjectId,
                     title = o.requireNonBlankString("title", "subject_notes"),
                     content = o.optString("content", ""),
+                    extractedText = o.optString("extractedText", ""),
                     updatedAtMillis = o.optLong("updatedAtMillis", 0L)
                 )
             }
@@ -723,6 +726,7 @@ object BackupManager {
                     mimeType = o.optString("mimeType", "application/octet-stream"),
                     localPath = o.optString("localPath", ""),
                     sizeBytes = o.optLong("sizeBytes", 0L),
+                    extractedText = o.optString("extractedText", ""),
                     createdAtMillis = o.optLong("createdAtMillis", 0L)
                 )
             }

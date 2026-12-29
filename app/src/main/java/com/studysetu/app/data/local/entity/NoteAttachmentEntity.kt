@@ -27,5 +27,6 @@ data class NoteAttachmentEntity(
     val mimeType: String,
     val localPath: String,
     val sizeBytes: Long = 0L,
+    val extractedText: String = "",
     val createdAtMillis: Long = System.currentTimeMillis()
 )

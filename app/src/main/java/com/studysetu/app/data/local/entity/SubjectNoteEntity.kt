@@ -25,5 +25,6 @@ data class SubjectNoteEntity(
     val subjectId: Long,
     val title: String,
     val content: String,
+    val extractedText: String = "",
     val updatedAtMillis: Long = System.currentTimeMillis()
 )

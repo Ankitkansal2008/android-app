@@ -20,6 +20,12 @@ interface SubjectNoteDao {
     @Query("SELECT * FROM subject_notes ORDER BY updatedAtMillis DESC, id DESC")
     suspend fun getAll(): List<SubjectNoteEntity>
 
+    @Query("SELECT * FROM subject_notes WHERE id = :id LIMIT 1")
+    suspend fun getById(id: Long): SubjectNoteEntity?
+
+    @Query("UPDATE subject_notes SET extractedText = :extractedText, updatedAtMillis = :updatedAtMillis WHERE id = :id")
+    suspend fun updateExtractedText(id: Long, extractedText: String, updatedAtMillis: Long)
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(note: SubjectNoteEntity): Long
 

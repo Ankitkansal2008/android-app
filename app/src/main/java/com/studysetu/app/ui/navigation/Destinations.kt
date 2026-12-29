@@ -54,6 +54,10 @@ sealed class Destinations(val route: String, val label: String) {
     data object FlashcardStudy : Destinations("flashcard_study/{deckId}", "Flashcards") {
         fun createRoute(deckId: Long): String = "flashcard_study/$deckId"
     }
+
+    data object NoteTeach : Destinations("note_teach/{noteId}", "AI Teach") {
+        fun createRoute(noteId: Long): String = "note_teach/$noteId"
+    }
 }
 
 data class BottomNavItem(

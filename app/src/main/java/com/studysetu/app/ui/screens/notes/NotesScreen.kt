@@ -1,6 +1,7 @@
 package com.studysetu.app.ui.screens.notes
 
 import android.graphics.Bitmap
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -30,14 +31,20 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.StickyNote2
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AttachFile
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.EditNote
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.Quiz
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Slideshow
 import androidx.compose.material.icons.rounded.Style
+import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -48,6 +55,7 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -101,19 +109,31 @@ fun NotesScreen(
     onOpenSubjects: () -> Unit = {},
     onOpenQuiz: (Long) -> Unit = {},
     onOpenDeck: (Long) -> Unit = {},
+    onOpenNoteTeach: (Long) -> Unit = {},
     onOpenSettings: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
-    var showAddDialog by remember { mutableStateOf(false) }
+    var showAddTextDialog by remember { mutableStateOf(false) }
+    var pendingUploadUri by remember { mutableStateOf<Uri?>(null) }
+    var pendingUploadName by remember { mutableStateOf("") }
     var viewingNoteId by remember { mutableStateOf<Long?>(null) }
     var editingNote by remember { mutableStateOf<SubjectNoteEntity?>(null) }
     var pendingDeleteNote by remember { mutableStateOf<SubjectNoteEntity?>(null) }
     var pendingDeleteAttachment by remember { mutableStateOf<NoteAttachmentEntity?>(null) }
     var viewingAttachment by remember { mutableStateOf<NoteAttachmentEntity?>(null) }
     var targetNoteIdForPicker by remember { mutableStateOf<Long?>(null) }
+
+    val uploadNewNoteLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            pendingUploadName = NoteAttachmentStorage.queryDisplayName(context, uri)
+            pendingUploadUri = uri
+        }
+    }
 
     val attachLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -148,13 +168,17 @@ fun NotesScreen(
         floatingActionButton = {
             if (state.subjects.isNotEmpty()) {
                 FloatingActionButton(
-                    onClick = { showAddDialog = true },
+                    onClick = {
+                        if (!state.isBusyAttachment) {
+                            uploadNewNoteLauncher.launch(NoteAttachmentStorage.PICKER_MIME_TYPES)
+                        }
+                    },
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Add,
-                        contentDescription = "Add note"
+                        imageVector = Icons.Rounded.UploadFile,
+                        contentDescription = "Upload note"
                     )
                 }
             }
@@ -177,17 +201,75 @@ fun NotesScreen(
                     EmptyStateCard(
                         icon = Icons.AutoMirrored.Rounded.StickyNote2,
                         title = "No subjects yet",
-                        message = "Add your semester subjects first so you can organize study notes under each subject.",
+                        message = "Add your semester subjects first so you can upload PDF, image, PPT/PPTX, or DOC/DOCX notes under each subject.",
                         primaryActionLabel = "Open Subjects",
                         onPrimaryAction = onOpenSubjects
                     )
                 }
             } else {
                 item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Button(
+                            onClick = {
+                                uploadNewNoteLauncher.launch(NoteAttachmentStorage.PICKER_MIME_TYPES)
+                            },
+                            enabled = !state.isBusyAttachment,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.UploadFile,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text("Upload note", maxLines = 1)
+                        }
+                        OutlinedButton(
+                            onClick = { showAddTextDialog = true },
+                            enabled = !state.isBusyAttachment,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.EditNote,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text("Write text note", maxLines = 1)
+                        }
+                    }
+                }
+
+                if (state.isBusyAttachment) {
+                    item {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(
+                                    text = "Saving file & extracting text on-device…",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                            }
+                        }
+                    }
+                }
+
+                item {
                     OutlinedTextField(
                         value = state.searchQuery,
                         onValueChange = viewModel::updateSearchQuery,
-                        placeholder = { Text("Search inside notes…") },
+                        placeholder = { Text("Search notes & extracted text…") },
                         leadingIcon = {
                             Icon(
                                 imageVector = Icons.Rounded.Search,
@@ -235,22 +317,24 @@ fun NotesScreen(
                     item {
                         val isFiltering = state.searchQuery.isNotBlank() || state.selectedSubjectId != null
                         EmptyStateCard(
-                            icon = Icons.AutoMirrored.Rounded.StickyNote2,
-                            title = if (isFiltering) "No matching notes" else "No notes yet",
+                            icon = Icons.Rounded.UploadFile,
+                            title = if (isFiltering) "No matching notes" else "Upload your first note",
                             message = if (isFiltering) {
                                 "Try a different search word or switch subject filter."
                             } else {
-                                "Save lecture summaries, photos, or PDFs under each subject. Generate quizzes or flashcards right from any note."
+                                "Pick a PDF, image, PPT/PPTX, or DOC/DOCX file to save offline with on-device text extraction. Use AI Teach to explain, summarise, quiz, or ask doubts."
                             },
-                            primaryActionLabel = if (isFiltering) "Clear filters" else "Add first note",
+                            primaryActionLabel = if (isFiltering) "Clear filters" else "Upload note file",
                             onPrimaryAction = {
                                 if (isFiltering) {
                                     viewModel.updateSearchQuery("")
                                     viewModel.selectSubjectFilter(null)
                                 } else {
-                                    showAddDialog = true
+                                    uploadNewNoteLauncher.launch(NoteAttachmentStorage.PICKER_MIME_TYPES)
                                 }
-                            }
+                            },
+                            secondaryActionLabel = if (isFiltering) null else "Write text note",
+                            onSecondaryAction = if (isFiltering) null else ({ showAddTextDialog = true })
                         )
                     }
                 } else {
@@ -270,17 +354,46 @@ fun NotesScreen(
         }
     }
 
-    if (showAddDialog && state.subjects.isNotEmpty()) {
+    pendingUploadUri?.let { uri ->
+        val defaultTitle = remember(pendingUploadName) {
+            pendingUploadName.substringBeforeLast('.').ifBlank { pendingUploadName }.ifBlank { "Uploaded note" }
+        }
+        UploadNoteMetaDialog(
+            fileName = pendingUploadName.ifBlank { "Selected file" },
+            subjects = state.subjects,
+            initialSubjectId = state.selectedSubjectId ?: state.subjects.first().id,
+            initialTitle = defaultTitle,
+            onDismiss = {
+                pendingUploadUri = null
+                pendingUploadName = ""
+            },
+            onSave = { subjectId, title ->
+                val targetUri = uri
+                pendingUploadUri = null
+                pendingUploadName = ""
+                viewModel.uploadNewNoteFromFile(
+                    context = context,
+                    subjectId = subjectId,
+                    title = title,
+                    uri = targetUri
+                ) { createdId ->
+                    viewingNoteId = createdId
+                }
+            }
+        )
+    }
+
+    if (showAddTextDialog && state.subjects.isNotEmpty()) {
         NoteEditorDialog(
-            dialogTitle = "New Note",
+            dialogTitle = "New Text Note",
             subjects = state.subjects,
             initialSubjectId = state.selectedSubjectId ?: state.subjects.first().id,
             initialTitle = "",
             initialContent = "",
-            onDismiss = { showAddDialog = false },
+            onDismiss = { showAddTextDialog = false },
             onSave = { subjectId, title, content ->
                 viewModel.addNote(subjectId, title, content)
-                showAddDialog = false
+                showAddTextDialog = false
             }
         )
     }
@@ -316,10 +429,15 @@ fun NotesScreen(
             },
             onAttach = {
                 targetNoteIdForPicker = item.note.id
-                attachLauncher.launch(arrayOf("image/*", "application/pdf"))
+                attachLauncher.launch(NoteAttachmentStorage.PICKER_MIME_TYPES)
             },
             onOpenAttachment = { att -> viewingAttachment = att },
             onDeleteAttachment = { att -> pendingDeleteAttachment = att },
+            onTeachFromNote = {
+                viewModel.clearAiError()
+                viewingNoteId = null
+                onOpenNoteTeach(item.note.id)
+            },
             onGenerateQuiz = {
                 viewModel.generateQuizFromNote(context, item) { quizId ->
                     viewingNoteId = null
@@ -341,16 +459,26 @@ fun NotesScreen(
     }
 
     viewingAttachment?.let { att ->
-        if (NoteAttachmentStorage.isImageMime(att.mimeType)) {
-            ImageViewerDialog(
-                attachment = att,
-                onDismiss = { viewingAttachment = null }
-            )
-        } else {
-            PdfViewerDialog(
-                attachment = att,
-                onDismiss = { viewingAttachment = null }
-            )
+        when {
+            NoteAttachmentStorage.isImageMime(att.mimeType) -> {
+                ImageViewerDialog(
+                    attachment = att,
+                    onDismiss = { viewingAttachment = null }
+                )
+            }
+            NoteAttachmentStorage.isPdfMime(att.mimeType) ||
+                att.displayName.endsWith(".pdf", ignoreCase = true) -> {
+                PdfViewerDialog(
+                    attachment = att,
+                    onDismiss = { viewingAttachment = null }
+                )
+            }
+            else -> {
+                ExtractedTextViewerDialog(
+                    attachment = att,
+                    onDismiss = { viewingAttachment = null }
+                )
+            }
         }
     }
 
@@ -393,6 +521,10 @@ private fun SubjectNoteCard(
             .toLocalDate()
             .format(noteDateFormatter)
     }
+    val kindLabels = remember(item.attachments) {
+        item.attachments.map { NoteAttachmentStorage.fileKindLabel(it.mimeType, it.displayName) }.distinct()
+    }
+    val previewText = item.note.content.ifBlank { item.note.extractedText }
 
     StudyCard(onClick = onOpen) {
         Row(
@@ -410,7 +542,8 @@ private fun SubjectNoteCard(
                 )
                 Spacer(Modifier.height(4.dp))
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     StudyBadge(
@@ -418,11 +551,18 @@ private fun SubjectNoteCard(
                         containerColor = MaterialTheme.colorScheme.secondaryContainer,
                         contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                     )
-                    if (item.attachments.isNotEmpty()) {
+                    kindLabels.forEach { label ->
                         StudyBadge(
-                            text = "${item.attachments.size} ${if (item.attachments.size == 1) "file" else "files"}",
+                            text = label,
                             containerColor = MaterialTheme.colorScheme.primaryContainer,
                             contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
+                    if (item.attachments.size > 1) {
+                        StudyBadge(
+                            text = "${item.attachments.size} files",
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     Text(
@@ -451,13 +591,13 @@ private fun SubjectNoteCard(
                 }
             }
         }
-        if (item.note.content.isNotBlank()) {
+        if (previewText.isNotBlank()) {
             Spacer(Modifier.height(8.dp))
             Text(
-                text = item.note.content,
+                text = previewText,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 4,
+                maxLines = 3,
                 overflow = TextOverflow.Ellipsis
             )
         }
@@ -476,11 +616,13 @@ private fun NoteDetailDialog(
     onAttach: () -> Unit,
     onOpenAttachment: (NoteAttachmentEntity) -> Unit,
     onDeleteAttachment: (NoteAttachmentEntity) -> Unit,
+    onTeachFromNote: () -> Unit,
     onGenerateQuiz: () -> Unit,
     onGenerateFlashcards: () -> Unit,
     onOpenSettings: () -> Unit
 ) {
     val semantic = StudyTheme.semanticColors
+    var showExtractedText by remember(item.note.id) { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -500,18 +642,67 @@ private fun NoteDetailDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                Button(
+                    onClick = onTeachFromNote,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.AutoAwesome,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text("AI teach from this note")
+                }
+
                 if (item.note.content.isNotBlank()) {
                     Text(
                         text = item.note.content,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
-                } else {
+                } else if (item.note.extractedText.isBlank()) {
                     Text(
-                        text = "No text added to this note yet.",
+                        text = "No typed text yet. Upload a file or tap Edit text.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                }
+
+                if (item.note.extractedText.isNotBlank()) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        onClick = { showExtractedText = !showExtractedText },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(10.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = "Extracted text (${item.note.extractedText.length} chars)",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Icon(
+                                    imageVector = if (showExtractedText) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                                    contentDescription = if (showExtractedText) "Collapse extracted text" else "Expand extracted text",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            if (showExtractedText) {
+                                Spacer(Modifier.height(6.dp))
+                                Text(
+                                    text = item.note.extractedText,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
                 }
 
                 HorizontalDivider()
@@ -544,14 +735,14 @@ private fun NoteDetailDialog(
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(Modifier.width(4.dp))
-                            Text("Attach image / PDF")
+                            Text("Attach file")
                         }
                     }
                 }
 
                 if (item.attachments.isEmpty()) {
                     Text(
-                        text = "Attach lecture photos or PDFs — copied safely into app storage for offline viewing.",
+                        text = "Attach PDFs, images, PPT/PPTX, or DOC/DOCX — copied into app storage with on-device text extraction.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -573,7 +764,7 @@ private fun NoteDetailDialog(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "Uses this note's text and attached images/PDF pages (up to 3 pages) via Gemini.",
+                    text = "Uses this note's text, extracted text, and attached images/PDF pages (up to 3 pages) via Gemini.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -679,12 +870,23 @@ private fun AttachmentRowCard(
     onDelete: () -> Unit
 ) {
     val isImage = NoteAttachmentStorage.isImageMime(attachment.mimeType)
+    val isPdf = NoteAttachmentStorage.isPdfMime(attachment.mimeType) ||
+        attachment.displayName.endsWith(".pdf", ignoreCase = true)
+    val isPpt = NoteAttachmentStorage.isPptMime(attachment.mimeType, attachment.displayName)
+    val kindLabel = NoteAttachmentStorage.fileKindLabel(attachment.mimeType, attachment.displayName)
     var thumbBitmap by remember(attachment.localPath) { mutableStateOf<Bitmap?>(null) }
 
     LaunchedEffect(attachment.localPath, isImage) {
         if (isImage) {
             thumbBitmap = NoteAttachmentStorage.decodeImageBitmap(attachment.localPath, maxDimensionPx = 220)
         }
+    }
+
+    val icon = when {
+        isImage -> Icons.Rounded.Image
+        isPdf -> Icons.Rounded.PictureAsPdf
+        isPpt -> Icons.Rounded.Slideshow
+        else -> Icons.Rounded.Description
     }
 
     Surface(
@@ -717,7 +919,7 @@ private fun AttachmentRowCard(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = if (isImage) Icons.Rounded.Image else Icons.Rounded.PictureAsPdf,
+                        imageVector = icon,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onPrimaryContainer
                     )
@@ -731,8 +933,9 @@ private fun AttachmentRowCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                val extractNote = if (attachment.extractedText.isNotBlank()) " · Text ready" else ""
                 Text(
-                    text = "${if (isImage) "Image" else "PDF"} · ${NoteAttachmentStorage.formatFileSize(attachment.sizeBytes)} · Tap to view",
+                    text = "$kindLabel · ${NoteAttachmentStorage.formatFileSize(attachment.sizeBytes)}$extractNote · Tap to view",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1003,6 +1206,160 @@ private fun NoteEditorDialog(
         dismissButton = {
             TextButton(onClick = onDismiss) {
                 Text("Cancel")
+            }
+        }
+    )
+}
+
+@Composable
+private fun UploadNoteMetaDialog(
+    fileName: String,
+    subjects: List<SubjectEntity>,
+    initialSubjectId: Long,
+    initialTitle: String,
+    onDismiss: () -> Unit,
+    onSave: (subjectId: Long, title: String) -> Unit
+) {
+    var selectedSubjectId by remember {
+        mutableStateOf(
+            if (subjects.any { it.id == initialSubjectId }) initialSubjectId
+            else subjects.first().id
+        )
+    }
+    var title by remember(initialTitle) { mutableStateOf(initialTitle) }
+    var errorText by remember { mutableStateOf<String?>(null) }
+    val kindLabel = remember(fileName) { NoteAttachmentStorage.fileKindLabel("", fileName) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Save uploaded note", style = MaterialTheme.typography.titleLarge) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    StudyBadge(
+                        text = kindLabel,
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                    Text(
+                        text = fileName,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                SubjectDropdown(
+                    subjects = subjects,
+                    selectedSubjectId = selectedSubjectId,
+                    onSubjectSelected = { id ->
+                        if (id != null) selectedSubjectId = id
+                    },
+                    label = "Subject",
+                    allowNone = false
+                )
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = {
+                        title = it
+                        errorText = null
+                    },
+                    label = { Text("Note title") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text(
+                    text = "Text is extracted on-device so you can search it offline and use AI Teach.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                errorText?.let { msg ->
+                    Text(
+                        text = msg,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val clean = title.trim()
+                    if (clean.isEmpty()) {
+                        errorText = "Enter a title for this note."
+                        return@Button
+                    }
+                    onSave(selectedSubjectId, clean)
+                }
+            ) {
+                Text("Save note")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        }
+    )
+}
+
+@Composable
+private fun ExtractedTextViewerDialog(
+    attachment: NoteAttachmentEntity,
+    onDismiss: () -> Unit
+) {
+    val kindLabel = NoteAttachmentStorage.fileKindLabel(attachment.mimeType, attachment.displayName)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Column {
+                Text(
+                    text = attachment.displayName,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = "$kindLabel · ${NoteAttachmentStorage.formatFileSize(attachment.sizeBytes)}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        },
+        text = {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 160.dp, max = 460.dp)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                if (attachment.extractedText.isNotBlank()) {
+                    Text(
+                        text = attachment.extractedText,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                } else {
+                    Text(
+                        text = "No embedded text could be extracted from this $kindLabel file on-device. Try exporting it as a PDF or DOCX/PPTX for full text extraction and AI Teach.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Close")
             }
         }
     )

@@ -986,17 +986,26 @@ class StudyRepository(
     fun observeNotesForSubject(subjectId: Long): Flow<List<SubjectNoteEntity>> =
         subjectNoteDao.observeBySubject(subjectId)
 
-    suspend fun addSubjectNote(subjectId: Long, title: String, content: String): Long {
+    suspend fun addSubjectNote(
+        subjectId: Long,
+        title: String,
+        content: String,
+        extractedText: String = ""
+    ): Long {
         val now = System.currentTimeMillis()
         return subjectNoteDao.insert(
             SubjectNoteEntity(
                 subjectId = subjectId,
                 title = title.trim(),
                 content = content.trim(),
+                extractedText = extractedText.trim(),
                 updatedAtMillis = now
             )
         )
     }
+
+    suspend fun getSubjectNoteById(noteId: Long): SubjectNoteEntity? =
+        subjectNoteDao.getById(noteId)
 
     suspend fun updateSubjectNote(note: SubjectNoteEntity) {
         subjectNoteDao.update(
@@ -1014,7 +1023,7 @@ class StudyRepository(
         attachments.forEach { NoteAttachmentStorage.deleteFileQuietly(it.localPath) }
     }
 
-    // Note Attachments (v12.1)
+    // Note Attachments (v12.1 / v13)
     fun observeAllNoteAttachments(): Flow<List<NoteAttachmentEntity>> =
         noteAttachmentDao.observeAll()
 
@@ -1026,20 +1035,42 @@ class StudyRepository(
         displayName: String,
         mimeType: String,
         localPath: String,
-        sizeBytes: Long
-    ): Long = noteAttachmentDao.insert(
-        NoteAttachmentEntity(
-            noteId = noteId,
-            displayName = displayName.trim(),
-            mimeType = mimeType,
-            localPath = localPath,
-            sizeBytes = sizeBytes
+        sizeBytes: Long,
+        extractedText: String = ""
+    ): Long {
+        val id = noteAttachmentDao.insert(
+            NoteAttachmentEntity(
+                noteId = noteId,
+                displayName = displayName.trim(),
+                mimeType = mimeType,
+                localPath = localPath,
+                sizeBytes = sizeBytes,
+                extractedText = extractedText.trim()
+            )
         )
-    )
+        recomputeNoteExtractedText(noteId)
+        return id
+    }
 
     suspend fun deleteNoteAttachment(attachment: NoteAttachmentEntity) {
         noteAttachmentDao.delete(attachment)
         NoteAttachmentStorage.deleteFileQuietly(attachment.localPath)
+        recomputeNoteExtractedText(attachment.noteId)
+    }
+
+    private suspend fun recomputeNoteExtractedText(noteId: Long) {
+        val attachments = noteAttachmentDao.getByNote(noteId)
+        val combined = com.studysetu.app.notes.NoteTextExtractor.capText(
+            attachments
+                .mapNotNull { att ->
+                    val body = att.extractedText.trim()
+                    if (body.isEmpty()) null
+                    else if (attachments.size > 1) "[${att.displayName}]\n$body"
+                    else body
+                }
+                .joinToString("\n\n")
+        )
+        subjectNoteDao.updateExtractedText(noteId, combined, System.currentTimeMillis())
     }
 
     // Backup & Restore (v11)

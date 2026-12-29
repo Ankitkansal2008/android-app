@@ -102,7 +102,7 @@ class V12ScreensUiTest {
         composeRule.onNodeWithText("Transactions").assertIsDisplayed()
 
         // Search inside note body
-        composeRule.onNodeWithText("Search inside notes…").performTextInput("ACID")
+        composeRule.onNodeWithText("Search notes & extracted text…").performTextInput("ACID")
         composeRule.waitUntil(timeoutMillis = 5_000) {
             pump(2)
             vm.uiState.value.notes.size == 1

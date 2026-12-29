@@ -9,6 +9,7 @@ import com.studysetu.app.data.local.entity.SubjectEntity
 import com.studysetu.app.data.local.entity.SubjectNoteEntity
 import com.studysetu.app.data.repository.StudyRepository
 import com.studysetu.app.notes.NoteAttachmentStorage
+import com.studysetu.app.notes.NoteTextExtractor
 import com.studysetu.app.practice.GeminiPracticeGenerator
 import com.studysetu.app.practice.PracticeResult
 import com.studysetu.app.settings.GeminiApiKeyHelper
@@ -112,8 +113,12 @@ class NotesViewModel(
                 } else {
                     item.note.title.contains(needle, ignoreCase = true) ||
                         item.note.content.contains(needle, ignoreCase = true) ||
+                        item.note.extractedText.contains(needle, ignoreCase = true) ||
                         item.subjectName.contains(needle, ignoreCase = true) ||
-                        item.attachments.any { it.displayName.contains(needle, ignoreCase = true) }
+                        item.attachments.any {
+                            it.displayName.contains(needle, ignoreCase = true) ||
+                                it.extractedText.contains(needle, ignoreCase = true)
+                        }
                 }
             }
 
@@ -179,6 +184,60 @@ class NotesViewModel(
         }
     }
 
+    fun uploadNewNoteFromFile(
+        context: Context,
+        subjectId: Long,
+        title: String,
+        uri: Uri,
+        onCreated: (Long) -> Unit = {}
+    ) {
+        if (isBusyAttachment.value) return
+        val appContext = context.applicationContext
+        isBusyAttachment.value = true
+        viewModelScope.launch {
+            try {
+                val stored = NoteAttachmentStorage.copyUriToAppStorage(appContext, uri)
+                stored.onSuccess { file ->
+                    val outcome = NoteTextExtractor.extractFromStoredFile(
+                        context = appContext,
+                        localPath = file.localPath,
+                        mimeType = file.mimeType,
+                        displayName = file.displayName
+                    )
+                    val noteTitle = title.trim()
+                        .ifBlank { file.displayName.substringBeforeLast('.').ifBlank { file.displayName } }
+                    val noteId = repository.addSubjectNote(
+                        subjectId = subjectId,
+                        title = noteTitle,
+                        content = "",
+                        extractedText = outcome.text
+                    )
+                    repository.addNoteAttachment(
+                        noteId = noteId,
+                        displayName = file.displayName,
+                        mimeType = file.mimeType,
+                        localPath = file.localPath,
+                        sizeBytes = file.sizeBytes,
+                        extractedText = outcome.text
+                    )
+                    val charCount = outcome.text.length
+                    statusMessage.value = if (charCount > 0) {
+                        "Saved ${file.displayName} ($charCount chars extracted)"
+                    } else if (NoteAttachmentStorage.isImageMime(file.mimeType) || NoteAttachmentStorage.isPdfMime(file.mimeType)) {
+                        "Saved ${file.displayName} (pages will be read by AI)"
+                    } else {
+                        "Saved ${file.displayName} (no embedded text found)"
+                    }
+                    onCreated(noteId)
+                }.onFailure { err ->
+                    statusMessage.value = err.message ?: "Could not upload file."
+                }
+            } finally {
+                isBusyAttachment.value = false
+            }
+        }
+    }
+
     fun attachFileToNote(context: Context, noteId: Long, uri: Uri) {
         if (isBusyAttachment.value) return
         val appContext = context.applicationContext
@@ -187,14 +246,25 @@ class NotesViewModel(
             try {
                 val stored = NoteAttachmentStorage.copyUriToAppStorage(appContext, uri)
                 stored.onSuccess { file ->
+                    val outcome = NoteTextExtractor.extractFromStoredFile(
+                        context = appContext,
+                        localPath = file.localPath,
+                        mimeType = file.mimeType,
+                        displayName = file.displayName
+                    )
                     repository.addNoteAttachment(
                         noteId = noteId,
                         displayName = file.displayName,
                         mimeType = file.mimeType,
                         localPath = file.localPath,
-                        sizeBytes = file.sizeBytes
+                        sizeBytes = file.sizeBytes,
+                        extractedText = outcome.text
                     )
-                    statusMessage.value = "Attached ${file.displayName}"
+                    statusMessage.value = if (outcome.text.isNotBlank()) {
+                        "Attached ${file.displayName} (${outcome.text.length} chars extracted)"
+                    } else {
+                        "Attached ${file.displayName}"
+                    }
                 }.onFailure { err ->
                     statusMessage.value = err.message ?: "Could not attach file."
                 }
@@ -211,16 +281,25 @@ class NotesViewModel(
         }
     }
 
+    private fun combinedNoteText(note: SubjectNoteEntity): String = buildString {
+        if (note.content.isNotBlank()) append(note.content.trim())
+        if (note.extractedText.isNotBlank()) {
+            if (isNotEmpty()) append("\n\n")
+            append(note.extractedText.trim())
+        }
+    }
+
     fun generateQuizFromNote(
         context: Context,
         item: NoteWithSubject,
         onCreated: (Long) -> Unit
     ) {
         if (isGeneratingQuiz.value || isGeneratingFlashcards.value) return
-        if (item.note.content.isBlank() && item.attachments.isEmpty()) {
+        val sourceText = combinedNoteText(item.note)
+        if (sourceText.isBlank() && item.attachments.isEmpty()) {
             aiError.value = NoteAiMessage(
                 title = "Nothing to generate from",
-                body = "Add some note text or attach an image/PDF first."
+                body = "Upload a note file or add some text first."
             )
             return
         }
@@ -231,10 +310,10 @@ class NotesViewModel(
         viewModelScope.launch {
             try {
                 val images = NoteAttachmentStorage.loadImagesForGemini(item.attachments)
-                if (item.note.content.isBlank() && images.isEmpty()) {
+                if (sourceText.isBlank() && images.isEmpty()) {
                     aiError.value = NoteAiMessage(
                         title = "Could not read attachment",
-                        body = "Try attaching a clearer image or PDF, or add text to the note."
+                        body = "Try uploading a clearer PDF, image, DOCX, or PPTX, or add text to the note."
                     )
                     return@launch
                 }
@@ -243,7 +322,7 @@ class NotesViewModel(
                     subjectName = item.subjectName,
                     chapterName = item.note.title,
                     target = repository.resolveAiTarget(),
-                    notesText = item.note.content,
+                    notesText = sourceText,
                     images = images
                 )
                 when (result) {
@@ -290,10 +369,11 @@ class NotesViewModel(
         onCreated: (Long) -> Unit
     ) {
         if (isGeneratingQuiz.value || isGeneratingFlashcards.value) return
-        if (item.note.content.isBlank() && item.attachments.isEmpty()) {
+        val sourceText = combinedNoteText(item.note)
+        if (sourceText.isBlank() && item.attachments.isEmpty()) {
             aiError.value = NoteAiMessage(
                 title = "Nothing to generate from",
-                body = "Add some note text or attach an image/PDF first."
+                body = "Upload a note file or add some text first."
             )
             return
         }
@@ -304,18 +384,18 @@ class NotesViewModel(
         viewModelScope.launch {
             try {
                 val images = NoteAttachmentStorage.loadImagesForGemini(item.attachments)
-                if (item.note.content.isBlank() && images.isEmpty()) {
+                if (sourceText.isBlank() && images.isEmpty()) {
                     aiError.value = NoteAiMessage(
                         title = "Could not read attachment",
-                        body = "Try attaching a clearer image or PDF, or add text to the note."
+                        body = "Try uploading a clearer PDF, image, DOCX, or PPTX, or add text to the note."
                     )
                     return@launch
                 }
                 val combinedText = buildString {
                     append(item.note.title)
-                    if (item.note.content.isNotBlank()) {
+                    if (sourceText.isNotBlank()) {
                         append("\n\n")
-                        append(item.note.content)
+                        append(sourceText)
                     }
                 }
                 val result = GeminiPracticeGenerator.generateFlashcards(

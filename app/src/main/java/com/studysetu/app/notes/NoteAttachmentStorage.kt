@@ -38,14 +38,48 @@ object NoteAttachmentStorage {
     private const val GEMINI_JPEG_QUALITY = 82
     const val MAX_ATTACHMENT_BYTES = 25L * 1024L * 1024L // 25 MB safety cap
 
+    val PICKER_MIME_TYPES: Array<String> = arrayOf(
+        "application/pdf",
+        "image/*",
+        "application/vnd.ms-powerpoint",
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        "application/msword",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    )
+
     fun isImageMime(mimeType: String): Boolean =
         mimeType.lowercase(Locale.ENGLISH).startsWith("image/")
 
     fun isPdfMime(mimeType: String): Boolean =
         mimeType.equals("application/pdf", ignoreCase = true)
 
-    fun isSupportedMime(mimeType: String): Boolean =
-        isImageMime(mimeType) || isPdfMime(mimeType)
+    fun isPptMime(mimeType: String, displayName: String = ""): Boolean {
+        val m = mimeType.lowercase(Locale.ENGLISH)
+        val ext = displayName.substringAfterLast('.', "").lowercase(Locale.ENGLISH)
+        return m.contains("powerpoint") || m.contains("presentationml") || ext == "ppt" || ext == "pptx"
+    }
+
+    fun isWordMime(mimeType: String, displayName: String = ""): Boolean {
+        val m = mimeType.lowercase(Locale.ENGLISH)
+        val ext = displayName.substringAfterLast('.', "").lowercase(Locale.ENGLISH)
+        return m == "application/msword" || m.contains("wordprocessingml") || ext == "doc" || ext == "docx"
+    }
+
+    fun isSupportedMime(mimeType: String, displayName: String = ""): Boolean =
+        isImageMime(mimeType) || isPdfMime(mimeType) || isPptMime(mimeType, displayName) || isWordMime(mimeType, displayName)
+
+    fun fileKindLabel(mimeType: String, displayName: String = ""): String {
+        val ext = displayName.substringAfterLast('.', "").lowercase(Locale.ENGLISH)
+        return when {
+            isImageMime(mimeType) -> "Image"
+            isPdfMime(mimeType) || ext == "pdf" -> "PDF"
+            ext == "pptx" || mimeType.contains("presentationml", ignoreCase = true) -> "PPTX"
+            ext == "ppt" || mimeType.contains("powerpoint", ignoreCase = true) -> "PPT"
+            ext == "docx" || mimeType.contains("wordprocessingml", ignoreCase = true) -> "DOCX"
+            ext == "doc" || mimeType.equals("application/msword", ignoreCase = true) -> "DOC"
+            else -> "File"
+        }
+    }
 
     fun resolveMimeType(reportedMime: String?, displayName: String): String {
         val cleanReported = reportedMime?.trim()?.lowercase(Locale.ENGLISH).orEmpty()
@@ -58,6 +92,10 @@ object NoteAttachmentStorage {
             "png" -> "image/png"
             "webp" -> "image/webp"
             "gif" -> "image/gif"
+            "pptx" -> "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+            "ppt" -> "application/vnd.ms-powerpoint"
+            "docx" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            "doc" -> "application/msword"
             else -> cleanReported
         }
     }
@@ -70,6 +108,10 @@ object NoteAttachmentStorage {
         if (fromName.isNotEmpty()) return fromName
         return when {
             isPdfMime(mimeType) -> "pdf"
+            mimeType.contains("presentationml", ignoreCase = true) -> "pptx"
+            mimeType.contains("powerpoint", ignoreCase = true) -> "ppt"
+            mimeType.contains("wordprocessingml", ignoreCase = true) -> "docx"
+            mimeType.equals("application/msword", ignoreCase = true) -> "doc"
             mimeType.contains("png", ignoreCase = true) -> "png"
             mimeType.contains("webp", ignoreCase = true) -> "webp"
             isImageMime(mimeType) -> "jpg"
@@ -95,8 +137,8 @@ object NoteAttachmentStorage {
             val displayName = queryDisplayName(context, uri)
                 .ifBlank { "attachment_${System.currentTimeMillis()}" }
             val mimeType = resolveMimeType(resolver.getType(uri), displayName)
-            require(isSupportedMime(mimeType)) {
-                "Only image and PDF attachments are supported."
+            require(isSupportedMime(mimeType, displayName)) {
+                "Supported files: PDF, image, PPT/PPTX, or DOC/DOCX."
             }
 
             val dir = File(context.filesDir, ATTACHMENTS_DIR).apply { mkdirs() }
@@ -267,7 +309,7 @@ object NoteAttachmentStorage {
         }
     }
 
-    private fun queryDisplayName(context: Context, uri: Uri): String {
+    fun queryDisplayName(context: Context, uri: Uri): String {
         runCatching {
             context.contentResolver.query(
                 uri,

@@ -5,7 +5,7 @@ An offline-first study planner built for Indian college students. Core data live
 ## Tech Stack
 - **Language:** Kotlin 2.1
 - **UI:** Jetpack Compose + Material 3 (calm sage-teal & warm paper palette, light/dark themes, custom `Canvas` analytics charts)
-- **Persistence:** Room 2.7 (`studysetu.db`, schema v10 with explicit `MIGRATION_1_2` → `MIGRATION_9_10`) + KSP
+- **Persistence:** Room 2.7 (`studysetu.db`, schema v11 with explicit `MIGRATION_1_2` → `MIGRATION_10_11`) + KSP
 - **Reminders:** Local `AlarmManager` + `NotificationCompat` channels (API 33+ runtime permission)
 - **AI Features:** On-device **ML Kit Text Recognition** (`16.0.1`) + Android `PdfRenderer` + **Gemini REST API** (multimodal timetable vision + strict JSON schema output & multi-turn doubt chat)
 - **Navigation:** Navigation Compose
@@ -98,6 +98,16 @@ An offline-first study planner built for Indian college students. Core data live
 - **Custom Pomodoro Durations (`Study → Timer`):** Besides `25/5` and `50/10`, tap the **tune** icon next to the mode chips to set custom **focus (1–180 min)** and **break (1–60 min)** durations. Saved locally across launches and logged accurately with session history and streaks.
 - **Custom Revision Reminder Timings (`Revisions`):** Tap the **tune** icon in the **Revisions** top bar (or **Customize intervals** in the empty state) to choose your own spaced-repetition intervals (1–8 whole days between 1–365, presets for **Default `1, 3, 7, 15`**, **Exam sprint `1, 2, 4, 7`**, and **Long term `1, 7, 14, 30`**). Applied whenever you complete a chapter in **Study → Syllabus**.
 - **Debug-only test controls:** `"Load sample semester"` (**Home** & **Subjects**) and `"Send test notification"` (**Reminders**) are gated behind `BuildConfig.DEBUG` so they never appear in release builds.
+
+### v13 Additions — Upload-First Notes, On-Device Extraction & AI Teach
+- **File Upload as Primary Flow:** Pick **PDF**, **image**, **PPT/PPTX**, or **DOC/DOCX** files directly from the **Upload note** button or FAB in **Notes**, assign a subject & title, and store them offline under app-private storage (`files/note_attachments/`). Typed text notes remain available via **Write text note**.
+- **On-Device Text Extraction:** Automatically extracts text when a file is uploaded or attached (stored in `subject_notes.extractedText` and `note_attachments.extractedText`, schema v11 `MIGRATION_10_11`):
+  - **PDF:** Lightweight embedded Flate/`BT`–`ET` text extraction with `PdfRenderer` + **ML Kit OCR** fallback for scanned PDFs (up to 6 pages).
+  - **Images:** On-device **ML Kit Text Recognition**.
+  - **PPTX / DOCX:** Zero-dependency ZIP + XML slide/paragraph parsing (numerically sorted slides for `.pptx`, paragraphs & line breaks for `.docx`).
+  - **PPT / DOC (legacy):** Best-effort UTF-16LE / ASCII text extraction.
+- **Extracted-Text Search & Viewer:** Live search covers note titles, typed content, attachment names, **and extracted file text**. Note cards show file-kind badges (`PDF`, `Image`, `PPTX`, `PPT`, `DOCX`, `DOC`), the note detail dialog shows a collapsible **Extracted text** preview, and tapping Office attachments opens an in-app extracted-text viewer (alongside the existing image and paginated PDF viewers).
+- **AI Teach from This Note (`NoteTeachScreen`):** Tap **AI teach from this note** inside any note to open a dedicated chat/tutor screen grounded strictly in that note's text, extracted content, and attached images/PDF pages (up to 3 pages). Quick action chips include **Explain**, **Summarise**, **Make quiz**, and **Make flashcards**, plus a free-form doubt box (**"Ask a doubt from this note…"**). Generated quizzes and flashcards are saved offline in Room.
 
 ## Navigation Structure
 - **Bottom navigation:** `Home` · `Timetable` · `Attendance` · `Study` · `Tasks`

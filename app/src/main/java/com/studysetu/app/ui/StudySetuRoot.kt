@@ -42,6 +42,8 @@ import com.studysetu.app.ui.screens.home.HomeScreen
 import com.studysetu.app.ui.screens.home.HomeViewModel
 import com.studysetu.app.ui.screens.marks.MarksScreen
 import com.studysetu.app.ui.screens.marks.MarksViewModel
+import com.studysetu.app.ui.screens.notes.NoteTeachScreen
+import com.studysetu.app.ui.screens.notes.NoteTeachViewModel
 import com.studysetu.app.ui.screens.notes.NotesScreen
 import com.studysetu.app.ui.screens.notes.NotesViewModel
 import com.studysetu.app.ui.screens.practice.FlashcardStudyScreen
@@ -473,6 +475,30 @@ fun StudySetuRoot(repository: StudyRepository) {
                     viewModel = vm,
                     onBack = { navController.popBackStack() },
                     onOpenSubjects = { navigateSecondary(Destinations.Subjects) },
+                    onOpenQuiz = { quizId ->
+                        navController.navigate(Destinations.QuizPlay.createRoute(quizId))
+                    },
+                    onOpenDeck = { deckId ->
+                        navController.navigate(Destinations.FlashcardStudy.createRoute(deckId))
+                    },
+                    onOpenNoteTeach = { noteId ->
+                        navController.navigate(Destinations.NoteTeach.createRoute(noteId))
+                    },
+                    onOpenSettings = { navigateSecondary(Destinations.Settings) }
+                )
+            }
+
+            composable(
+                route = Destinations.NoteTeach.route,
+                arguments = listOf(navArgument("noteId") { type = NavType.LongType })
+            ) { entry ->
+                val noteId = entry.arguments?.getLong("noteId") ?: -1L
+                val vm: NoteTeachViewModel = viewModel(
+                    factory = StudyViewModelFactory { NoteTeachViewModel(noteId, repository) }
+                )
+                NoteTeachScreen(
+                    viewModel = vm,
+                    onBack = { navController.popBackStack() },
                     onOpenQuiz = { quizId ->
                         navController.navigate(Destinations.QuizPlay.createRoute(quizId))
                     },
