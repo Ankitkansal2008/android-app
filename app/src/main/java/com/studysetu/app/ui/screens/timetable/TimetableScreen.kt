@@ -169,12 +169,15 @@ fun TimetableScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             Column {
+                val localizedFullDay = localizedDayFullLabel(state.selectedDay)
                 StudyTopBar(
-                    title = "Timetable",
+                    title = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.tt_title),
                     subtitle = if (state.viewMode == TimetableViewMode.DAY) {
-                        "${Formatters.dayFullLabel(state.selectedDay)} · Day view"
+                        androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.tt_subtitle_day, localizedFullDay)
+                    } else if (state.allEntries.size == 1) {
+                        androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.tt_subtitle_week_one, 1)
                     } else {
-                        "Mon – Sat · ${state.allEntries.size} ${if (state.allEntries.size == 1) "class" else "classes"}"
+                        androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.tt_subtitle_week_many, state.allEntries.size)
                     },
                     onOpenSubjects = onOpenSubjects,
                     onOpenExams = onOpenExams,
@@ -195,7 +198,7 @@ fun TimetableScreen(
                             onClick = {
                                 if (state.allEntries.isEmpty()) {
                                     scope.launch {
-                                        snackbarHostState.showSnackbar("Add classes to your timetable before sharing.")
+                                        snackbarHostState.showSnackbar(context.getString(com.studysetu.app.R.string.tt_share_empty))
                                     }
                                     return@IconButton
                                 }
@@ -211,10 +214,10 @@ fun TimetableScreen(
                                     result.onSuccess { file ->
                                         TimetablePngExporter.shareSavedTimetablePng(context, file)
                                             .onFailure { err ->
-                                                snackbarHostState.showSnackbar(err.message ?: "Could not share timetable.")
+                                                snackbarHostState.showSnackbar(err.message ?: context.getString(com.studysetu.app.R.string.tt_share_error))
                                             }
                                     }.onFailure { err ->
-                                        snackbarHostState.showSnackbar(err.message ?: "Could not export timetable PNG.")
+                                        snackbarHostState.showSnackbar(err.message ?: context.getString(com.studysetu.app.R.string.tt_export_error))
                                     }
                                 }
                             },
@@ -222,7 +225,7 @@ fun TimetableScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Share,
-                                contentDescription = "Share timetable as PNG"
+                                contentDescription = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.tt_share_cd)
                             )
                         }
                     }
@@ -238,6 +241,11 @@ fun TimetableScreen(
                 ) {
                     SingleChoiceSegmentedButtonRow(modifier = Modifier.weight(1f)) {
                         TimetableViewMode.entries.forEachIndexed { index, mode ->
+                            val modeLabel = if (mode == TimetableViewMode.DAY) {
+                                androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.tt_mode_day)
+                            } else {
+                                androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.tt_mode_week)
+                            }
                             SegmentedButton(
                                 shape = SegmentedButtonDefaults.itemShape(
                                     index = index,
@@ -245,7 +253,7 @@ fun TimetableScreen(
                                 ),
                                 onClick = { viewModel.setViewMode(mode) },
                                 selected = state.viewMode == mode,
-                                label = { Text(mode.label, maxLines = 1) }
+                                label = { Text(modeLabel, maxLines = 1) }
                             )
                         }
                     }
@@ -260,7 +268,11 @@ fun TimetableScreen(
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(Modifier.width(6.dp))
-                        Text("Import timetable", maxLines = 1, style = MaterialTheme.typography.labelLarge)
+                        Text(
+                            androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.tt_import),
+                            maxLines = 1,
+                            style = MaterialTheme.typography.labelLarge
+                        )
                     }
                 }
 
@@ -277,7 +289,7 @@ fun TimetableScreen(
                                 onClick = { viewModel.selectDay(day) },
                                 text = {
                                     Text(
-                                        text = Formatters.dayShortLabel(day),
+                                        text = localizedDayShortLabel(day),
                                         style = MaterialTheme.typography.labelLarge.copy(
                                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
                                         ),
@@ -300,7 +312,10 @@ fun TimetableScreen(
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary
                 ) {
-                    Icon(Icons.Rounded.Add, contentDescription = "Add class")
+                    Icon(
+                        Icons.Rounded.Add,
+                        contentDescription = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.tt_add_class)
+                    )
                 }
             }
         }
@@ -312,7 +327,7 @@ fun TimetableScreen(
                     .padding(padding)
                     .padding(StudySpacing.md)
             ) {
-                StudyLoadingState("Loading timetable…")
+                StudyLoadingState(androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.tt_loading))
             }
         } else if (state.errorMessage != null) {
             Box(
@@ -321,7 +336,9 @@ fun TimetableScreen(
                     .padding(padding)
                     .padding(StudySpacing.md)
             ) {
-                StudyErrorState(message = state.errorMessage ?: "Could not load timetable.")
+                StudyErrorState(
+                    message = state.errorMessage ?: androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.tt_load_error)
+                )
             }
         } else if (state.subjects.isEmpty()) {
             Box(
@@ -332,11 +349,11 @@ fun TimetableScreen(
             ) {
                 EmptyStateCard(
                     icon = Icons.AutoMirrored.Rounded.MenuBook,
-                    title = "Add subjects or import timetable",
-                    message = "Create your semester subjects manually, or scan a photo/PDF of your timetable with AI (missing subjects are created automatically).",
-                    primaryActionLabel = "Import timetable",
+                    title = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.tt_no_subjects_title),
+                    message = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.tt_no_subjects_msg),
+                    primaryActionLabel = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.tt_import),
                     onPrimaryAction = onImportTimetable,
-                    secondaryActionLabel = "Go to Subjects",
+                    secondaryActionLabel = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.tt_go_to_subjects),
                     onSecondaryAction = onOpenSubjects
                 )
             }
@@ -352,9 +369,12 @@ fun TimetableScreen(
                     item {
                         EmptyStateCard(
                             icon = Icons.Rounded.CalendarMonth,
-                            title = "No classes on ${Formatters.dayFullLabel(state.selectedDay)}",
-                            message = "Tap Add class to schedule lectures, tutorials, or labs for this day.",
-                            primaryActionLabel = "Add class",
+                            title = androidx.compose.ui.res.stringResource(
+                                com.studysetu.app.R.string.tt_empty_day_title,
+                                localizedDayFullLabel(state.selectedDay)
+                            ),
+                            message = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.tt_empty_day_msg),
+                            primaryActionLabel = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.tt_add_class),
                             onPrimaryAction = {
                                 editingEntry = null
                                 showDialog = true
@@ -386,9 +406,9 @@ fun TimetableScreen(
                 ) {
                     EmptyStateCard(
                         icon = Icons.Rounded.CalendarMonth,
-                        title = "Your week is empty",
-                        message = "Add classes to see your full Monday–Saturday timetable at a glance.",
-                        primaryActionLabel = "Add class",
+                        title = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.tt_empty_week_title),
+                        message = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.tt_empty_week_msg),
+                        primaryActionLabel = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.tt_add_class),
                         onPrimaryAction = {
                             editingEntry = null
                             showDialog = true
@@ -415,20 +435,20 @@ fun TimetableScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "${Formatters.dayFullLabel(item.entry.dayOfWeek)} · ${Formatters.formatTimeRange(item.entry.startMinutes, item.entry.endMinutes)}",
+                        text = "${localizedDayFullLabel(item.entry.dayOfWeek)} · ${Formatters.formatTimeRange(item.entry.startMinutes, item.entry.endMinutes)}",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     if (item.entry.room.isNotBlank()) {
                         Text(
-                            text = "Room: ${item.entry.room}",
+                            text = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.tt_room_prefix, item.entry.room),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     if (item.teacherName.isNotBlank()) {
                         Text(
-                            text = "Teacher: ${item.teacherName}",
+                            text = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.tt_teacher_prefix, item.teacherName),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -449,7 +469,7 @@ fun TimetableScreen(
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(Modifier.width(6.dp))
-                    Text("Edit")
+                    Text(androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.action_edit))
                 }
             },
             dismissButton = {
@@ -468,7 +488,7 @@ fun TimetableScreen(
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(Modifier.width(4.dp))
-                    Text("Delete")
+                    Text(androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.action_delete))
                 }
             }
         )
@@ -489,9 +509,14 @@ fun TimetableScreen(
 
     deletingEntry?.let { target ->
         ConfirmDeleteDialog(
-            title = "Remove class?",
-            message = "Remove ${target.subjectName} (${Formatters.formatTimeRange(target.entry.startMinutes, target.entry.endMinutes)}) from ${Formatters.dayFullLabel(target.entry.dayOfWeek)}?",
-            confirmLabel = "Remove",
+            title = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.tt_remove_title),
+            message = androidx.compose.ui.res.stringResource(
+                com.studysetu.app.R.string.tt_remove_message,
+                target.subjectName,
+                Formatters.formatTimeRange(target.entry.startMinutes, target.entry.endMinutes),
+                localizedDayFullLabel(target.entry.dayOfWeek)
+            ),
+            confirmLabel = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.action_remove),
             onConfirm = {
                 viewModel.deleteEntry(target.entry)
                 deletingEntry = null
@@ -499,6 +524,28 @@ fun TimetableScreen(
             onDismiss = { deletingEntry = null }
         )
     }
+}
+
+@Composable
+private fun localizedDayShortLabel(dayOfWeek: Int): String = when (dayOfWeek) {
+    1 -> androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.day_mon_short)
+    2 -> androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.day_tue_short)
+    3 -> androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.day_wed_short)
+    4 -> androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.day_thu_short)
+    5 -> androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.day_fri_short)
+    6 -> androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.day_sat_short)
+    else -> androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.day_sun_short)
+}
+
+@Composable
+private fun localizedDayFullLabel(dayOfWeek: Int): String = when (dayOfWeek) {
+    1 -> androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.day_mon_full)
+    2 -> androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.day_tue_full)
+    3 -> androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.day_wed_full)
+    4 -> androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.day_thu_full)
+    5 -> androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.day_fri_full)
+    6 -> androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.day_sat_full)
+    else -> androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.day_sun_full)
 }
 
 @Composable
@@ -527,7 +574,7 @@ private fun TimetableWeekGrid(
 
     Column(modifier = modifier.padding(top = 6.dp)) {
         Text(
-            text = "Tap any class to edit or delete · Scroll horizontally for all days",
+            text = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.tt_week_hint),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
@@ -543,6 +590,7 @@ private fun TimetableWeekGrid(
             Row(modifier = Modifier.horizontalScroll(horizontalScroll)) {
                 (1..6).forEach { day ->
                     val isToday = day == todayDayValue
+                    val shortDay = localizedDayShortLabel(day)
                     Surface(
                         modifier = Modifier
                             .width(dayColWidth)
@@ -557,7 +605,9 @@ private fun TimetableWeekGrid(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Text(
-                                text = Formatters.dayShortLabel(day) + if (isToday) " · Today" else "",
+                                text = if (isToday) {
+                                    androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.tt_today_suffix, shortDay)
+                                } else shortDay,
                                 style = MaterialTheme.typography.labelMedium.copy(
                                     fontWeight = if (isToday) FontWeight.Bold else FontWeight.SemiBold
                                 ),
@@ -799,7 +849,7 @@ private fun TimetableClassCard(
             IconButton(onClick = onDelete) {
                 Icon(
                     imageVector = Icons.Rounded.Delete,
-                    contentDescription = "Delete class",
+                    contentDescription = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.tt_delete_class_cd),
                     tint = MaterialTheme.colorScheme.error
                 )
             }
@@ -815,6 +865,7 @@ private fun TimetableFormDialog(
     onDismiss: () -> Unit,
     onSave: (subjectId: Long, dayOfWeek: Int, startMinutes: Int, endMinutes: Int, room: String) -> Unit
 ) {
+    val context = LocalContext.current
     var selectedSubjectId by remember(initial, subjects) {
         mutableStateOf<Long?>(initial?.subjectId ?: subjects.firstOrNull()?.id)
     }
@@ -831,7 +882,13 @@ private fun TimetableFormDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (initial == null) "Add class" else "Edit class") },
+        title = {
+            Text(
+                androidx.compose.ui.res.stringResource(
+                    if (initial == null) com.studysetu.app.R.string.tt_add_class else com.studysetu.app.R.string.tt_edit_class
+                )
+            )
+        },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 SubjectDropdown(
@@ -845,7 +902,7 @@ private fun TimetableFormDialog(
 
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        text = "Day",
+                        text = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.tt_form_day),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -857,7 +914,7 @@ private fun TimetableFormDialog(
                             FilterChip(
                                 selected = selectedDay == day,
                                 onClick = { selectedDay = day },
-                                label = { Text(Formatters.dayShortLabel(day)) }
+                                label = { Text(localizedDayShortLabel(day)) }
                             )
                         }
                     }
@@ -874,7 +931,7 @@ private fun TimetableFormDialog(
                     ) {
                         Column(modifier = Modifier.padding(12.dp)) {
                             Text(
-                                text = "Start time",
+                                text = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.tt_form_start_time),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -903,7 +960,7 @@ private fun TimetableFormDialog(
                     ) {
                         Column(modifier = Modifier.padding(12.dp)) {
                             Text(
-                                text = "End time",
+                                text = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.tt_form_end_time),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -930,7 +987,7 @@ private fun TimetableFormDialog(
                 OutlinedTextField(
                     value = room,
                     onValueChange = { room = it },
-                    label = { Text("Room / Lab (optional)") },
+                    label = { Text(androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.tt_form_room_label)) },
                     placeholder = { Text("LH-204, Lab-2") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
@@ -950,29 +1007,33 @@ private fun TimetableFormDialog(
                 onClick = {
                     val subjectId = selectedSubjectId
                     if (subjectId == null) {
-                        validationError = "Choose a subject"
+                        validationError = context.getString(com.studysetu.app.R.string.tt_form_err_subject)
                         return@Button
                     }
                     if (endMinutes <= startMinutes) {
-                        validationError = "End time must be after start time"
+                        validationError = context.getString(com.studysetu.app.R.string.tt_form_err_time)
                         return@Button
                     }
                     onSave(subjectId, selectedDay, startMinutes, endMinutes, room.trim())
                 }
             ) {
-                Text(if (initial == null) "Add" else "Save")
+                Text(
+                    androidx.compose.ui.res.stringResource(
+                        if (initial == null) com.studysetu.app.R.string.action_add else com.studysetu.app.R.string.action_save
+                    )
+                )
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text(androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.action_cancel))
             }
         }
     )
 
     if (showStartPicker) {
         StudyTimePickerDialog(
-            title = "Select start time",
+            title = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.tt_picker_start),
             initialMinutes = startMinutes,
             onTimeSelected = { picked ->
                 startMinutes = picked
@@ -987,7 +1048,7 @@ private fun TimetableFormDialog(
 
     if (showEndPicker) {
         StudyTimePickerDialog(
-            title = "Select end time",
+            title = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.tt_picker_end),
             initialMinutes = endMinutes,
             onTimeSelected = { picked ->
                 endMinutes = picked

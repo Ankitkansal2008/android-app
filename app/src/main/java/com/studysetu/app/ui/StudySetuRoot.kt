@@ -190,8 +190,17 @@ fun StudySetuRoot(
                     ) {
                         bottomNavItems.forEach { item ->
                             val selected = currentRoute == item.destination.route
+                            val navLabel = when (item.destination) {
+                                Destinations.Home -> stringResource(R.string.nav_home)
+                                Destinations.Timetable -> stringResource(R.string.nav_timetable)
+                                Destinations.Attendance -> stringResource(R.string.nav_attendance)
+                                Destinations.Study -> stringResource(R.string.nav_study)
+                                Destinations.Tasks -> stringResource(R.string.nav_tasks)
+                                else -> item.destination.label
+                            }
                             NavigationBarItem(
                                 selected = selected,
+                                alwaysShowLabel = true,
                                 onClick = {
                                     feedback.playTap()
                                     navigateTopLevel(item.destination)
@@ -199,14 +208,25 @@ fun StudySetuRoot(
                                 icon = {
                                     Icon(
                                         imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
-                                        contentDescription = item.destination.label
+                                        contentDescription = navLabel
                                     )
                                 },
                                 label = {
                                     Text(
-                                        text = item.destination.label.uppercase(Locale.getDefault()),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        maxLines = 1
+                                        text = navLabel.uppercase(Locale.getDefault()),
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontSize = androidx.compose.ui.unit.TextUnit(
+                                                9.5f,
+                                                androidx.compose.ui.unit.TextUnitType.Sp
+                                            ),
+                                            letterSpacing = androidx.compose.ui.unit.TextUnit(
+                                                0f,
+                                                androidx.compose.ui.unit.TextUnitType.Sp
+                                            )
+                                        ),
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                     )
                                 },
                                 colors = NavigationBarItemDefaults.colors(

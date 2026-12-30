@@ -117,7 +117,7 @@ fun StudyTopBar(
                 IconButton(onClick = { menuExpanded = true }) {
                     Icon(
                         imageVector = Icons.Rounded.MoreVert,
-                        contentDescription = "Open menu"
+                        contentDescription = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.cd_open_menu)
                     )
                 }
                 DropdownMenu(
@@ -127,9 +127,9 @@ fun StudyTopBar(
                     DropdownMenuItem(
                         text = {
                             Column {
-                                Text("Search", style = MaterialTheme.typography.titleSmall)
+                                Text(androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.menu_search_title), style = MaterialTheme.typography.titleSmall)
                                 Text(
-                                    "Subjects, tasks, notes & exams",
+                                    androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.menu_search_sub),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -150,9 +150,9 @@ fun StudyTopBar(
                     DropdownMenuItem(
                         text = {
                             Column {
-                                Text("Subjects", style = MaterialTheme.typography.titleSmall)
+                                Text(androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.menu_subjects_title), style = MaterialTheme.typography.titleSmall)
                                 Text(
-                                    "Courses, teachers & credits",
+                                    androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.menu_subjects_sub),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -173,9 +173,9 @@ fun StudyTopBar(
                     DropdownMenuItem(
                         text = {
                             Column {
-                                Text("Exams", style = MaterialTheme.typography.titleSmall)
+                                Text(androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.menu_exams_title), style = MaterialTheme.typography.titleSmall)
                                 Text(
-                                    "Internal & end-sem countdown",
+                                    androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.menu_exams_sub),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -196,9 +196,9 @@ fun StudyTopBar(
                     DropdownMenuItem(
                         text = {
                             Column {
-                                Text("Study Plan", style = MaterialTheme.typography.titleSmall)
+                                Text(androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.menu_study_plan_title), style = MaterialTheme.typography.titleSmall)
                                 Text(
-                                    "AI day-by-day revision schedule",
+                                    androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.menu_study_plan_sub),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -219,9 +219,9 @@ fun StudyTopBar(
                     DropdownMenuItem(
                         text = {
                             Column {
-                                Text("Quiz & Flashcards", style = MaterialTheme.typography.titleSmall)
+                                Text(androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.menu_practice_title), style = MaterialTheme.typography.titleSmall)
                                 Text(
-                                    "AI MCQs & flip-card revision",
+                                    androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.menu_practice_sub),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -242,9 +242,9 @@ fun StudyTopBar(
                     DropdownMenuItem(
                         text = {
                             Column {
-                                Text("Revisions", style = MaterialTheme.typography.titleSmall)
+                                Text(androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.menu_revisions_title), style = MaterialTheme.typography.titleSmall)
                                 Text(
-                                    "Spaced repetition (1/3/7/15 days)",
+                                    androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.menu_revisions_sub),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -265,9 +265,9 @@ fun StudyTopBar(
                     DropdownMenuItem(
                         text = {
                             Column {
-                                Text("Analytics", style = MaterialTheme.typography.titleSmall)
+                                Text(androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.menu_analytics_title), style = MaterialTheme.typography.titleSmall)
                                 Text(
-                                    "Study hours, attendance & scores",
+                                    androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.menu_analytics_sub),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -288,9 +288,9 @@ fun StudyTopBar(
                     DropdownMenuItem(
                         text = {
                             Column {
-                                Text("AI Doubt Chat", style = MaterialTheme.typography.titleSmall)
+                                Text(androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.menu_doubt_chat_title), style = MaterialTheme.typography.titleSmall)
                                 Text(
-                                    "Ask Gemini & save answers offline",
+                                    androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.menu_doubt_chat_sub),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -311,9 +311,9 @@ fun StudyTopBar(
                     DropdownMenuItem(
                         text = {
                             Column {
-                                Text("SGPA / CGPA", style = MaterialTheme.typography.titleSmall)
+                                Text(androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.menu_gpa_title), style = MaterialTheme.typography.titleSmall)
                                 Text(
-                                    "10-point semester calculator",
+                                    androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.menu_gpa_sub),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -334,9 +334,9 @@ fun StudyTopBar(
                     DropdownMenuItem(
                         text = {
                             Column {
-                                Text("Internal Marks", style = MaterialTheme.typography.titleSmall)
+                                Text(androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.menu_marks_title), style = MaterialTheme.typography.titleSmall)
                                 Text(
-                                    "Test 1, Test 2 & assignment avg",
+                                    androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.menu_marks_sub),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -357,9 +357,9 @@ fun StudyTopBar(
                     DropdownMenuItem(
                         text = {
                             Column {
-                                Text("Semester Archive", style = MaterialTheme.typography.titleSmall)
+                                Text(androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.menu_archive_title), style = MaterialTheme.typography.titleSmall)
                                 Text(
-                                    "Archive semester & view history",
+                                    androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.menu_archive_sub),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -380,9 +380,9 @@ fun StudyTopBar(
                     DropdownMenuItem(
                         text = {
                             Column {
-                                Text("Notes", style = MaterialTheme.typography.titleSmall)
+                                Text(androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.menu_notes_title), style = MaterialTheme.typography.titleSmall)
                                 Text(
-                                    "Subject-wise notes & search",
+                                    androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.menu_notes_sub),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -403,9 +403,9 @@ fun StudyTopBar(
                     DropdownMenuItem(
                         text = {
                             Column {
-                                Text("Reminders", style = MaterialTheme.typography.titleSmall)
+                                Text(androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.menu_reminders_title), style = MaterialTheme.typography.titleSmall)
                                 Text(
-                                    "Class, exam & task alerts",
+                                    androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.menu_reminders_sub),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -426,9 +426,9 @@ fun StudyTopBar(
                     DropdownMenuItem(
                         text = {
                             Column {
-                                Text("Settings", style = MaterialTheme.typography.titleSmall)
+                                Text(androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.menu_settings_title), style = MaterialTheme.typography.titleSmall)
                                 Text(
-                                    "Gemini API key & AI setup",
+                                    androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.menu_settings_sub),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -492,7 +492,7 @@ fun StudyBackTopBar(
                 IconButton(onClick = onBack) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = "Back"
+                        contentDescription = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.cd_back)
                     )
                 }
             },

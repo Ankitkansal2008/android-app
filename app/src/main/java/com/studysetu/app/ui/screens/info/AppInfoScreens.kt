@@ -49,6 +49,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.studysetu.app.BuildConfig
 import com.studysetu.app.R
@@ -80,117 +81,119 @@ data class FaqEntry(
     val answer: String
 )
 
-val studySetuChangelog: List<ReleaseNoteEntry> = listOf(
+@Composable
+private fun localizedChangelog(): List<ReleaseNoteEntry> = listOf(
     ReleaseNoteEntry(
         version = "v18.0.0",
-        dateLabel = "ESSENTIALS",
+        dateLabel = stringResource(R.string.changelog_v18_tag),
         highlights = listOf(
-            "Daily in-app GitHub release update check with download banner",
-            "Privacy Policy, Terms of Use, About, What's New & Help / FAQ screens",
-            "Delete cloud account option in Settings (local data stays safe)",
-            "Hindi / English live language toggle in Settings",
-            "Report a bug (GitHub Issues), Rate / Share app, accessibility polish",
-            "14-day JSON backup reminder banner"
+            stringResource(R.string.changelog_v18_h1),
+            stringResource(R.string.changelog_v18_h2),
+            stringResource(R.string.changelog_v18_h3),
+            stringResource(R.string.changelog_v18_h4),
+            stringResource(R.string.changelog_v18_h5),
+            stringResource(R.string.changelog_v18_h6)
         )
     ),
     ReleaseNoteEntry(
         version = "v17.0.0",
-        dateLabel = "POLISH",
+        dateLabel = stringResource(R.string.changelog_v17_tag),
         highlights = listOf(
-            "4-slide first-launch onboarding with notification explanation",
-            "Synthesised sound effects & haptics toggleable in Settings",
-            "Shimmer skeletons, AI generation banners, smooth motion & pull-to-refresh",
-            "Blueprint adaptive icon, splash screen & long-press app shortcuts"
+            stringResource(R.string.changelog_v17_h1),
+            stringResource(R.string.changelog_v17_h2),
+            stringResource(R.string.changelog_v17_h3),
+            stringResource(R.string.changelog_v17_h4)
         )
     ),
     ReleaseNoteEntry(
         version = "v16.0.0",
-        dateLabel = "BLUEPRINT",
+        dateLabel = stringResource(R.string.changelog_v16_tag),
         highlights = listOf(
-            "Light & dark Blueprint drafting grid (60dp cells, 1dp lines)",
-            "4dp crisp corners, 1dp borders, Barlow Condensed headings & monospace labels"
+            stringResource(R.string.changelog_v16_h1),
+            stringResource(R.string.changelog_v16_h2)
         )
     ),
     ReleaseNoteEntry(
         version = "v15.0.0",
-        dateLabel = "DESIGN SYSTEM",
+        dateLabel = stringResource(R.string.changelog_v15_tag),
         highlights = listOf(
-            "Unified 8/16/24dp spacing scale, Material Rounded icons only",
-            "Loading, empty & error states across all list screens"
+            stringResource(R.string.changelog_v15_h1),
+            stringResource(R.string.changelog_v15_h2)
         )
     ),
     ReleaseNoteEntry(
         version = "v14.0.0",
-        dateLabel = "SHARE & SEARCH",
+        dateLabel = stringResource(R.string.changelog_v14_tag),
         highlights = listOf(
-            "Weekly timetable PNG export, Google Calendar .ics sync & global offline search"
+            stringResource(R.string.changelog_v14_h1)
         )
     )
 )
 
-val studySetuFaqItems: List<FaqEntry> = listOf(
+@Composable
+private fun localizedFaqItems(): List<FaqEntry> = listOf(
     FaqEntry(
-        question = "Does StudySetu work offline without login?",
-        answer = "Yes. Subjects, timetable, attendance, exams, tasks, notes, marks, GPA, Pomodoro sessions, quizzes, flashcards, revisions, and saved chats are all stored locally in Room on your device. No account is needed."
+        question = stringResource(R.string.faq_q1),
+        answer = stringResource(R.string.faq_a1)
     ),
     FaqEntry(
-        question = "How does the Attendance Skip Calculator work?",
-        answer = "Set your target percentage (default 75%) overall or per subject. When you are above target, StudySetu computes how many consecutive classes you can skip without dropping below target. When below target, it shows how many classes you must attend in a row to recover."
+        question = stringResource(R.string.faq_q2),
+        answer = stringResource(R.string.faq_a2)
     ),
     FaqEntry(
-        question = "How do AI features work & what is the daily limit?",
-        answer = "AI features use Gemini only when you tap an AI action. If you paste your own free Google AI Studio key in Settings, requests go directly to Gemini. Otherwise, requests go via the Cloudflare Worker proxy (25 free requests per device per UTC day)."
+        question = stringResource(R.string.faq_q3),
+        answer = stringResource(R.string.faq_a3)
     ),
     FaqEntry(
-        question = "What happens when I delete my Supabase account?",
-        answer = "Deleting your cloud account removes your synced rows from Supabase and signs you out. All local data on your phone stays completely safe."
+        question = stringResource(R.string.faq_q4),
+        answer = stringResource(R.string.faq_a4)
     ),
     FaqEntry(
-        question = "How do I back up and restore my data?",
-        answer = "Open Settings → Backup & Restore → Export JSON to save a full backup file. Use Import JSON to validate and restore it later. StudySetu reminds you gently if it has been 14+ days since your last export."
+        question = stringResource(R.string.faq_q5),
+        answer = stringResource(R.string.faq_a5)
     ),
     FaqEntry(
-        question = "Why are reminders delayed on some phones?",
-        answer = "Some Android skins pause background alarms to save battery. Keep notification permission enabled and allow unrestricted battery usage in Android App Info if alerts arrive late."
+        question = stringResource(R.string.faq_q6),
+        answer = stringResource(R.string.faq_a6)
     )
 )
 
 fun shareStudySetuApp(context: Context, shareText: String) {
     val intent = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
-        putExtra(Intent.EXTRA_SUBJECT, "StudySetu")
+        putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.app_name))
         putExtra(Intent.EXTRA_TEXT, shareText)
     }
     runCatching {
-        context.startActivity(Intent.createChooser(intent, "Share StudySetu"))
+        context.startActivity(
+            Intent.createChooser(intent, context.getString(R.string.share_chooser_title))
+        )
     }
 }
 
 @Composable
 fun PrivacyPolicyScreen(onBack: () -> Unit) {
-    val sections = remember {
-        listOf(
-            InfoSection(
-                title = "Data stored on your device",
-                body = "StudySetu stores your subjects, timetable, attendance records, exams, tasks, notes, attached files, extracted document text, internal marks, SGPA/CGPA entries, Pomodoro sessions, syllabus chapters, quizzes, flashcards, revisions, and AI doubt chat history locally in Room and app-private storage. By default, nothing leaves your phone."
-            ),
-            InfoSection(
-                title = "Optional Supabase cloud sync",
-                body = "Account login is optional. If you sign in with email and password in Settings, the same study records are synced to your private Supabase database rows linked to your user_id. Every table enforces Row Level Security so only your authenticated account can read or write your rows. You can sign out or delete your cloud account anytime."
-            ),
-            InfoSection(
-                title = "AI requests via Gemini",
-                body = "When you explicitly trigger an AI action (timetable import, study plan, quiz, flashcards, note tutor, or doubt chat), the relevant prompt or selected note/image pages are sent to the Google Gemini API. If you save your own API key in Settings, requests go directly to Gemini; otherwise, they go through the StudySetu Cloudflare Worker proxy, which tracks only a daily request count per anonymous device ID (25/day limit) without logging prompts or keys."
-            ),
-            InfoSection(
-                title = "No ads or tracking",
-                body = "StudySetu contains zero ads, zero third-party analytics SDKs, and zero background tracking. Update checks contact only GitHub's public releases API once per day to compare the latest release tag with your installed version."
-            )
+    val sections = listOf(
+        InfoSection(
+            title = stringResource(R.string.privacy_s1_title),
+            body = stringResource(R.string.privacy_s1_body)
+        ),
+        InfoSection(
+            title = stringResource(R.string.privacy_s2_title),
+            body = stringResource(R.string.privacy_s2_body)
+        ),
+        InfoSection(
+            title = stringResource(R.string.privacy_s3_title),
+            body = stringResource(R.string.privacy_s3_body)
+        ),
+        InfoSection(
+            title = stringResource(R.string.privacy_s4_title),
+            body = stringResource(R.string.privacy_s4_body)
         )
-    }
+    )
     StaticInfoScreen(
         title = stringResource(R.string.title_privacy),
-        subtitle = "Offline-first · Zero ads · Updated Dec 2026",
+        subtitle = stringResource(R.string.subtitle_privacy),
         sections = sections,
         onBack = onBack
     )
@@ -198,29 +201,27 @@ fun PrivacyPolicyScreen(onBack: () -> Unit) {
 
 @Composable
 fun TermsScreen(onBack: () -> Unit) {
-    val sections = remember {
-        listOf(
-            InfoSection(
-                title = "Using StudySetu",
-                body = "StudySetu is provided as a free offline-first study planner for students. You are responsible for verifying exam dates, attendance requirements, and grades against your official college records."
-            ),
-            InfoSection(
-                title = "AI-generated content",
-                body = "Timetable imports, study plans, quizzes, flashcards, and doubt answers generated by Gemini may occasionally contain errors. Always review previews before saving and cross-check academic explanations with your textbook or faculty."
-            ),
-            InfoSection(
-                title = "Your data & backups",
-                body = "You retain full ownership of everything you add to StudySetu. We recommend exporting regular JSON backups from Settings, especially before uninstalling or switching phones."
-            ),
-            InfoSection(
-                title = "Optional cloud services",
-                body = "Cloud sync (Supabase) and the free AI proxy (Cloudflare Worker) are provided on a best-effort basis and may enforce daily limits or experience downtime. Core offline features continue working regardless."
-            )
+    val sections = listOf(
+        InfoSection(
+            title = stringResource(R.string.terms_s1_title),
+            body = stringResource(R.string.terms_s1_body)
+        ),
+        InfoSection(
+            title = stringResource(R.string.terms_s2_title),
+            body = stringResource(R.string.terms_s2_body)
+        ),
+        InfoSection(
+            title = stringResource(R.string.terms_s3_title),
+            body = stringResource(R.string.terms_s3_body)
+        ),
+        InfoSection(
+            title = stringResource(R.string.terms_s4_title),
+            body = stringResource(R.string.terms_s4_body)
         )
-    }
+    )
     StaticInfoScreen(
         title = stringResource(R.string.title_terms),
-        subtitle = "StudySetu usage terms",
+        subtitle = stringResource(R.string.subtitle_terms),
         sections = sections,
         onBack = onBack
     )
@@ -329,7 +330,11 @@ fun AboutScreen(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "VERSION ${BuildConfig.VERSION_NAME} · BUILD ${BuildConfig.VERSION_CODE}",
+                                text = stringResource(
+                                    R.string.about_version_line,
+                                    BuildConfig.VERSION_NAME,
+                                    BuildConfig.VERSION_CODE
+                                ),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -337,7 +342,7 @@ fun AboutScreen(
                     }
                     Spacer(Modifier.height(StudySpacing.sm))
                     Text(
-                        text = "Offline-first study planner built for Indian college students with Blueprint design, attendance math, timetable tools, Pomodoro timer, notes, and optional Gemini AI & Supabase sync.",
+                        text = stringResource(R.string.about_description),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -353,7 +358,9 @@ fun AboutScreen(
                                 checking = false
                                 if (info != null) {
                                     feedback.playSuccess()
-                                    snackbarHostState.showSnackbar("New version available: ${info.latestTag}")
+                                    snackbarHostState.showSnackbar(
+                                        context.getString(R.string.about_new_version_snackbar, info.latestTag)
+                                    )
                                 } else {
                                     feedback.playTap()
                                     snackbarHostState.showSnackbar(upToDateMsg)
@@ -422,33 +429,54 @@ fun AboutScreen(
                                 feedback.playTap()
                                 runCatching { uriHandler.openUri(AppUpdateChecker.GITHUB_ISSUES_NEW_URL) }
                             },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
                             modifier = Modifier.weight(1f)
                         ) {
                             Icon(Icons.Rounded.BugReport, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.size(6.dp))
-                            Text("Bug", style = MaterialTheme.typography.labelLarge)
+                            Spacer(Modifier.size(4.dp))
+                            Text(
+                                text = stringResource(R.string.about_btn_bug),
+                                style = MaterialTheme.typography.labelLarge,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                         OutlinedButton(
                             onClick = {
                                 feedback.playTap()
                                 runCatching { uriHandler.openUri(AppUpdateChecker.GITHUB_REPO_URL) }
                             },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
                             modifier = Modifier.weight(1f)
                         ) {
                             Icon(Icons.Rounded.Star, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.size(6.dp))
-                            Text("Rate", style = MaterialTheme.typography.labelLarge)
+                            Spacer(Modifier.size(4.dp))
+                            Text(
+                                text = stringResource(R.string.about_btn_rate),
+                                style = MaterialTheme.typography.labelLarge,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                         OutlinedButton(
                             onClick = {
                                 feedback.playTap()
                                 shareStudySetuApp(context, shareText)
                             },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
                             modifier = Modifier.weight(1f)
                         ) {
                             Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.size(6.dp))
-                            Text("Share", style = MaterialTheme.typography.labelLarge)
+                            Spacer(Modifier.size(4.dp))
+                            Text(
+                                text = stringResource(R.string.about_btn_share),
+                                style = MaterialTheme.typography.labelLarge,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                     }
                 }
@@ -511,15 +539,16 @@ private fun AboutLinkRow(
 @Composable
 fun WhatsNewScreen(
     onBack: () -> Unit,
-    entries: List<ReleaseNoteEntry> = studySetuChangelog
+    entries: List<ReleaseNoteEntry>? = null
 ) {
+    val displayEntries = entries ?: localizedChangelog()
     Scaffold(
         modifier = Modifier.blueprintBackground(),
         containerColor = Color.Transparent,
         topBar = {
             StudyBackTopBar(
                 title = stringResource(R.string.title_whats_new),
-                subtitle = "Current: v${BuildConfig.VERSION_NAME}",
+                subtitle = stringResource(R.string.subtitle_whats_new, BuildConfig.VERSION_NAME),
                 onBack = onBack
             )
         }
@@ -531,7 +560,7 @@ fun WhatsNewScreen(
             contentPadding = PaddingValues(StudySpacing.md),
             verticalArrangement = Arrangement.spacedBy(StudySpacing.md)
         ) {
-            items(entries, key = { it.version }) { entry ->
+            items(displayEntries, key = { it.version }) { entry ->
                 StudyCard {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -569,8 +598,9 @@ fun WhatsNewScreen(
 @Composable
 fun HelpFaqScreen(
     onBack: () -> Unit,
-    items: List<FaqEntry> = studySetuFaqItems
+    items: List<FaqEntry>? = null
 ) {
+    val displayItems = items ?: localizedFaqItems()
     val expanded = remember { mutableStateMapOf<Int, Boolean>().apply { put(0, true) } }
     val feedback = LocalStudyFeedback.current
 
@@ -580,7 +610,7 @@ fun HelpFaqScreen(
         topBar = {
             StudyBackTopBar(
                 title = stringResource(R.string.title_help_faq),
-                subtitle = "Common questions & tips",
+                subtitle = stringResource(R.string.subtitle_help_faq),
                 onBack = onBack
             )
         }
@@ -592,8 +622,8 @@ fun HelpFaqScreen(
             contentPadding = PaddingValues(StudySpacing.md),
             verticalArrangement = Arrangement.spacedBy(StudySpacing.sm)
         ) {
-            items(items.size) { index ->
-                val faq = items[index]
+            items(displayItems.size) { index ->
+                val faq = displayItems[index]
                 val isOpen = expanded[index] == true
                 StudyCard(
                     onClick = {
@@ -614,7 +644,11 @@ fun HelpFaqScreen(
                         )
                         Icon(
                             imageVector = if (isOpen) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                            contentDescription = if (isOpen) "Collapse answer" else "Expand answer",
+                            contentDescription = if (isOpen) {
+                                stringResource(R.string.cd_collapse_answer)
+                            } else {
+                                stringResource(R.string.cd_expand_answer)
+                            },
                             tint = MaterialTheme.colorScheme.primary
                         )
                     }

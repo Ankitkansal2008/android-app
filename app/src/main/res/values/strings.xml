@@ -16,22 +16,81 @@
     <string name="nav_study">Study</string>
     <string name="nav_tasks">Tasks</string>
 
+    <!-- Overflow Menu & Top Bar -->
+    <string name="cd_open_menu">Open menu</string>
+    <string name="cd_back">Back</string>
+    <string name="cd_global_search">Global search</string>
+    <string name="menu_search_title">Search</string>
+    <string name="menu_search_sub">Subjects, tasks, notes &amp; exams</string>
+    <string name="menu_subjects_title">Subjects</string>
+    <string name="menu_subjects_sub">Courses, teachers &amp; credits</string>
+    <string name="menu_exams_title">Exams</string>
+    <string name="menu_exams_sub">Internal &amp; end-sem countdown</string>
+    <string name="menu_study_plan_title">Study Plan</string>
+    <string name="menu_study_plan_sub">AI day-by-day revision schedule</string>
+    <string name="menu_practice_title">Quiz &amp; Flashcards</string>
+    <string name="menu_practice_sub">AI MCQs &amp; flip-card revision</string>
+    <string name="menu_revisions_title">Revisions</string>
+    <string name="menu_revisions_sub">Spaced repetition (1/3/7/15 days)</string>
+    <string name="menu_analytics_title">Analytics</string>
+    <string name="menu_analytics_sub">Study hours, attendance &amp; scores</string>
+    <string name="menu_doubt_chat_title">AI Doubt Chat</string>
+    <string name="menu_doubt_chat_sub">Ask Gemini &amp; save answers offline</string>
+    <string name="menu_gpa_title">SGPA / CGPA</string>
+    <string name="menu_gpa_sub">10-point semester calculator</string>
+    <string name="menu_marks_title">Internal Marks</string>
+    <string name="menu_marks_sub">Test 1, Test 2 &amp; assignment avg</string>
+    <string name="menu_archive_title">Semester Archive</string>
+    <string name="menu_archive_sub">Archive semester &amp; view history</string>
+    <string name="menu_notes_title">Notes</string>
+    <string name="menu_notes_sub">Subject-wise notes &amp; search</string>
+    <string name="menu_reminders_title">Reminders</string>
+    <string name="menu_reminders_sub">Class, exam &amp; task alerts</string>
+    <string name="menu_settings_title">Settings</string>
+    <string name="menu_settings_sub">Gemini API key &amp; AI setup</string>
+
     <!-- Common -->
     <string name="action_back">Back</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_dismiss">Dismiss</string>
     <string name="action_delete">Delete</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_add">Add</string>
+    <string name="action_save">Save</string>
+    <string name="action_remove">Remove</string>
     <string name="action_download">Download</string>
     <string name="action_open">Open</string>
     <string name="action_retry">Try again</string>
     <string name="action_remind_later">Remind later</string>
     <string name="action_backup_now">Back up now</string>
     <string name="action_check_updates">Check for updates</string>
+    <string name="action_working">Working…</string>
+    <string name="action_please_wait">Please wait…</string>
+
+    <!-- Days of week -->
+    <string name="day_mon_short">Mon</string>
+    <string name="day_tue_short">Tue</string>
+    <string name="day_wed_short">Wed</string>
+    <string name="day_thu_short">Thu</string>
+    <string name="day_fri_short">Fri</string>
+    <string name="day_sat_short">Sat</string>
+    <string name="day_sun_short">Sun</string>
+    <string name="day_mon_full">Monday</string>
+    <string name="day_tue_full">Tuesday</string>
+    <string name="day_wed_full">Wednesday</string>
+    <string name="day_thu_full">Thursday</string>
+    <string name="day_fri_full">Friday</string>
+    <string name="day_sat_full">Saturday</string>
+    <string name="day_sun_full">Sunday</string>
 
     <!-- Settings sections -->
     <string name="settings_title">Settings</string>
+    <string name="settings_subtitle">Appearance, language, backup, sync &amp; AI key</string>
     <string name="settings_appearance_title">Appearance</string>
     <string name="settings_appearance_subtitle">Follow device theme or pick Light / Dark mode.</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
     <string name="settings_language_title">Language</string>
     <string name="settings_language_subtitle">Switch app language between English and Hindi.</string>
     <string name="settings_sound_haptics_title">Sound &amp; Haptics</string>
@@ -39,6 +98,71 @@
     <string name="settings_sound_effects_sub">Tap click, success chime &amp; error buzz</string>
     <string name="settings_haptics">Haptics &amp; vibration</string>
     <string name="settings_haptics_sub">Feel attendance marks, quiz answers &amp; taps</string>
+
+    <!-- Settings: Backup & Restore -->
+    <string name="settings_backup_title">Backup &amp; Restore</string>
+    <string name="settings_backup_subtitle">Export all StudySetu data to a JSON file, or restore a validated backup.</string>
+    <string name="settings_backup_export">Export JSON</string>
+    <string name="settings_backup_import">Import JSON</string>
+    <string name="settings_backup_export_success">Backup exported successfully.</string>
+    <string name="settings_backup_export_failed">Export failed: %1$s.</string>
+    <string name="settings_backup_read_failed">Could not read backup file: %1$s.</string>
+    <string name="settings_restore_dialog_title">Restore backup?</string>
+    <string name="settings_restore_dialog_message">This will replace all current data on this device with the selected backup.</string>
+    <string name="settings_restore_exported_label">Exported: %1$s</string>
+    <string name="settings_restore_confirm">Restore &amp; overwrite</string>
+    <string name="settings_debug_simulate_backup">Simulate 14-day backup reminder</string>
+    <string name="settings_debug_simulate_backup_done">Last backup set to 14 days ago. Return Home to see the reminder.</string>
+
+    <!-- Settings: Cloud Sync -->
+    <string name="settings_sync_title">Account &amp; Cloud Sync</string>
+    <string name="settings_sync_subtitle">Optional Supabase backup across devices. StudySetu works fully offline without signing in.</string>
+    <string name="sync_badge_not_configured">Not configured in this build</string>
+    <string name="sync_badge_syncing">Syncing…</string>
+    <string name="sync_badge_offline_later">Offline — will sync later</string>
+    <string name="sync_badge_error">Sync issue</string>
+    <string name="sync_badge_signed_in">Signed in</string>
+    <string name="sync_badge_offline_only">Offline only</string>
+    <string name="sync_last_synced">Last synced: %1$s</string>
+    <string name="sync_now">Sync now</string>
+    <string name="sync_sign_out">Sign out</string>
+    <string name="sync_sign_in">Sign in</string>
+    <string name="sync_sign_up">Sign up</string>
+    <string name="sync_signed_in_note">Changes push automatically when online and pull on app start. Signing out keeps all local data on this device.</string>
+    <string name="sync_email_label">Email</string>
+    <string name="sync_password_label">Password</string>
+    <string name="sync_password_placeholder">At least 6 characters</string>
+    <string name="cd_show_password">Show password</string>
+    <string name="cd_hide_password">Hide password</string>
+
+    <!-- Settings: Gemini AI -->
+    <string name="settings_ai_title">Gemini AI</string>
+    <string name="settings_ai_subtitle">Used for timetable import, study plans, quizzes, flashcards &amp; doubt chat.</string>
+    <string name="ai_badge_saved">Using saved key</string>
+    <string name="ai_badge_proxy">Using free AI proxy (25/day)</string>
+    <string name="ai_badge_builtin">Using built-in key</string>
+    <string name="ai_badge_none">No API key set</string>
+    <string name="ai_key_label">Gemini API key</string>
+    <string name="cd_show_key">Show key</string>
+    <string name="cd_hide_key">Hide key</string>
+    <string name="ai_key_help">Get a free key from Google AI Studio (aistudio.google.com/apikey). Your key stays stored only on this device and is never logged.</string>
+    <string name="ai_open_studio">Open Google AI Studio</string>
+    <string name="ai_open_studio_fallback">Open aistudio.google.com/apikey in your browser</string>
+    <string name="ai_save_key">Save key</string>
+    <string name="ai_test_key">Test key</string>
+    <string name="ai_testing">Testing…</string>
+    <string name="ai_clear_key">Clear saved key</string>
+    <string name="ai_key_saved_msg">API key saved locally</string>
+    <string name="ai_key_cleared_msg">Saved key cleared</string>
+    <string name="ai_fallback_note">If left empty, StudySetu falls back to the built-in key when included in the build.</string>
+    <string name="ai_test_valid_title">Key works</string>
+    <string name="ai_test_valid_detail">Gemini accepted this API key.</string>
+    <string name="ai_test_invalid_title">Invalid key</string>
+    <string name="ai_test_invalid_missing_detail">Paste a valid Gemini API key from Google AI Studio and try again.</string>
+    <string name="ai_test_invalid_rejected_detail">Gemini rejected this key. Double-check it in Google AI Studio.</string>
+    <string name="ai_test_no_internet_title">No internet connection</string>
+    <string name="ai_test_no_internet_detail">Connect to the internet to test your Gemini API key.</string>
+    <string name="ai_test_error_title">Could not verify key</string>
 
     <!-- Account delete -->
     <string name="account_delete_button">Delete account</string>
@@ -63,6 +187,13 @@
     <string name="settings_about">About StudySetu</string>
     <string name="settings_about_sub">Version, credits &amp; updates</string>
     <string name="share_app_text">Check out StudySetu — an offline-first study planner for college students with timetable, attendance skip calculator, notes, Pomodoro &amp; AI tools: https://github.com/Ankitkansal2008/android-app</string>
+    <string name="share_chooser_title">Share StudySetu</string>
+    <string name="about_description">Offline-first study planner built for Indian college students with Blueprint design, attendance math, timetable tools, Pomodoro timer, notes, and optional Gemini AI &amp; Supabase sync.</string>
+    <string name="about_version_line">VERSION %1$s · BUILD %2$d</string>
+    <string name="about_btn_bug">Bug</string>
+    <string name="about_btn_rate">Rate</string>
+    <string name="about_btn_share">Share</string>
+    <string name="about_new_version_snackbar">New version available: %1$s</string>
 
     <!-- Banners -->
     <string name="update_banner_title">New version available</string>
@@ -74,16 +205,161 @@
     <string name="backup_reminder_title">Backup reminder</string>
     <string name="backup_reminder_message">It\'s been 14+ days since your last JSON backup. Export a copy to keep your data safe.</string>
 
-    <!-- Info screen titles -->
+    <!-- Info screen titles & subtitles -->
     <string name="title_privacy">Privacy Policy</string>
+    <string name="subtitle_privacy">Offline-first · Zero ads · Updated Dec 2026</string>
     <string name="title_terms">Terms of Use</string>
+    <string name="subtitle_terms">StudySetu usage terms</string>
     <string name="title_about">About</string>
     <string name="title_whats_new">What\'s New</string>
+    <string name="subtitle_whats_new">Current: v%1$s</string>
     <string name="title_help_faq">Help &amp; FAQ</string>
+    <string name="subtitle_help_faq">Common questions &amp; tips</string>
+    <string name="cd_expand_answer">Expand answer</string>
+    <string name="cd_collapse_answer">Collapse answer</string>
+
+    <!-- Privacy Policy Content -->
+    <string name="privacy_s1_title">Data stored on your device</string>
+    <string name="privacy_s1_body">StudySetu stores your subjects, timetable, attendance records, exams, tasks, notes, attached files, extracted document text, internal marks, SGPA/CGPA entries, Pomodoro sessions, syllabus chapters, quizzes, flashcards, revisions, and AI doubt chat history locally in Room and app-private storage. By default, nothing leaves your phone.</string>
+    <string name="privacy_s2_title">Optional Supabase cloud sync</string>
+    <string name="privacy_s2_body">Account login is optional. If you sign in with email and password in Settings, the same study records are synced to your private Supabase database rows linked to your user_id. Every table enforces Row Level Security so only your authenticated account can read or write your rows. You can sign out or delete your cloud account anytime.</string>
+    <string name="privacy_s3_title">AI requests via Gemini</string>
+    <string name="privacy_s3_body">When you explicitly trigger an AI action (timetable import, study plan, quiz, flashcards, note tutor, or doubt chat), the relevant prompt or selected note/image pages are sent to the Google Gemini API. If you save your own API key in Settings, requests go directly to Gemini; otherwise, they go through the StudySetu Cloudflare Worker proxy, which tracks only a daily request count per anonymous device ID (25/day limit) without logging prompts or keys.</string>
+    <string name="privacy_s4_title">No ads or tracking</string>
+    <string name="privacy_s4_body">StudySetu contains zero ads, zero third-party analytics SDKs, and zero background tracking. Update checks contact only GitHub\'s public releases API once per day to compare the latest release tag with your installed version.</string>
+
+    <!-- Terms Content -->
+    <string name="terms_s1_title">Using StudySetu</string>
+    <string name="terms_s1_body">StudySetu is provided as a free offline-first study planner for students. You are responsible for verifying exam dates, attendance requirements, and grades against your official college records.</string>
+    <string name="terms_s2_title">AI-generated content</string>
+    <string name="terms_s2_body">Timetable imports, study plans, quizzes, flashcards, and doubt answers generated by Gemini may occasionally contain errors. Always review previews before saving and cross-check academic explanations with your textbook or faculty.</string>
+    <string name="terms_s3_title">Your data &amp; backups</string>
+    <string name="terms_s3_body">You retain full ownership of everything you add to StudySetu. We recommend exporting regular JSON backups from Settings, especially before uninstalling or switching phones.</string>
+    <string name="terms_s4_title">Optional cloud services</string>
+    <string name="terms_s4_body">Cloud sync (Supabase) and the free AI proxy (Cloudflare Worker) are provided on a best-effort basis and may enforce daily limits or experience downtime. Core offline features continue working regardless.</string>
+
+    <!-- What's New Changelog -->
+    <string name="changelog_v18_tag">ESSENTIALS</string>
+    <string name="changelog_v18_h1">Daily in-app GitHub release update check with download banner</string>
+    <string name="changelog_v18_h2">Privacy Policy, Terms of Use, About, What\'s New &amp; Help / FAQ screens</string>
+    <string name="changelog_v18_h3">Delete cloud account option in Settings (local data stays safe)</string>
+    <string name="changelog_v18_h4">Hindi / English live language toggle in Settings</string>
+    <string name="changelog_v18_h5">Report a bug (GitHub Issues), Rate / Share app, accessibility polish</string>
+    <string name="changelog_v18_h6">14-day JSON backup reminder banner</string>
+    <string name="changelog_v17_tag">POLISH</string>
+    <string name="changelog_v17_h1">4-slide first-launch onboarding with notification explanation</string>
+    <string name="changelog_v17_h2">Synthesised sound effects &amp; haptics toggleable in Settings</string>
+    <string name="changelog_v17_h3">Shimmer skeletons, AI generation banners, smooth motion &amp; pull-to-refresh</string>
+    <string name="changelog_v17_h4">Blueprint adaptive icon, splash screen &amp; long-press app shortcuts</string>
+    <string name="changelog_v16_tag">BLUEPRINT</string>
+    <string name="changelog_v16_h1">Light &amp; dark Blueprint drafting grid (60dp cells, 1dp lines)</string>
+    <string name="changelog_v16_h2">4dp crisp corners, 1dp borders, Barlow Condensed headings &amp; monospace labels</string>
+    <string name="changelog_v15_tag">DESIGN SYSTEM</string>
+    <string name="changelog_v15_h1">Unified 8/16/24dp spacing scale, Material Rounded icons only</string>
+    <string name="changelog_v15_h2">Loading, empty &amp; error states across all list screens</string>
+    <string name="changelog_v14_tag">SHARE &amp; SEARCH</string>
+    <string name="changelog_v14_h1">Weekly timetable PNG export, Google Calendar .ics sync &amp; global offline search</string>
+
+    <!-- FAQ -->
+    <string name="faq_q1">Does StudySetu work offline without login?</string>
+    <string name="faq_a1">Yes. Subjects, timetable, attendance, exams, tasks, notes, marks, GPA, Pomodoro sessions, quizzes, flashcards, revisions, and saved chats are all stored locally in Room on your device. No account is needed.</string>
+    <string name="faq_q2">How does the Attendance Skip Calculator work?</string>
+    <string name="faq_a2">Set your target percentage (default 75%) overall or per subject. When you are above target, StudySetu computes how many consecutive classes you can skip without dropping below target. When below target, it shows how many classes you must attend in a row to recover.</string>
+    <string name="faq_q3">How do AI features work &amp; what is the daily limit?</string>
+    <string name="faq_a3">AI features use Gemini only when you tap an AI action. If you paste your own free Google AI Studio key in Settings, requests go directly to Gemini. Otherwise, requests go via the Cloudflare Worker proxy (25 free requests per device per UTC day).</string>
+    <string name="faq_q4">What happens when I delete my Supabase account?</string>
+    <string name="faq_a4">Deleting your cloud account removes your synced rows from Supabase and signs you out. All local data on your phone stays completely safe.</string>
+    <string name="faq_q5">How do I back up and restore my data?</string>
+    <string name="faq_a5">Open Settings → Backup &amp; Restore → Export JSON to save a full backup file. Use Import JSON to validate and restore it later. StudySetu reminds you gently if it has been 14+ days since your last export.</string>
+    <string name="faq_q6">Why are reminders delayed on some phones?</string>
+    <string name="faq_a6">Some Android skins pause background alarms to save battery. Keep notification permission enabled and allow unrestricted battery usage in Android App Info if alerts arrive late.</string>
 
     <!-- Home quick access & sections -->
+    <string name="home_loading">Loading dashboard…</string>
+    <string name="home_load_error">Could not load your dashboard.</string>
+    <string name="home_pill_subjects">Subjects</string>
+    <string name="home_pill_subjects_count">Subjects (%1$d)</string>
+    <string name="home_pill_exams">Exams</string>
+    <string name="home_pill_gpa">SGPA / CGPA</string>
+    <string name="home_pill_reminders">Reminders</string>
+    <string name="home_pill_study_plan">Study Plan</string>
+    <string name="home_pill_study_plan_progress">Study Plan (%1$d/%2$d)</string>
+    <string name="home_pill_quiz_cards">Quiz &amp; Cards</string>
+    <string name="home_pill_revisions">Revisions</string>
+    <string name="home_pill_revisions_due">Revisions (%1$d)</string>
+    <string name="home_pill_analytics">Analytics</string>
+    <string name="home_pill_doubt_chat">Doubt Chat</string>
+    <string name="home_welcome_title">Welcome to your offline planner</string>
+    <string name="home_welcome_message">Add your semester subjects to build your timetable, track attendance, calculate SGPA/CGPA, and stay ahead of exams and assignments.</string>
+    <string name="home_add_first_subject">Add first subject</string>
+    <string name="home_load_sample">Load sample semester</string>
     <string name="home_todays_classes">Today\'s Classes</string>
     <string name="home_due_tasks">Due Tasks</string>
+    <string name="home_action_timetable">Timetable</string>
+    <string name="home_action_all_tasks">All tasks</string>
     <string name="home_upcoming_exam">Next Exam</string>
     <string name="home_overall_attendance">Overall Attendance</string>
+    <string name="home_tile_attendance">Attendance</string>
+    <string name="home_target_no_logs">Target %1$d%% · No logs</string>
+    <string name="home_attendance_meta">%1$d / %2$d · Target %3$d%%</string>
+    <string name="home_no_upcoming_exams">No upcoming exams</string>
+    <string name="home_sunday_title">Sunday — No scheduled classes</string>
+    <string name="home_sunday_sub">Catch up on notes or review tomorrow\'s timetable.</string>
+    <string name="home_no_classes_title">No classes scheduled today</string>
+    <string name="home_no_classes_sub">Tap to add your weekly Mon–Sat timetable.</string>
+    <string name="home_badge_overdue_count">%1$d overdue</string>
+    <string name="home_badge_due_count">%1$d due</string>
+    <string name="home_caught_up_title">All caught up for today</string>
+    <string name="home_caught_up_upcoming_one">%1$d upcoming task scheduled.</string>
+    <string name="home_caught_up_upcoming_many">%1$d upcoming tasks scheduled.</string>
+    <string name="home_caught_up_empty">Tap to add an assignment or reminder.</string>
+    <string name="home_task_overdue">Overdue · %1$s</string>
+    <string name="home_task_due_today">Due today</string>
+    <string name="home_streak_start">Start a study streak</string>
+    <string name="home_streak_one">1-day study streak</string>
+    <string name="home_streak_many">%1$d-day study streak</string>
+    <string name="home_streak_focused_one">%1$s focused today (%2$d session)</string>
+    <string name="home_streak_focused_many">%1$s focused today (%2$d sessions)</string>
+    <string name="home_streak_keep_going">Complete a session today to keep it going!</string>
+    <string name="home_streak_empty_sub">Tap to run a 25/5 or 50/10 Pomodoro timer.</string>
+    <string name="home_streak_badge">Study</string>
+
+    <!-- Timetable Screen -->
+    <string name="tt_title">Timetable</string>
+    <string name="tt_subtitle_day">%1$s · Day view</string>
+    <string name="tt_subtitle_week_one">Mon – Sat · %1$d class</string>
+    <string name="tt_subtitle_week_many">Mon – Sat · %1$d classes</string>
+    <string name="tt_mode_day">Day</string>
+    <string name="tt_mode_week">Week</string>
+    <string name="tt_import">Import timetable</string>
+    <string name="tt_share_cd">Share timetable as PNG</string>
+    <string name="tt_share_empty">Add classes to your timetable before sharing.</string>
+    <string name="tt_share_error">Could not share timetable.</string>
+    <string name="tt_export_error">Could not export timetable PNG.</string>
+    <string name="tt_add_class">Add class</string>
+    <string name="tt_edit_class">Edit class</string>
+    <string name="tt_delete_class_cd">Delete class</string>
+    <string name="tt_loading">Loading timetable…</string>
+    <string name="tt_load_error">Could not load timetable.</string>
+    <string name="tt_no_subjects_title">Add subjects or import timetable</string>
+    <string name="tt_no_subjects_msg">Create your semester subjects manually, or scan a photo/PDF of your timetable with AI (missing subjects are created automatically).</string>
+    <string name="tt_go_to_subjects">Go to Subjects</string>
+    <string name="tt_empty_day_title">No classes on %1$s</string>
+    <string name="tt_empty_day_msg">Tap Add class to schedule lectures, tutorials, or labs for this day.</string>
+    <string name="tt_empty_week_title">Your week is empty</string>
+    <string name="tt_empty_week_msg">Add classes to see your full Monday–Saturday timetable at a glance.</string>
+    <string name="tt_week_hint">Tap any class to edit or delete · Scroll horizontally for all days</string>
+    <string name="tt_today_suffix">%1$s · Today</string>
+    <string name="tt_room_prefix">Room: %1$s</string>
+    <string name="tt_teacher_prefix">Teacher: %1$s</string>
+    <string name="tt_remove_title">Remove class?</string>
+    <string name="tt_remove_message">Remove %1$s (%2$s) from %3$s?</string>
+    <string name="tt_form_day">Day</string>
+    <string name="tt_form_start_time">Start time</string>
+    <string name="tt_form_end_time">End time</string>
+    <string name="tt_form_room_label">Room / Lab (optional)</string>
+    <string name="tt_form_err_subject">Choose a subject</string>
+    <string name="tt_form_err_time">End time must be after start time</string>
+    <string name="tt_picker_start">Select start time</string>
+    <string name="tt_picker_end">Select end time</string>
 </resources>

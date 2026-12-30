@@ -118,7 +118,8 @@ fun SettingsScreen(
     onOpenTerms: () -> Unit = {},
     onOpenAbout: () -> Unit = {},
     onOpenWhatsNew: () -> Unit = {},
-    onOpenHelpFaq: () -> Unit = {}
+    onOpenHelpFaq: () -> Unit = {},
+    showDebugControls: Boolean = com.studysetu.app.BuildConfig.DEBUG
 ) {
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
@@ -145,9 +146,14 @@ fun SettingsScreen(
                     } ?: error("Could not open selected file for writing.")
                 }
                 viewModel.recordBackupCompleted()
-                viewModel.reportBackupMessage("Backup exported successfully.")
+                viewModel.reportBackupMessage(context.getString(R.string.settings_backup_export_success))
             } catch (e: Exception) {
-                viewModel.reportBackupError("Export failed: ${e.message ?: "could not write file"}.")
+                viewModel.reportBackupError(
+                    context.getString(
+                        R.string.settings_backup_export_failed,
+                        e.message ?: "could not write file"
+                    )
+                )
             }
         }
     }
@@ -166,7 +172,12 @@ fun SettingsScreen(
                 }
                 viewModel.validateAndStageRestore(raw)
             } catch (e: Exception) {
-                viewModel.reportBackupError("Could not read backup file: ${e.message ?: "unknown error"}.")
+                viewModel.reportBackupError(
+                    context.getString(
+                        R.string.settings_backup_read_failed,
+                        e.message ?: "unknown error"
+                    )
+                )
             }
         }
     }
@@ -185,7 +196,7 @@ fun SettingsScreen(
         topBar = {
             StudyBackTopBar(
                 title = stringResource(R.string.settings_title),
-                subtitle = "Appearance, language, backup, sync & AI key",
+                subtitle = stringResource(R.string.settings_subtitle),
                 onBack = onBack
             )
         }
@@ -226,6 +237,11 @@ fun SettingsScreen(
 
                     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                         ThemeMode.entries.forEachIndexed { index, mode ->
+                            val modeLabel = when (mode) {
+                                ThemeMode.SYSTEM -> stringResource(R.string.theme_system)
+                                ThemeMode.LIGHT -> stringResource(R.string.theme_light)
+                                ThemeMode.DARK -> stringResource(R.string.theme_dark)
+                            }
                             SegmentedButton(
                                 selected = state.themeMode == mode,
                                 onClick = { viewModel.setThemeMode(mode) },
@@ -233,7 +249,7 @@ fun SettingsScreen(
                                     index = index,
                                     count = ThemeMode.entries.size
                                 ),
-                                label = { Text(mode.label) }
+                                label = { Text(modeLabel, maxLines = 1) }
                             )
                         }
                     }
@@ -362,6 +378,7 @@ fun SettingsScreen(
             item {
                 BackupRestoreCard(
                     backupState = state.backupState,
+                    showDebugControls = showDebugControls,
                     onExport = {
                         viewModel.clearBackupMessages()
                         val defaultName = "studysetu-backup-${LocalDate.now()}.json"
@@ -370,6 +387,14 @@ fun SettingsScreen(
                     onImport = {
                         viewModel.clearBackupMessages()
                         importLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+                    },
+                    onSimulateBackupOverdue = {
+                        viewModel.simulateBackupOverdue14Days()
+                        val msg = context.getString(R.string.settings_debug_simulate_backup_done)
+                        viewModel.reportBackupMessage(msg)
+                        scope.launch {
+                            snackbarHostState.showSnackbar(msg)
+                        }
                     }
                 )
             }
@@ -403,12 +428,12 @@ fun SettingsScreen(
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Gemini AI",
+                                text = stringResource(R.string.settings_ai_title),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "Used for timetable import, study plans, quizzes, flashcards & doubt chat.",
+                                text = stringResource(R.string.settings_ai_subtitle),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -419,22 +444,22 @@ fun SettingsScreen(
 
                     val (badgeText, badgeBg, badgeFg) = when {
                         state.keySource == ApiKeySource.SAVED -> Triple(
-                            "Using saved key",
+                            stringResource(R.string.ai_badge_saved),
                             semantic.goodContainer,
                             semantic.good
                         )
                         state.aiTarget is com.studysetu.app.settings.AiTarget.Proxy -> Triple(
-                            "Using free AI proxy (25/day)",
+                            stringResource(R.string.ai_badge_proxy),
                             MaterialTheme.colorScheme.primaryContainer,
                             MaterialTheme.colorScheme.onPrimaryContainer
                         )
                         state.keySource == ApiKeySource.BUILD_CONFIG -> Triple(
-                            "Using built-in key",
+                            stringResource(R.string.ai_badge_builtin),
                             MaterialTheme.colorScheme.primaryContainer,
                             MaterialTheme.colorScheme.onPrimaryContainer
                         )
                         else -> Triple(
-                            "No API key set",
+                            stringResource(R.string.ai_badge_none),
                             semantic.warningContainer,
                             semantic.warning
                         )
@@ -453,7 +478,7 @@ fun SettingsScreen(
                             keyInput = it
                             if (state.testResult != null) viewModel.clearTestResult()
                         },
-                        label = { Text("Gemini API key") },
+                        label = { Text(stringResource(R.string.ai_key_label)) },
                         placeholder = { Text("AIza…") },
                         singleLine = true,
                         visualTransformation = if (showKey) {
@@ -473,7 +498,11 @@ fun SettingsScreen(
                                     } else {
                                         Icons.Rounded.Visibility
                                     },
-                                    contentDescription = if (showKey) "Hide key" else "Show key"
+                                    contentDescription = if (showKey) {
+                                        stringResource(R.string.cd_hide_key)
+                                    } else {
+                                        stringResource(R.string.cd_show_key)
+                                    }
                                 )
                             }
                         },
@@ -483,7 +512,7 @@ fun SettingsScreen(
                     Spacer(Modifier.height(8.dp))
 
                     Text(
-                        text = "Get a free key from Google AI Studio (aistudio.google.com/apikey). Your key stays stored only on this device and is never logged.",
+                        text = stringResource(R.string.ai_key_help),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -494,13 +523,15 @@ fun SettingsScreen(
                                 uriHandler.openUri(GeminiApiKeyHelper.AI_STUDIO_KEY_URL)
                             } catch (_: Exception) {
                                 scope.launch {
-                                    snackbarHostState.showSnackbar("Open aistudio.google.com/apikey in your browser")
+                                    snackbarHostState.showSnackbar(
+                                        context.getString(R.string.ai_open_studio_fallback)
+                                    )
                                 }
                             }
                         },
                         contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp)
                     ) {
-                        Text("Open Google AI Studio")
+                        Text(stringResource(R.string.ai_open_studio))
                         Spacer(Modifier.width(4.dp))
                         Icon(
                             imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
@@ -522,16 +553,16 @@ fun SettingsScreen(
                                 viewModel.saveApiKey(trimmed)
                                 scope.launch {
                                     val msg = if (trimmed.isNotEmpty()) {
-                                        "API key saved locally"
+                                        context.getString(R.string.ai_key_saved_msg)
                                     } else {
-                                        "Saved key cleared"
+                                        context.getString(R.string.ai_key_cleared_msg)
                                     }
                                     snackbarHostState.showSnackbar(msg)
                                 }
                             },
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("Save key")
+                            Text(stringResource(R.string.ai_save_key))
                         }
 
                         FilledTonalButton(
@@ -545,9 +576,9 @@ fun SettingsScreen(
                                     strokeWidth = 2.dp
                                 )
                                 Spacer(Modifier.width(6.dp))
-                                Text("Testing…")
+                                Text(stringResource(R.string.ai_testing))
                             } else {
-                                Text("Test key")
+                                Text(stringResource(R.string.ai_test_key))
                             }
                         }
                     }
@@ -559,18 +590,18 @@ fun SettingsScreen(
                                 keyInput = ""
                                 viewModel.clearSavedApiKey()
                                 scope.launch {
-                                    snackbarHostState.showSnackbar("Saved key cleared")
+                                    snackbarHostState.showSnackbar(context.getString(R.string.ai_key_cleared_msg))
                                 }
                             },
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("Clear saved key")
+                            Text(stringResource(R.string.ai_clear_key))
                         }
                     }
 
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        text = "If left empty, StudySetu falls back to the built-in key when included in the build.",
+                        text = stringResource(R.string.ai_fallback_note),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -581,8 +612,8 @@ fun SettingsScreen(
                 item {
                     val (title, detail, bg, fg, icon) = when (result) {
                         ApiKeyTestResult.Valid -> TestBannerStyle(
-                            title = "Key works",
-                            detail = "Gemini accepted this API key.",
+                            title = stringResource(R.string.ai_test_valid_title),
+                            detail = stringResource(R.string.ai_test_valid_detail),
                             bg = semantic.goodContainer,
                             fg = semantic.good,
                             icon = Icons.Rounded.CheckCircle
@@ -591,26 +622,26 @@ fun SettingsScreen(
                             title = if (result.message == GeminiApiKeyHelper.MISSING_API_KEY_MESSAGE) {
                                 GeminiApiKeyHelper.MISSING_API_KEY_MESSAGE
                             } else {
-                                "Invalid key"
+                                stringResource(R.string.ai_test_invalid_title)
                             },
                             detail = if (result.message == GeminiApiKeyHelper.MISSING_API_KEY_MESSAGE) {
-                                "Paste a valid Gemini API key from Google AI Studio and try again."
+                                stringResource(R.string.ai_test_invalid_missing_detail)
                             } else {
-                                "Gemini rejected this key. Double-check it in Google AI Studio."
+                                stringResource(R.string.ai_test_invalid_rejected_detail)
                             },
                             bg = semantic.dangerContainer,
                             fg = semantic.danger,
                             icon = Icons.Rounded.ErrorOutline
                         )
                         ApiKeyTestResult.NoInternet -> TestBannerStyle(
-                            title = "No internet connection",
-                            detail = "Connect to the internet to test your Gemini API key.",
+                            title = stringResource(R.string.ai_test_no_internet_title),
+                            detail = stringResource(R.string.ai_test_no_internet_detail),
                             bg = semantic.warningContainer,
                             fg = semantic.warning,
                             icon = Icons.Rounded.CloudOff
                         )
                         is ApiKeyTestResult.Error -> TestBannerStyle(
-                            title = "Could not verify key",
+                            title = stringResource(R.string.ai_test_error_title),
                             detail = result.message,
                             bg = semantic.warningContainer,
                             fg = semantic.warning,
@@ -716,16 +747,16 @@ fun SettingsScreen(
         }
         AlertDialog(
             onDismissRequest = viewModel::cancelPendingRestore,
-            title = { Text("Restore backup?", style = MaterialTheme.typography.titleLarge) },
+            title = { Text(stringResource(R.string.settings_restore_dialog_title), style = MaterialTheme.typography.titleLarge) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        text = "This will replace all current data on this device with the selected backup.",
+                        text = stringResource(R.string.settings_restore_dialog_message),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "Exported: $dateText",
+                        text = stringResource(R.string.settings_restore_exported_label, dateText),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -747,12 +778,12 @@ fun SettingsScreen(
                         containerColor = MaterialTheme.colorScheme.primary
                     )
                 ) {
-                    Text("Restore & overwrite")
+                    Text(stringResource(R.string.settings_restore_confirm))
                 }
             },
             dismissButton = {
                 TextButton(onClick = viewModel::cancelPendingRestore) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.action_cancel))
                 }
             }
         )
@@ -843,12 +874,12 @@ private fun CloudSyncCard(
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Account & Cloud Sync",
+                    text = stringResource(R.string.settings_sync_title),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "Optional Supabase backup across devices. StudySetu works fully offline without signing in.",
+                    text = stringResource(R.string.settings_sync_subtitle),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -859,32 +890,32 @@ private fun CloudSyncCard(
 
         val (badgeText, badgeBg, badgeFg) = when {
             !syncState.isConfigured -> Triple(
-                "Not configured in this build",
+                stringResource(R.string.sync_badge_not_configured),
                 semantic.warningContainer,
                 semantic.warning
             )
             syncState.isSignedIn && isSyncing -> Triple(
-                "Syncing…",
+                stringResource(R.string.sync_badge_syncing),
                 MaterialTheme.colorScheme.primaryContainer,
                 MaterialTheme.colorScheme.onPrimaryContainer
             )
             syncState.isSignedIn && syncState.status is SyncStatus.Offline -> Triple(
-                "Offline — will sync later",
+                stringResource(R.string.sync_badge_offline_later),
                 semantic.warningContainer,
                 semantic.warning
             )
             syncState.isSignedIn && syncState.status is SyncStatus.Error -> Triple(
-                "Sync issue",
+                stringResource(R.string.sync_badge_error),
                 semantic.dangerContainer,
                 semantic.danger
             )
             syncState.isSignedIn -> Triple(
-                "Signed in",
+                stringResource(R.string.sync_badge_signed_in),
                 semantic.goodContainer,
                 semantic.good
             )
             else -> Triple(
-                "Offline only",
+                stringResource(R.string.sync_badge_offline_only),
                 MaterialTheme.colorScheme.secondaryContainer,
                 MaterialTheme.colorScheme.onSecondaryContainer
             )
@@ -906,7 +937,10 @@ private fun CloudSyncCard(
             )
             Spacer(Modifier.height(2.dp))
             Text(
-                text = "Last synced: ${LastWriteWinsMerger.formatLastSynced(syncState.lastSyncedAtMillis)}",
+                text = stringResource(
+                    R.string.sync_last_synced,
+                    LastWriteWinsMerger.formatLastSynced(syncState.lastSyncedAtMillis)
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -937,9 +971,9 @@ private fun CloudSyncCard(
                             strokeWidth = 2.dp
                         )
                         Spacer(Modifier.width(6.dp))
-                        Text("Syncing…")
+                        Text(stringResource(R.string.sync_badge_syncing))
                     } else {
-                        Text("Sync now")
+                        Text(stringResource(R.string.sync_now))
                     }
                 }
                 OutlinedButton(
@@ -947,7 +981,7 @@ private fun CloudSyncCard(
                     enabled = !syncState.isAuthBusy,
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("Sign out")
+                    Text(stringResource(R.string.sync_sign_out))
                 }
             }
 
@@ -970,7 +1004,7 @@ private fun CloudSyncCard(
 
             Spacer(Modifier.height(6.dp))
             Text(
-                text = "Changes push automatically when online and pull on app start. Signing out keeps all local data on this device.",
+                text = stringResource(R.string.sync_signed_in_note),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -983,7 +1017,7 @@ private fun CloudSyncCard(
                         onClearMessages()
                     }
                 },
-                label = { Text("Email") },
+                label = { Text(stringResource(R.string.sync_email_label)) },
                 placeholder = { Text("student@college.ac.in") },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(
@@ -1003,8 +1037,8 @@ private fun CloudSyncCard(
                         onClearMessages()
                     }
                 },
-                label = { Text("Password") },
-                placeholder = { Text("At least 6 characters") },
+                label = { Text(stringResource(R.string.sync_password_label)) },
+                placeholder = { Text(stringResource(R.string.sync_password_placeholder)) },
                 singleLine = true,
                 visualTransformation = if (showPassword) {
                     VisualTransformation.None
@@ -1023,7 +1057,11 @@ private fun CloudSyncCard(
                             } else {
                                 Icons.Rounded.Visibility
                             },
-                            contentDescription = if (showPassword) "Hide password" else "Show password"
+                            contentDescription = if (showPassword) {
+                                stringResource(R.string.cd_hide_password)
+                            } else {
+                                stringResource(R.string.cd_show_password)
+                            }
                         )
                     }
                 },
@@ -1047,9 +1085,9 @@ private fun CloudSyncCard(
                             strokeWidth = 2.dp
                         )
                         Spacer(Modifier.width(6.dp))
-                        Text("Please wait…")
+                        Text(stringResource(R.string.action_please_wait))
                     } else {
-                        Text("Sign in")
+                        Text(stringResource(R.string.sync_sign_in))
                     }
                 }
                 FilledTonalButton(
@@ -1057,7 +1095,7 @@ private fun CloudSyncCard(
                     enabled = syncState.isConfigured && !syncState.isAuthBusy,
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("Sign up")
+                    Text(stringResource(R.string.sync_sign_up))
                 }
             }
         }
@@ -1084,8 +1122,10 @@ private fun CloudSyncCard(
 @Composable
 private fun BackupRestoreCard(
     backupState: BackupUiState,
+    showDebugControls: Boolean,
     onExport: () -> Unit,
-    onImport: () -> Unit
+    onImport: () -> Unit,
+    onSimulateBackupOverdue: () -> Unit
 ) {
     val semantic = StudyTheme.semanticColors
 
@@ -1101,12 +1141,12 @@ private fun BackupRestoreCard(
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Backup & Restore",
+                    text = stringResource(R.string.settings_backup_title),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "Export all StudySetu data to a JSON file, or restore a validated backup.",
+                    text = stringResource(R.string.settings_backup_subtitle),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1130,9 +1170,9 @@ private fun BackupRestoreCard(
                         strokeWidth = 2.dp
                     )
                     Spacer(Modifier.width(6.dp))
-                    Text("Working…")
+                    Text(stringResource(R.string.action_working))
                 } else {
-                    Text("Export JSON")
+                    Text(stringResource(R.string.settings_backup_export), maxLines = 1)
                 }
             }
             OutlinedButton(
@@ -1140,7 +1180,21 @@ private fun BackupRestoreCard(
                 enabled = !backupState.isBusy,
                 modifier = Modifier.weight(1f)
             ) {
-                Text("Import JSON")
+                Text(stringResource(R.string.settings_backup_import), maxLines = 1)
+            }
+        }
+
+        if (showDebugControls) {
+            Spacer(Modifier.height(8.dp))
+            TextButton(
+                onClick = onSimulateBackupOverdue,
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_debug_simulate_backup),
+                    style = MaterialTheme.typography.labelMedium
+                )
             }
         }
 

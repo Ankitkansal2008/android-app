@@ -143,7 +143,7 @@ fun HomeScreen(
                 IconButton(onClick = onOpenGlobalSearch) {
                     Icon(
                         imageVector = Icons.Rounded.Search,
-                        contentDescription = "Global search"
+                        contentDescription = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.cd_global_search)
                     )
                 }
             }
@@ -293,11 +293,11 @@ fun HomeScreen(
             }
 
             if (state.isLoading) {
-                item { StudyLoadingState("Loading dashboard…") }
+                item { StudyLoadingState(androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.home_loading)) }
             } else if (state.errorMessage != null) {
                 item {
                     StudyErrorState(
-                        message = state.errorMessage ?: "Could not load your dashboard."
+                        message = state.errorMessage ?: androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.home_load_error)
                     )
                 }
             }
@@ -315,7 +315,11 @@ fun HomeScreen(
                     ) {
                         QuickAccessPill(
                             icon = Icons.AutoMirrored.Rounded.MenuBook,
-                            label = if (state.subjectCount > 0) "Subjects (${state.subjectCount})" else "Subjects",
+                            label = if (state.subjectCount > 0) {
+                                androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.home_pill_subjects_count, state.subjectCount)
+                            } else {
+                                androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.home_pill_subjects)
+                            },
                             containerColor = neutralBg,
                             contentColor = neutralFg,
                             onClick = onOpenSubjects,
@@ -323,7 +327,7 @@ fun HomeScreen(
                         )
                         QuickAccessPill(
                             icon = Icons.AutoMirrored.Rounded.EventNote,
-                            label = "Exams",
+                            label = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.home_pill_exams),
                             containerColor = neutralBg,
                             contentColor = neutralFg,
                             onClick = onOpenExams,
@@ -336,7 +340,7 @@ fun HomeScreen(
                     ) {
                         QuickAccessPill(
                             icon = Icons.Rounded.School,
-                            label = "SGPA / CGPA",
+                            label = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.home_pill_gpa),
                             containerColor = neutralBg,
                             contentColor = neutralFg,
                             onClick = onOpenGpa,
@@ -344,7 +348,7 @@ fun HomeScreen(
                         )
                         QuickAccessPill(
                             icon = Icons.Rounded.Notifications,
-                            label = "Reminders",
+                            label = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.home_pill_reminders),
                             containerColor = neutralBg,
                             contentColor = neutralFg,
                             onClick = onOpenReminders,
@@ -358,9 +362,13 @@ fun HomeScreen(
                         QuickAccessPill(
                             icon = Icons.Rounded.AutoAwesome,
                             label = if (state.studyPlanTotalCount > 0) {
-                                "Study Plan (${state.studyPlanDoneCount}/${state.studyPlanTotalCount})"
+                                androidx.compose.ui.res.stringResource(
+                                    com.studysetu.app.R.string.home_pill_study_plan_progress,
+                                    state.studyPlanDoneCount,
+                                    state.studyPlanTotalCount
+                                )
                             } else {
-                                "Study Plan"
+                                androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.home_pill_study_plan)
                             },
                             containerColor = neutralBg,
                             contentColor = neutralFg,
@@ -369,7 +377,7 @@ fun HomeScreen(
                         )
                         QuickAccessPill(
                             icon = Icons.Rounded.Quiz,
-                            label = "Quiz & Cards",
+                            label = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.home_pill_quiz_cards),
                             containerColor = neutralBg,
                             contentColor = neutralFg,
                             onClick = onOpenPractice,
@@ -383,9 +391,9 @@ fun HomeScreen(
                         QuickAccessPill(
                             icon = Icons.Rounded.Autorenew,
                             label = if (state.revisionsDueCount > 0) {
-                                "Revisions (${state.revisionsDueCount})"
+                                androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.home_pill_revisions_due, state.revisionsDueCount)
                             } else {
-                                "Revisions"
+                                androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.home_pill_revisions)
                             },
                             containerColor = if (state.revisionsDueCount > 0) accentBg else neutralBg,
                             contentColor = if (state.revisionsDueCount > 0) accentFg else neutralFg,
@@ -394,7 +402,7 @@ fun HomeScreen(
                         )
                         QuickAccessPill(
                             icon = Icons.Rounded.BarChart,
-                            label = "Analytics",
+                            label = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.home_pill_analytics),
                             containerColor = neutralBg,
                             contentColor = neutralFg,
                             onClick = onOpenAnalytics,
@@ -403,7 +411,7 @@ fun HomeScreen(
                     }
                     QuickAccessPill(
                         icon = Icons.AutoMirrored.Rounded.Chat,
-                        label = "Doubt Chat",
+                        label = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.home_pill_doubt_chat),
                         containerColor = accentBg,
                         contentColor = accentFg,
                         onClick = onOpenDoubtChat,
@@ -416,11 +424,13 @@ fun HomeScreen(
                 item {
                     EmptyStateCard(
                         icon = Icons.Rounded.AutoStories,
-                        title = "Welcome to your offline planner",
-                        message = "Add your semester subjects to build your timetable, track attendance, calculate SGPA/CGPA, and stay ahead of exams and assignments.",
-                        primaryActionLabel = "Add first subject",
+                        title = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.home_welcome_title),
+                        message = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.home_welcome_message),
+                        primaryActionLabel = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.home_add_first_subject),
                         onPrimaryAction = onOpenSubjects,
-                        secondaryActionLabel = if (showDebugControls) "Load sample semester" else null,
+                        secondaryActionLabel = if (showDebugControls) {
+                            androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.home_load_sample)
+                        } else null,
                         onSecondaryAction = if (showDebugControls) viewModel::loadSampleSemester else null
                     )
                 }
@@ -462,7 +472,7 @@ fun HomeScreen(
                 SectionHeader(
                     title = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.home_todays_classes),
                     badgeText = if (state.todayClasses.isNotEmpty()) "${state.todayClasses.size}" else null,
-                    actionLabel = "Timetable",
+                    actionLabel = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.home_action_timetable),
                     onAction = onOpenTimetable,
                     modifier = Modifier.padding(top = 4.dp)
                 )
@@ -482,12 +492,12 @@ fun HomeScreen(
                             )
                             Column {
                                 Text(
-                                    text = "Sunday — No scheduled classes",
+                                    text = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.home_sunday_title),
                                     style = MaterialTheme.typography.titleSmall,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = "Catch up on notes or review tomorrow's timetable.",
+                                    text = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.home_sunday_sub),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -512,12 +522,12 @@ fun HomeScreen(
                             )
                             Column {
                                 Text(
-                                    text = "No classes scheduled today",
+                                    text = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.home_no_classes_title),
                                     style = MaterialTheme.typography.titleSmall,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = "Tap to add your weekly Mon–Sat timetable.",
+                                    text = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.home_no_classes_sub),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -535,8 +545,8 @@ fun HomeScreen(
             val dueTasks = state.overdueTasks + state.todayTasks
             item {
                 val badge = when {
-                    state.overdueTasks.isNotEmpty() -> "${state.overdueTasks.size} overdue"
-                    dueTasks.isNotEmpty() -> "${dueTasks.size} due"
+                    state.overdueTasks.isNotEmpty() -> androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.home_badge_overdue_count, state.overdueTasks.size)
+                    dueTasks.isNotEmpty() -> androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.home_badge_due_count, dueTasks.size)
                     else -> null
                 }
                 val badgeBg = if (state.overdueTasks.isNotEmpty()) {
@@ -555,7 +565,7 @@ fun HomeScreen(
                     badgeText = badge,
                     badgeContainerColor = badgeBg,
                     badgeContentColor = badgeFg,
-                    actionLabel = "All tasks",
+                    actionLabel = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.home_action_all_tasks),
                     onAction = onOpenTasks,
                     modifier = Modifier.padding(top = 6.dp)
                 )
@@ -578,14 +588,14 @@ fun HomeScreen(
                             )
                             Column {
                                 Text(
-                                    text = "All caught up for today",
+                                    text = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.home_caught_up_title),
                                     style = MaterialTheme.typography.titleSmall,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
-                                val sub = if (state.upcomingTasksCount > 0) {
-                                    "${state.upcomingTasksCount} upcoming ${if (state.upcomingTasksCount == 1) "task" else "tasks"} scheduled."
-                                } else {
-                                    "Tap to add an assignment or reminder."
+                                val sub = when {
+                                    state.upcomingTasksCount == 1 -> androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.home_caught_up_upcoming_one, 1)
+                                    state.upcomingTasksCount > 1 -> androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.home_caught_up_upcoming_many, state.upcomingTasksCount)
+                                    else -> androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.home_caught_up_empty)
                                 }
                                 Text(
                                     text = sub,
@@ -681,7 +691,7 @@ private fun AttendanceSummaryTile(
                 modifier = Modifier.size(16.dp)
             )
             Text(
-                text = "Attendance",
+                text = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.home_tile_attendance),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -705,7 +715,11 @@ private fun AttendanceSummaryTile(
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            text = if (total == 0) "Target $targetPercent% · No logs" else "$present / $total · Target $targetPercent%",
+            text = if (total == 0) {
+                androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.home_target_no_logs, targetPercent)
+            } else {
+                androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.home_attendance_meta, present, total, targetPercent)
+            },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
@@ -733,7 +747,7 @@ private fun NextExamTile(
                 modifier = Modifier.size(16.dp)
             )
             Text(
-                text = "Next Exam",
+                text = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.home_upcoming_exam),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -747,7 +761,7 @@ private fun NextExamTile(
             )
             Spacer(Modifier.height(14.dp))
             Text(
-                text = "No upcoming exams",
+                text = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.home_no_upcoming_exams),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2
@@ -894,9 +908,12 @@ private fun HomeTaskCard(
                 ) {
                     StudyBadge(
                         text = if (isOverdue) {
-                            "Overdue · ${Formatters.formatShortDate(item.task.dueDateEpochDay)}"
+                            androidx.compose.ui.res.stringResource(
+                                com.studysetu.app.R.string.home_task_overdue,
+                                Formatters.formatShortDate(item.task.dueDateEpochDay)
+                            )
                         } else {
-                            "Due today"
+                            androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.home_task_due_today)
                         },
                         containerColor = if (isOverdue) semantic.dangerContainer else MaterialTheme.colorScheme.primaryContainer,
                         contentColor = if (isOverdue) semantic.danger else MaterialTheme.colorScheme.onPrimaryContainer
@@ -986,18 +1003,27 @@ private fun StudyStreakCard(
                 Column {
                     Text(
                         text = when (streak.currentStreakDays) {
-                            0 -> "Start a study streak"
-                            1 -> "1-day study streak"
-                            else -> "${streak.currentStreakDays}-day study streak"
+                            0 -> androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.home_streak_start)
+                            1 -> androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.home_streak_one)
+                            else -> androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.home_streak_many, streak.currentStreakDays)
                         },
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                         color = if (active) contentTint else MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(Modifier.height(2.dp))
                     val sub = when {
-                        streak.studiedToday -> "${StudyToolsCalculators.formatFocusTotal(streak.todayMinutes)} focused today (${streak.todaySessionsCount} ${if (streak.todaySessionsCount == 1) "session" else "sessions"})"
-                        streak.currentStreakDays > 0 -> "Complete a session today to keep it going!"
-                        else -> "Tap to run a 25/5 or 50/10 Pomodoro timer."
+                        streak.studiedToday && streak.todaySessionsCount == 1 -> androidx.compose.ui.res.stringResource(
+                            com.studysetu.app.R.string.home_streak_focused_one,
+                            StudyToolsCalculators.formatFocusTotal(streak.todayMinutes),
+                            1
+                        )
+                        streak.studiedToday -> androidx.compose.ui.res.stringResource(
+                            com.studysetu.app.R.string.home_streak_focused_many,
+                            StudyToolsCalculators.formatFocusTotal(streak.todayMinutes),
+                            streak.todaySessionsCount
+                        )
+                        streak.currentStreakDays > 0 -> androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.home_streak_keep_going)
+                        else -> androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.home_streak_empty_sub)
                     }
                     Text(
                         text = sub,
@@ -1007,7 +1033,7 @@ private fun StudyStreakCard(
                 }
             }
             StudyBadge(
-                text = "Study",
+                text = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.home_streak_badge),
                 containerColor = MaterialTheme.colorScheme.surface,
                 contentColor = MaterialTheme.colorScheme.primary
             )

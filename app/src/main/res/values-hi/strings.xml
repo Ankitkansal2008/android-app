@@ -16,22 +16,81 @@
     <string name="nav_study">अध्ययन</string>
     <string name="nav_tasks">कार्य</string>
 
+    <!-- Overflow Menu & Top Bar -->
+    <string name="cd_open_menu">मेनू खोलें</string>
+    <string name="cd_back">वापस</string>
+    <string name="cd_global_search">खोजें</string>
+    <string name="menu_search_title">खोजें</string>
+    <string name="menu_search_sub">विषय, कार्य, नोट्स और परीक्षाएँ</string>
+    <string name="menu_subjects_title">विषय</string>
+    <string name="menu_subjects_sub">कोर्स, शिक्षक और क्रेडिट</string>
+    <string name="menu_exams_title">परीक्षाएँ</string>
+    <string name="menu_exams_sub">आंतरिक और सेमेस्टर काउंटडाउन</string>
+    <string name="menu_study_plan_title">स्टडी प्लान</string>
+    <string name="menu_study_plan_sub">AI दिन-प्रतिदिन रिवीज़न शेड्यूल</string>
+    <string name="menu_practice_title">क्विज़ और फ्लैशकार्ड</string>
+    <string name="menu_practice_sub">AI MCQ और फ्लिप-कार्ड अभ्यास</string>
+    <string name="menu_revisions_title">रिवीज़न</string>
+    <string name="menu_revisions_sub">स्पेस्ड रिपीटिशन (1/3/7/15 दिन)</string>
+    <string name="menu_analytics_title">विश्लेषण</string>
+    <string name="menu_analytics_sub">पढ़ाई के घंटे, उपस्थिति और अंक</string>
+    <string name="menu_doubt_chat_title">AI डाउट चैट</string>
+    <string name="menu_doubt_chat_sub">Gemini से पूछें और ऑफ़लाइन सहेजें</string>
+    <string name="menu_gpa_title">SGPA / CGPA</string>
+    <string name="menu_gpa_sub">10-पॉइंट सेमेस्टर कैलकुलेटर</string>
+    <string name="menu_marks_title">आंतरिक अंक</string>
+    <string name="menu_marks_sub">टेस्ट 1, टेस्ट 2 और असाइनमेंट औसत</string>
+    <string name="menu_archive_title">सेमेस्टर संग्रह</string>
+    <string name="menu_archive_sub">पुराने सेमेस्टर सहेजें और देखें</string>
+    <string name="menu_notes_title">नोट्स</string>
+    <string name="menu_notes_sub">विषय-वार नोट्स और खोज</string>
+    <string name="menu_reminders_title">रिमाइंडर</string>
+    <string name="menu_reminders_sub">क्लास, परीक्षा और कार्य अलर्ट</string>
+    <string name="menu_settings_title">सेटिंग्स</string>
+    <string name="menu_settings_sub">Gemini API कुंजी और AI सेटअप</string>
+
     <!-- Common -->
     <string name="action_back">वापस</string>
     <string name="action_cancel">रद्द करें</string>
     <string name="action_dismiss">बंद करें</string>
     <string name="action_delete">हटाएँ</string>
+    <string name="action_edit">संपादित करें</string>
+    <string name="action_add">जोड़ें</string>
+    <string name="action_save">सहेजें</string>
+    <string name="action_remove">हटाएँ</string>
     <string name="action_download">डाउनलोड</string>
     <string name="action_open">खोलें</string>
     <string name="action_retry">फिर से प्रयास करें</string>
     <string name="action_remind_later">बाद में याद दिलाएँ</string>
     <string name="action_backup_now">अभी बैकअप लें</string>
     <string name="action_check_updates">अपडेट जाँचें</string>
+    <string name="action_working">जारी है…</string>
+    <string name="action_please_wait">कृपया प्रतीक्षा करें…</string>
+
+    <!-- Days of week -->
+    <string name="day_mon_short">सोम</string>
+    <string name="day_tue_short">मंगल</string>
+    <string name="day_wed_short">बुध</string>
+    <string name="day_thu_short">गुरु</string>
+    <string name="day_fri_short">शुक्र</string>
+    <string name="day_sat_short">शनि</string>
+    <string name="day_sun_short">रवि</string>
+    <string name="day_mon_full">सोमवार</string>
+    <string name="day_tue_full">मंगलवार</string>
+    <string name="day_wed_full">बुधवार</string>
+    <string name="day_thu_full">गुरुवार</string>
+    <string name="day_fri_full">शुक्रवार</string>
+    <string name="day_sat_full">शनिवार</string>
+    <string name="day_sun_full">रविवार</string>
 
     <!-- Settings sections -->
     <string name="settings_title">सेटिंग्स</string>
+    <string name="settings_subtitle">रूप-रंग, भाषा, बैकअप, सिंक और AI कुंजी</string>
     <string name="settings_appearance_title">रूप-रंग</string>
     <string name="settings_appearance_subtitle">डिवाइस थीम अपनाएँ या लाइट / डार्क चुनें।</string>
+    <string name="theme_system">सिस्टम</string>
+    <string name="theme_light">लाइट</string>
+    <string name="theme_dark">डार्क</string>
     <string name="settings_language_title">भाषा</string>
     <string name="settings_language_subtitle">ऐप की भाषा हिन्दी या अंग्रेज़ी में बदलें।</string>
     <string name="settings_sound_haptics_title">ध्वनि और हैप्टिक्स</string>
@@ -39,6 +98,71 @@
     <string name="settings_sound_effects_sub">टैप क्लिक, सफलता चाइम और त्रुटि बज़</string>
     <string name="settings_haptics">वाइब्रेशन / हैप्टिक्स</string>
     <string name="settings_haptics_sub">उपस्थिति, क्विज़ उत्तर और टैप पर स्पर्श</string>
+
+    <!-- Settings: Backup & Restore -->
+    <string name="settings_backup_title">बैकअप और रीस्टोर</string>
+    <string name="settings_backup_subtitle">StudySetu का पूरा डेटा JSON फ़ाइल में एक्सपोर्ट करें या पुराना बैकअप रीस्टोर करें।</string>
+    <string name="settings_backup_export">JSON एक्सपोर्ट</string>
+    <string name="settings_backup_import">JSON इम्पोर्ट</string>
+    <string name="settings_backup_export_success">बैकअप सफलतापूर्वक एक्सपोर्ट हुआ।</string>
+    <string name="settings_backup_export_failed">एक्सपोर्ट विफल: %1$s।</string>
+    <string name="settings_backup_read_failed">बैकअप फ़ाइल पढ़ी नहीं जा सकी: %1$s।</string>
+    <string name="settings_restore_dialog_title">बैकअप रीस्टोर करें?</string>
+    <string name="settings_restore_dialog_message">इससे इस फ़ोन का वर्तमान डेटा चुने गए बैकअप से बदल दिया जाएगा।</string>
+    <string name="settings_restore_exported_label">एक्सपोर्ट समय: %1$s</string>
+    <string name="settings_restore_confirm">रीस्टोर और ओवरराइट</string>
+    <string name="settings_debug_simulate_backup">14-दिन का बैकअप रिमाइंडर टेस्ट करें</string>
+    <string name="settings_debug_simulate_backup_done">पिछला बैकअप 14 दिन पुराना सेट हुआ। रिमाइंडर देखने के लिए होम पर जाएँ।</string>
+
+    <!-- Settings: Cloud Sync -->
+    <string name="settings_sync_title">खाता और क्लाउड सिंक</string>
+    <string name="settings_sync_subtitle">अन्य डिवाइस के लिए वैकल्पिक Supabase बैकअप। बिना लॉगिन के ऐप पूरी तरह ऑफ़लाइन चलता है।</string>
+    <string name="sync_badge_not_configured">इस बिल्ड में कॉन्फ़िगर नहीं है</string>
+    <string name="sync_badge_syncing">सिंक हो रहा है…</string>
+    <string name="sync_badge_offline_later">ऑफ़लाइन — बाद में सिंक होगा</string>
+    <string name="sync_badge_error">सिंक समस्या</string>
+    <string name="sync_badge_signed_in">साइन इन</string>
+    <string name="sync_badge_offline_only">केवल ऑफ़लाइन</string>
+    <string name="sync_last_synced">अंतिम सिंक: %1$s</string>
+    <string name="sync_now">अभी सिंक करें</string>
+    <string name="sync_sign_out">साइन आउट</string>
+    <string name="sync_sign_in">साइन इन</string>
+    <string name="sync_sign_up">साइन अप</string>
+    <string name="sync_signed_in_note">ऑनलाइन होने पर बदलाव अपने आप अपलोड और ऐप खुलने पर डाउनलोड होते हैं। साइन आउट करने पर लोकल डेटा सुरक्षित रहता है।</string>
+    <string name="sync_email_label">ईमेल</string>
+    <string name="sync_password_label">पासवर्ड</string>
+    <string name="sync_password_placeholder">कम से कम 6 अक्षर</string>
+    <string name="cd_show_password">पासवर्ड दिखाएँ</string>
+    <string name="cd_hide_password">पासवर्ड छिपाएँ</string>
+
+    <!-- Settings: Gemini AI -->
+    <string name="settings_ai_title">Gemini AI</string>
+    <string name="settings_ai_subtitle">टाइमटेबल इम्पोर्ट, स्टडी प्लान, क्विज़, फ्लैशकार्ड और डाउट चैट के लिए।</string>
+    <string name="ai_badge_saved">सहेजी गई कुंजी सक्रिय</string>
+    <string name="ai_badge_proxy">मुफ़्त AI प्रॉक्सी सक्रिय (25/दिन)</string>
+    <string name="ai_badge_builtin">बिल्ट-इन कुंजी सक्रिय</string>
+    <string name="ai_badge_none">कोई API कुंजी नहीं</string>
+    <string name="ai_key_label">Gemini API कुंजी</string>
+    <string name="cd_show_key">कुंजी दिखाएँ</string>
+    <string name="cd_hide_key">कुंजी छिपाएँ</string>
+    <string name="ai_key_help">Google AI Studio (aistudio.google.com/apikey) से मुफ़्त कुंजी लें। आपकी कुंजी केवल इस फ़ोन में सुरक्षित रहती है और कभी लॉग नहीं की जाती।</string>
+    <string name="ai_open_studio">Google AI Studio खोलें</string>
+    <string name="ai_open_studio_fallback">ब्राउज़र में aistudio.google.com/apikey खोलें</string>
+    <string name="ai_save_key">कुंजी सहेजें</string>
+    <string name="ai_test_key">कुंजी जाँचें</string>
+    <string name="ai_testing">जाँच जारी…</string>
+    <string name="ai_clear_key">सहेजी गई कुंजी हटाएँ</string>
+    <string name="ai_key_saved_msg">API कुंजी लोकली सहेजी गई</string>
+    <string name="ai_key_cleared_msg">सहेजी गई कुंजी हटाई गई</string>
+    <string name="ai_fallback_note">खाली छोड़ने पर, बिल्ड में मौजूद होने पर बिल्ट-इन कुंजी का उपयोग होता है।</string>
+    <string name="ai_test_valid_title">कुंजी काम कर रही है</string>
+    <string name="ai_test_valid_detail">Gemini ने यह API कुंजी स्वीकार कर ली है।</string>
+    <string name="ai_test_invalid_title">अमान्य कुंजी</string>
+    <string name="ai_test_invalid_missing_detail">Google AI Studio से सही Gemini API कुंजी पेस्ट करके फिर से प्रयास करें।</string>
+    <string name="ai_test_invalid_rejected_detail">Gemini ने यह कुंजी अस्वीकार कर दी। Google AI Studio में दोबारा जाँचें।</string>
+    <string name="ai_test_no_internet_title">इंटरनेट कनेक्शन नहीं है</string>
+    <string name="ai_test_no_internet_detail">Gemini API कुंजी जाँचने के लिए इंटरनेट से कनेक्ट करें।</string>
+    <string name="ai_test_error_title">कुंजी की पुष्टि नहीं हो सकी</string>
 
     <!-- Account delete -->
     <string name="account_delete_button">खाता हटाएँ</string>
@@ -63,6 +187,13 @@
     <string name="settings_about">StudySetu के बारे में</string>
     <string name="settings_about_sub">संस्करण, क्रेडिट्स और अपडेट</string>
     <string name="share_app_text">StudySetu आज़माएँ — कॉलेज छात्रों के लिए ऑफ़लाइन स्टडी प्लानर: टाइमटेबल, उपस्थिति कैलकुलेटर, नोट्स, पोमोडोरो और AI टूल्स: https://github.com/Ankitkansal2008/android-app</string>
+    <string name="share_chooser_title">StudySetu साझा करें</string>
+    <string name="about_description">भारतीय कॉलेज छात्रों के लिए बना ऑफ़लाइन-फ़र्स्ट स्टडी प्लानर — ब्लूप्रिंट डिज़ाइन, उपस्थिति गणित, टाइमटेबल, पोमोडोरो टाइमर, नोट्स और वैकल्पिक Gemini AI व Supabase सिंक के साथ।</string>
+    <string name="about_version_line">संस्करण %1$s · बिल्ड %2$d</string>
+    <string name="about_btn_bug">बग</string>
+    <string name="about_btn_rate">रेट</string>
+    <string name="about_btn_share">शेयर</string>
+    <string name="about_new_version_snackbar">नया संस्करण उपलब्ध है: %1$s</string>
 
     <!-- Banners -->
     <string name="update_banner_title">नया संस्करण उपलब्ध है</string>
@@ -74,16 +205,161 @@
     <string name="backup_reminder_title">बैकअप रिमाइंडर</string>
     <string name="backup_reminder_message">पिछले JSON बैकअप को 14+ दिन हो चुके हैं। डेटा सुरक्षित रखने के लिए एक कॉपी एक्सपोर्ट करें।</string>
 
-    <!-- Info screen titles -->
+    <!-- Info screen titles & subtitles -->
     <string name="title_privacy">गोपनीयता नीति</string>
+    <string name="subtitle_privacy">ऑफ़लाइन-फ़र्स्ट · कोई विज्ञापन नहीं · दिसंबर 2026</string>
     <string name="title_terms">उपयोग की शर्तें</string>
+    <string name="subtitle_terms">StudySetu उपयोग की शर्तें</string>
     <string name="title_about">परिचय</string>
     <string name="title_whats_new">नया क्या है</string>
+    <string name="subtitle_whats_new">वर्तमान संस्करण: v%1$s</string>
     <string name="title_help_faq">सहायता और प्रश्न</string>
+    <string name="subtitle_help_faq">सामान्य प्रश्न और सुझाव</string>
+    <string name="cd_expand_answer">उत्तर खोलें</string>
+    <string name="cd_collapse_answer">उत्तर बंद करें</string>
+
+    <!-- Privacy Policy Content -->
+    <string name="privacy_s1_title">आपके डिवाइस पर संग्रहीत डेटा</string>
+    <string name="privacy_s1_body">StudySetu आपके विषय, टाइमटेबल, उपस्थिति रिकॉर्ड, परीक्षाएँ, कार्य, नोट्स, संलग्न फ़ाइलें, निकाला गया टेक्स्ट, आंतरिक अंक, SGPA/CGPA, पोमोडोरो सत्र, सिलेबस अध्याय, क्विज़, फ्लैशकार्ड, रिवीज़न और AI डाउट चैट इतिहास आपके फ़ोन में Room और निजी स्टोरेज में रखता है। डिफ़ॉल्ट रूप से कुछ भी आपके फ़ोन से बाहर नहीं जाता।</string>
+    <string name="privacy_s2_title">वैकल्पिक Supabase क्लाउड सिंक</string>
+    <string name="privacy_s2_body">खाता लॉगिन पूरी तरह वैकल्पिक है। यदि आप सेटिंग्स में ईमेल और पासवर्ड से साइन इन करते हैं, तो यही डेटा आपके user_id से जुड़ी निजी Supabase तालिकाओं में सिंक होता है। हर तालिका पर Row Level Security लागू है ताकि केवल आपका खाता ही अपना डेटा पढ़ या लिख सके। आप कभी भी साइन आउट या क्लाउड खाता हटा सकते हैं।</string>
+    <string name="privacy_s3_title">Gemini के माध्यम से AI अनुरोध</string>
+    <string name="privacy_s3_body">जब आप स्वयं कोई AI कार्य (टाइमटेबल इम्पोर्ट, स्टडी प्लान, क्विज़, फ्लैशकार्ड, नोट ट्यूटर या डाउट चैट) चलाते हैं, तभी संबंधित प्रॉम्प्ट या चुने गए नोट/छवि पृष्ठ Google Gemini API को भेजे जाते हैं। अपनी API कुंजी सहेजने पर अनुरोध सीधे Gemini को जाते हैं; अन्यथा StudySetu के Cloudflare Worker प्रॉक्सी से जाते हैं, जो केवल अनाम डिवाइस आईडी के अनुसार दैनिक गिनती (25/दिन) रखता है और प्रॉम्प्ट या कुंजी लॉग नहीं करता।</string>
+    <string name="privacy_s4_title">कोई विज्ञापन या ट्रैकिंग नहीं</string>
+    <string name="privacy_s4_body">StudySetu में शून्य विज्ञापन, शून्य थर्ड-पार्टी एनालिटिक्स SDK और शून्य बैकग्राउंड ट्रैकिंग है। अपडेट जाँच दिन में केवल एक बार GitHub की पब्लिक रिलीज़ API से नवीनतम संस्करण टैग की तुलना करती है।</string>
+
+    <!-- Terms Content -->
+    <string name="terms_s1_title">StudySetu का उपयोग</string>
+    <string name="terms_s1_body">StudySetu छात्रों के लिए एक मुफ़्त ऑफ़लाइन-फ़र्स्ट स्टडी प्लानर है। परीक्षा तिथियों, उपस्थिति नियमों और ग्रेड की पुष्टि अपने कॉलेज के आधिकारिक रिकॉर्ड से करना आपकी ज़िम्मेदारी है।</string>
+    <string name="terms_s2_title">AI द्वारा बनाई गई सामग्री</string>
+    <string name="terms_s2_body">Gemini द्वारा बनाए गए टाइमटेबल इम्पोर्ट, स्टडी प्लान, क्विज़, फ्लैशकार्ड और उत्तर कभी-कभी त्रुटिपूर्ण हो सकते हैं। सहेजने से पहले प्रीव्यू अवश्य जाँचें और पढ़ाई के उत्तर अपनी पुस्तक या शिक्षक से सत्यापित करें।</string>
+    <string name="terms_s3_title">आपका डेटा और बैकअप</string>
+    <string name="terms_s3_body">StudySetu में जोड़े गए सभी डेटा का पूरा स्वामित्व आपका है। ऐप हटाने या फ़ोन बदलने से पहले सेटिंग्स से नियमित रूप से JSON बैकअप एक्सपोर्ट करने की सलाह दी जाती है।</string>
+    <string name="terms_s4_title">वैकल्पिक क्लाउड सेवाएँ</string>
+    <string name="terms_s4_body">क्लाउड सिंक (Supabase) और मुफ़्त AI प्रॉक्सी (Cloudflare Worker) सर्वोत्तम प्रयास के आधार पर उपलब्ध हैं और इनमें दैनिक सीमा या अस्थायी रुकावट हो सकती है। मुख्य ऑफ़लाइन सुविधाएँ फिर भी हमेशा चलती रहेंगी।</string>
+
+    <!-- What's New Changelog -->
+    <string name="changelog_v18_tag">आवश्यक</string>
+    <string name="changelog_v18_h1">डाउनलोड बैनर के साथ दैनिक इन-ऐप GitHub अपडेट जाँच</string>
+    <string name="changelog_v18_h2">गोपनीयता नीति, उपयोग की शर्तें, परिचय, नया क्या है और सहायता / FAQ स्क्रीन</string>
+    <string name="changelog_v18_h3">सेटिंग्स में क्लाउड खाता हटाने का विकल्प (लोकल डेटा सुरक्षित रहता है)</string>
+    <string name="changelog_v18_h4">सेटिंग्स में लाइव हिन्दी / अंग्रेज़ी भाषा टॉगल</string>
+    <string name="changelog_v18_h5">बग रिपोर्ट (GitHub Issues), रेट / शेयर ऐप और एक्सेसिबिलिटी सुधार</string>
+    <string name="changelog_v18_h6">14-दिन का JSON बैकअप रिमाइंडर बैनर</string>
+    <string name="changelog_v17_tag">पॉलिश</string>
+    <string name="changelog_v17_h1">नोटिफिकेशन व्याख्या के साथ 4-स्लाइड पहली-बार ऑनबोर्डिंग</string>
+    <string name="changelog_v17_h2">सेटिंग्स में टॉगल करने योग्य ध्वनि प्रभाव और हैप्टिक्स</string>
+    <string name="changelog_v17_h3">शिमर स्केलेटन, AI लोडिंग बैनर, स्मूथ एनिमेशन और पुल-टू-रिफ़्रेश</string>
+    <string name="changelog_v17_h4">ब्लूप्रिंट एडाप्टिव आइकन, स्प्लैश स्क्रीन और लॉन्ग-प्रेस ऐप शॉर्टकट</string>
+    <string name="changelog_v16_tag">ब्लूप्रिंट</string>
+    <string name="changelog_v16_h1">लाइट और डार्क ब्लूप्रिंट ड्राफ्टिंग ग्रिड (60dp सेल, 1dp रेखाएँ)</string>
+    <string name="changelog_v16_h2">4dp किनारे, 1dp बॉर्डर, Barlow Condensed शीर्षक और मोनोस्पेस लेबल</string>
+    <string name="changelog_v15_tag">डिज़ाइन सिस्टम</string>
+    <string name="changelog_v15_h1">एकीकृत 8/16/24dp स्पेसिंग स्केल और केवल Material Rounded आइकन</string>
+    <string name="changelog_v15_h2">सभी सूची स्क्रीन पर लोडिंग, खाली और त्रुटि स्थितियाँ</string>
+    <string name="changelog_v14_tag">शेयर और खोज</string>
+    <string name="changelog_v14_h1">साप्ताहिक टाइमटेबल PNG एक्सपोर्ट, Google Calendar .ics सिंक और ग्लोबल ऑफ़लाइन खोज</string>
+
+    <!-- FAQ -->
+    <string name="faq_q1">क्या StudySetu बिना लॉगिन के ऑफ़लाइन चलता है?</string>
+    <string name="faq_a1">हाँ। विषय, टाइमटेबल, उपस्थिति, परीक्षाएँ, कार्य, नोट्स, अंक, GPA, पोमोडोरो सत्र, क्विज़, फ्लैशकार्ड, रिवीज़न और चैट आपके फ़ोन में Room में लोकली सहेजे जाते हैं। किसी खाते की आवश्यकता नहीं है।</string>
+    <string name="faq_q2">उपस्थिति स्किप कैलकुलेटर कैसे काम करता है?</string>
+    <string name="faq_a2" formatted="false">कुल या प्रति विषय अपना लक्ष्य % (डिफ़ॉल्ट 75%) चुनें। लक्ष्य से ऊपर होने पर StudySetu बताता है कि आप कितनी कक्षाएँ सुरक्षित रूप से छोड़ सकते हैं, और नीचे होने पर लक्ष्य तक पहुँचने के लिए लगातार कितनी कक्षाएँ लगानी होंगी।</string>
+    <string name="faq_q3">AI सुविधाएँ कैसे काम करती हैं और दैनिक सीमा क्या है?</string>
+    <string name="faq_a3">AI सुविधाएँ केवल तभी Gemini का उपयोग करती हैं जब आप कोई AI बटन दबाते हैं। सेटिंग्स में अपनी मुफ़्त Google AI Studio कुंजी जोड़ने पर अनुरोध सीधे Gemini को जाते हैं, अन्यथा Cloudflare Worker प्रॉक्सी से (प्रति डिवाइस 25 मुफ़्त अनुरोध प्रति UTC दिन)।</string>
+    <string name="faq_q4">मेरा Supabase खाता हटाने पर क्या होता है?</string>
+    <string name="faq_a4">क्लाउड खाता हटाने पर Supabase पर सिंक किया गया डेटा हट जाता है और आप साइन आउट हो जाते हैं। आपके फ़ोन का पूरा लोकल डेटा सुरक्षित रहता है।</string>
+    <string name="faq_q5">मैं अपने डेटा का बैकअप और रीस्टोर कैसे करूँ?</string>
+    <string name="faq_a5">सेटिंग्स → बैकअप और रीस्टोर → JSON एक्सपोर्ट से पूरी बैकअप फ़ाइल सहेजें। बाद में JSON इम्पोर्ट से इसे सत्यापित कर रीस्टोर करें। 14+ दिन बाद StudySetu आपको हल्का रिमाइंडर दिखाता है।</string>
+    <string name="faq_q6">कुछ फ़ोनों पर रिमाइंडर देर से क्यों आते हैं?</string>
+    <string name="faq_a6">कुछ Android फ़ोन बैटरी बचाने के लिए बैकग्राउंड अलार्म रोक देते हैं। नोटिफिकेशन अनुमति चालू रखें और अलर्ट देर से आएँ तो Android App Info में Unrestricted बैटरी अनुमति दें।</string>
 
     <!-- Home quick access & sections -->
+    <string name="home_loading">डैशबोर्ड लोड हो रहा है…</string>
+    <string name="home_load_error">डैशबोर्ड लोड नहीं हो सका।</string>
+    <string name="home_pill_subjects">विषय</string>
+    <string name="home_pill_subjects_count">विषय (%1$d)</string>
+    <string name="home_pill_exams">परीक्षाएँ</string>
+    <string name="home_pill_gpa">SGPA / CGPA</string>
+    <string name="home_pill_reminders">रिमाइंडर</string>
+    <string name="home_pill_study_plan">स्टडी प्लान</string>
+    <string name="home_pill_study_plan_progress">स्टडी प्लान (%1$d/%2$d)</string>
+    <string name="home_pill_quiz_cards">क्विज़ और कार्ड</string>
+    <string name="home_pill_revisions">रिवीज़न</string>
+    <string name="home_pill_revisions_due">रिवीज़न (%1$d)</string>
+    <string name="home_pill_analytics">विश्लेषण</string>
+    <string name="home_pill_doubt_chat">डाउट चैट</string>
+    <string name="home_welcome_title">आपके ऑफ़लाइन प्लानर में स्वागत है</string>
+    <string name="home_welcome_message">टाइमटेबल बनाने, उपस्थिति ट्रैक करने, SGPA/CGPA निकालने और परीक्षा व असाइनमेंट में आगे रहने के लिए अपने विषय जोड़ें।</string>
+    <string name="home_add_first_subject">पहला विषय जोड़ें</string>
+    <string name="home_load_sample">नमूना सेमेस्टर लोड करें</string>
     <string name="home_todays_classes">आज की कक्षाएँ</string>
     <string name="home_due_tasks">बकाया कार्य</string>
+    <string name="home_action_timetable">टाइमटेबल</string>
+    <string name="home_action_all_tasks">सभी कार्य</string>
     <string name="home_upcoming_exam">अगली परीक्षा</string>
     <string name="home_overall_attendance">कुल उपस्थिति</string>
+    <string name="home_tile_attendance">उपस्थिति</string>
+    <string name="home_target_no_logs">लक्ष्य %1$d%% · कोई रिकॉर्ड नहीं</string>
+    <string name="home_attendance_meta">%1$d / %2$d · लक्ष्य %3$d%%</string>
+    <string name="home_no_upcoming_exams">कोई आगामी परीक्षा नहीं</string>
+    <string name="home_sunday_title">रविवार — कोई निर्धारित कक्षा नहीं</string>
+    <string name="home_sunday_sub">नोट्स दोहराएँ या कल का टाइमटेबल देखें।</string>
+    <string name="home_no_classes_title">आज कोई कक्षा निर्धारित नहीं</string>
+    <string name="home_no_classes_sub">साप्ताहिक सोम–शनि टाइमटेबल जोड़ने के लिए टैप करें।</string>
+    <string name="home_badge_overdue_count">%1$d विलंबित</string>
+    <string name="home_badge_due_count">%1$d बकाया</string>
+    <string name="home_caught_up_title">आज के सभी कार्य पूरे हैं</string>
+    <string name="home_caught_up_upcoming_one">%1$d आगामी कार्य निर्धारित है।</string>
+    <string name="home_caught_up_upcoming_many">%1$d आगामी कार्य निर्धारित हैं।</string>
+    <string name="home_caught_up_empty">असाइनमेंट या रिमाइंडर जोड़ने के लिए टैप करें।</string>
+    <string name="home_task_overdue">विलंबित · %1$s</string>
+    <string name="home_task_due_today">आज देय</string>
+    <string name="home_streak_start">स्टडी स्ट्रीक शुरू करें</string>
+    <string name="home_streak_one">1 दिन की स्टडी स्ट्रीक</string>
+    <string name="home_streak_many">%1$d दिन की स्टडी स्ट्रीक</string>
+    <string name="home_streak_focused_one">आज %1$s पढ़ाई (%2$d सत्र)</string>
+    <string name="home_streak_focused_many">आज %1$s पढ़ाई (%2$d सत्र)</string>
+    <string name="home_streak_keep_going">स्ट्रीक बनाए रखने के लिए आज एक सत्र पूरा करें!</string>
+    <string name="home_streak_empty_sub">25/5 या 50/10 पोमोडोरो टाइमर चलाने के लिए टैप करें।</string>
+    <string name="home_streak_badge">अध्ययन</string>
+
+    <!-- Timetable Screen -->
+    <string name="tt_title">टाइमटेबल</string>
+    <string name="tt_subtitle_day">%1$s · दिन दृश्य</string>
+    <string name="tt_subtitle_week_one">सोम – शनि · %1$d कक्षा</string>
+    <string name="tt_subtitle_week_many">सोम – शनि · %1$d कक्षाएँ</string>
+    <string name="tt_mode_day">दिन</string>
+    <string name="tt_mode_week">सप्ताह</string>
+    <string name="tt_import">टाइमटेबल इम्पोर्ट</string>
+    <string name="tt_share_cd">टाइमटेबल PNG साझा करें</string>
+    <string name="tt_share_empty">साझा करने से पहले टाइमटेबल में कक्षाएँ जोड़ें।</string>
+    <string name="tt_share_error">टाइमटेबल साझा नहीं हो सका।</string>
+    <string name="tt_export_error">टाइमटेबल PNG एक्सपोर्ट नहीं हो सका।</string>
+    <string name="tt_add_class">कक्षा जोड़ें</string>
+    <string name="tt_edit_class">कक्षा संपादित करें</string>
+    <string name="tt_delete_class_cd">कक्षा हटाएँ</string>
+    <string name="tt_loading">टाइमटेबल लोड हो रहा है…</string>
+    <string name="tt_load_error">टाइमटेबल लोड नहीं हो सका।</string>
+    <string name="tt_no_subjects_title">विषय जोड़ें या टाइमटेबल इम्पोर्ट करें</string>
+    <string name="tt_no_subjects_msg">अपने विषय स्वयं बनाएँ या AI से टाइमटेबल की फ़ोटो/PDF स्कैन करें (नए विषय अपने आप बन जाएँगे)।</string>
+    <string name="tt_go_to_subjects">विषय खोलें</string>
+    <string name="tt_empty_day_title">%1$s को कोई कक्षा नहीं</string>
+    <string name="tt_empty_day_msg">इस दिन के लेक्चर, ट्यूटोरियल या लैब जोड़ने के लिए \"कक्षा जोड़ें\" दबाएँ।</string>
+    <string name="tt_empty_week_title">आपका सप्ताह खाली है</string>
+    <string name="tt_empty_week_msg">पूरा सोम–शनि टाइमटेबल देखने के लिए कक्षाएँ जोड़ें।</string>
+    <string name="tt_week_hint">संपादित करने या हटाने के लिए किसी भी कक्षा पर टैप करें · सभी दिनों के लिए क्षैतिज स्क्रॉल करें</string>
+    <string name="tt_today_suffix">%1$s · आज</string>
+    <string name="tt_room_prefix">कमरा: %1$s</string>
+    <string name="tt_teacher_prefix">शिक्षक: %1$s</string>
+    <string name="tt_remove_title">कक्षा हटाएँ?</string>
+    <string name="tt_remove_message">%3$s से %1$s (%2$s) हटाएँ?</string>
+    <string name="tt_form_day">दिन</string>
+    <string name="tt_form_start_time">शुरुआत समय</string>
+    <string name="tt_form_end_time">समाप्ति समय</string>
+    <string name="tt_form_room_label">कमरा / लैब (वैकल्पिक)</string>
+    <string name="tt_form_err_subject">कोई विषय चुनें</string>
+    <string name="tt_form_err_time">समाप्ति समय शुरुआत समय के बाद होना चाहिए</string>
+    <string name="tt_picker_start">शुरुआत समय चुनें</string>
+    <string name="tt_picker_end">समाप्ति समय चुनें</string>
 </resources>

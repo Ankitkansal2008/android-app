@@ -160,6 +160,12 @@ class StudyRepository(
         )
     }
 
+    fun simulateBackupOverdue14Days(nowMillis: Long = System.currentTimeMillis()) {
+        val overdueMillis =
+            nowMillis - com.studysetu.app.updates.AppUpdateChecker.BACKUP_REMINDER_INTERVAL_MILLIS - 60_000L
+        preferences.recordBackupCompleted(overdueMillis.coerceAtLeast(1L))
+    }
+
     suspend fun checkForUpdates(
         force: Boolean = false,
         currentVersion: String = com.studysetu.app.BuildConfig.VERSION_NAME,

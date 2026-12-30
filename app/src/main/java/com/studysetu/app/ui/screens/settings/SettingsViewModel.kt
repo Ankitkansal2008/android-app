@@ -131,6 +131,10 @@ class SettingsViewModel(
         repository.recordBackupCompleted()
     }
 
+    fun simulateBackupOverdue14Days() {
+        repository.simulateBackupOverdue14Days()
+    }
+
     fun deleteCloudAccount() {
         viewModelScope.launch {
             repository.deleteCloudAccount()
