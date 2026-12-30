@@ -1,7 +1,10 @@
 package com.studysetu.app.ui.theme
 
 import android.content.Context
+import android.content.ContextWrapper
+import android.content.res.AssetManager
 import android.content.res.Configuration
+import android.content.res.Resources
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -13,6 +16,11 @@ import java.util.Locale
 /**
  * Applies the user's selected Hindi / English locale dynamically to Compose
  * stringResource() lookups without recreating the Activity.
+ *
+ * Wraps the original Context in a [ContextWrapper] instead of passing the raw
+ * [Context.createConfigurationContext] result so Activity-based owners
+ * (ActivityResultRegistryOwner, OnBackPressedDispatcherOwner, startActivity)
+ * remain intact in the ContextWrapper chain.
  */
 @Composable
 fun ProvideAppLanguage(
@@ -28,11 +36,20 @@ fun ProvideAppLanguage(
         }
     }
     val localizedContext: Context = remember(baseContext, localizedConfig) {
-        baseContext.createConfigurationContext(localizedConfig)
+        val configContext = baseContext.createConfigurationContext(localizedConfig)
+        LocalizedContextWrapper(baseContext, configContext)
     }
     CompositionLocalProvider(
         LocalConfiguration provides localizedConfig,
         LocalContext provides localizedContext,
         content = content
     )
+}
+
+private class LocalizedContextWrapper(
+    base: Context,
+    private val localizedResourcesContext: Context
+) : ContextWrapper(base) {
+    override fun getResources(): Resources = localizedResourcesContext.resources
+    override fun getAssets(): AssetManager = localizedResourcesContext.assets
 }
