@@ -82,6 +82,7 @@ import com.studysetu.app.util.StudyCalculators
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import kotlin.math.roundToInt
+import com.studysetu.app.ui.theme.blueprintBackground
 
 private sealed class TargetDialogState {
     data object Overall : TargetDialogState()
@@ -123,7 +124,8 @@ fun AttendanceScreen(
     val today = remember { LocalDate.now() }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        modifier = Modifier.blueprintBackground(),
+        containerColor = Color.Transparent,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             StudyTopBar(
@@ -183,7 +185,7 @@ fun AttendanceScreen(
                 item {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(4.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                         onClick = { showDatePicker = true }
@@ -715,7 +717,7 @@ private fun SkipCalculatorBanner(
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(4.dp),
         color = bg
     ) {
         Text(
@@ -733,7 +735,7 @@ private fun TargetChipButton(
     onClick: () -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(4.dp),
         color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f),
         onClick = onClick
     ) {
@@ -931,7 +933,7 @@ private fun AttendanceHistorySheet(
             ) {
                 items(records, key = { it.id }) { record ->
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(4.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                     ) {

@@ -50,6 +50,8 @@ import com.studysetu.app.ui.components.StudyBadge
 import com.studysetu.app.ui.components.StudyCard
 import com.studysetu.app.ui.theme.StudyTheme
 import com.studysetu.app.util.PlainTextFormatter
+import androidx.compose.ui.graphics.Color
+import com.studysetu.app.ui.theme.blueprintBackground
 
 @Composable
 fun QuizPlayScreen(
@@ -92,7 +94,8 @@ fun QuizPlayScreen(
     val optionLabels = remember { listOf("A", "B", "C", "D") }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        modifier = Modifier.blueprintBackground(),
+        containerColor = Color.Transparent,
         topBar = {
             StudyBackTopBar(
                 title = data.quiz.title,
@@ -159,7 +162,7 @@ fun QuizPlayScreen(
                         val isSelected = selectedOpt == idx
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(4.dp),
                             color = if (isSelected) {
                                 MaterialTheme.colorScheme.primaryContainer
                             } else {
@@ -183,7 +186,7 @@ fun QuizPlayScreen(
                                 horizontalArrangement = Arrangement.spacedBy(16.dp)
                             ) {
                                 Surface(
-                                    shape = RoundedCornerShape(8.dp),
+                                    shape = RoundedCornerShape(4.dp),
                                     color = if (isSelected) {
                                         MaterialTheme.colorScheme.primary
                                     } else {
@@ -428,7 +431,7 @@ private fun ReviewQuestionCard(
         Spacer(Modifier.height(8.dp))
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(8.dp),
+            shape = RoundedCornerShape(4.dp),
             color = MaterialTheme.colorScheme.surfaceContainerLow
         ) {
             Text(

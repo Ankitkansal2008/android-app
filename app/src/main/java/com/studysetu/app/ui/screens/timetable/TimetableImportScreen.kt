@@ -79,6 +79,8 @@ import com.studysetu.app.ui.components.StudyCard
 import com.studysetu.app.ui.components.StudyTimePickerDialog
 import com.studysetu.app.ui.theme.StudyTheme
 import com.studysetu.app.util.Formatters
+import androidx.compose.ui.graphics.Color
+import com.studysetu.app.ui.theme.blueprintBackground
 
 @Composable
 fun TimetableImportScreen(
@@ -114,8 +116,8 @@ fun TimetableImportScreen(
     }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        modifier = Modifier.imePadding(),
+        containerColor = Color.Transparent,
+        modifier = Modifier.blueprintBackground().imePadding(),
         topBar = {
             StudyBackTopBar(
                 title = "Import timetable",
@@ -727,7 +729,7 @@ private fun DraftClassCard(
                     ) {
                         if (draft.room.isNotBlank()) {
                             Surface(
-                                shape = RoundedCornerShape(8.dp),
+                                shape = RoundedCornerShape(4.dp),
                                 color = MaterialTheme.colorScheme.secondaryContainer
                             ) {
                                 Row(

@@ -104,7 +104,7 @@ class StudyAndAiScreensUiTest {
 
     private fun awaitText(text: String, substring: Boolean = false) {
         awaitCondition {
-            composeRule.onAllNodes(hasText(text, substring = substring), useUnmergedTree = false)
+            composeRule.onAllNodes(hasText(text, substring = substring, ignoreCase = true), useUnmergedTree = false)
                 .fetchSemanticsNodes()
                 .isNotEmpty()
         }
@@ -156,7 +156,7 @@ class StudyAndAiScreensUiTest {
                 )
             }
         }
-        composeRule.onNodeWithText("Add subjects first").assertIsDisplayed()
+        composeRule.onNodeWithText("Add subjects first", ignoreCase = true).assertIsDisplayed()
 
         runBlocking {
             repository.addSubject("OS", "", 4)
@@ -283,7 +283,7 @@ class StudyAndAiScreensUiTest {
                 AnalyticsScreen(viewModel = vm, onBack = {})
             }
         }
-        composeRule.onNodeWithText("Analytics").assertIsDisplayed()
+        composeRule.onNodeWithText("Analytics", ignoreCase = true).assertIsDisplayed()
         awaitText("Study hours per subject", substring = true)
         awaitText("Attendance trend", substring = true)
         awaitText("Chapters completed", substring = true)

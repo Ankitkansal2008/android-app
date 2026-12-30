@@ -71,6 +71,8 @@ import com.studysetu.app.util.Formatters
 import com.studysetu.app.util.IndianGradeScale
 import com.studysetu.app.util.SemesterGpaSummary
 import kotlinx.coroutines.launch
+import androidx.compose.ui.graphics.Color
+import com.studysetu.app.ui.theme.blueprintBackground
 
 @Composable
 fun GpaScreen(
@@ -88,8 +90,8 @@ fun GpaScreen(
     var showImportDialog by remember { mutableStateOf(false) }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        modifier = Modifier.imePadding(),
+        containerColor = Color.Transparent,
+        modifier = Modifier.blueprintBackground().imePadding(),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             StudyBackTopBar(
@@ -154,7 +156,7 @@ fun GpaScreen(
             // Compact 10-point scale legend
             item {
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(4.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                 ) {
@@ -341,7 +343,7 @@ private fun SemesterCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(4.dp),
                     color = MaterialTheme.colorScheme.secondaryContainer
                 ) {
                     Text(
@@ -381,7 +383,7 @@ private fun SemesterCard(
 
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(8.dp),
+                shape = RoundedCornerShape(4.dp),
                 color = MaterialTheme.colorScheme.surface,
                 onClick = { onEditEntry(entry) }
             ) {

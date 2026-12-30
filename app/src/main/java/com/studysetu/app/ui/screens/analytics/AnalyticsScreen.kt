@@ -1,5 +1,6 @@
 package com.studysetu.app.ui.screens.analytics
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,6 +29,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
@@ -39,13 +41,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.studysetu.app.ui.components.StudyBackTopBar
 import com.studysetu.app.ui.components.StudyBadge
 import com.studysetu.app.ui.components.StudyCard
+import com.studysetu.app.ui.theme.StudyBlueprint
 import com.studysetu.app.ui.theme.StudyTheme
+import com.studysetu.app.ui.theme.blueprintBackground
 import com.studysetu.app.util.AttendanceTrendPoint
 import com.studysetu.app.util.Formatters
 import com.studysetu.app.util.QuizScoreBar
 import com.studysetu.app.util.StudyToolsCalculators
 import com.studysetu.app.util.SubjectStudyBar
 import com.studysetu.app.util.SubjectSyllabusProgress
+import java.util.Locale
 import kotlin.math.roundToInt
 
 @Composable
@@ -56,7 +61,8 @@ fun AnalyticsScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        modifier = Modifier.blueprintBackground(),
+        containerColor = Color.Transparent,
         topBar = {
             StudyBackTopBar(
                 title = "Analytics",
@@ -187,7 +193,7 @@ private fun StudyHoursChartCard(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                text = "Study hours per subject",
+                text = "STUDY HOURS PER SUBJECT",
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface
             )
@@ -230,10 +236,10 @@ private fun StudyHoursChartCard(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(10.dp)
-                                .clip(RoundedCornerShape(5.dp)),
+                                .clip(RoundedCornerShape(4.dp)),
                             color = MaterialTheme.colorScheme.primary,
                             trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                            strokeCap = StrokeCap.Round
+                            strokeCap = StrokeCap.Butt
                         )
                     }
                 }
@@ -259,7 +265,7 @@ private fun AttendanceTrendChartCard(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                text = "Attendance trend",
+                text = "ATTENDANCE TREND",
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface
             )
@@ -335,7 +341,7 @@ private fun AttendanceTrendChartCard(
                     drawPath(
                         path = linePath,
                         color = lineColor,
-                        style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round)
+                        style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Butt)
                     )
                 }
 
@@ -382,7 +388,7 @@ private fun ChaptersCompletedCard(
 
     StudyCard {
         Text(
-            text = "Chapters completed",
+            text = "CHAPTERS COMPLETED",
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface
         )
@@ -406,14 +412,14 @@ private fun ChaptersCompletedCard(
                             startAngle = 0f,
                             sweepAngle = 360f,
                             useCenter = false,
-                            style = Stroke(width = stroke, cap = StrokeCap.Round)
+                            style = Stroke(width = stroke, cap = StrokeCap.Butt)
                         )
                         drawArc(
                             color = if ((percentage ?: 0f) >= 100f) semantic.good else primary,
                             startAngle = -90f,
                             sweepAngle = ((percentage ?: 0f) / 100f).coerceIn(0f, 1f) * 360f,
                             useCenter = false,
-                            style = Stroke(width = stroke, cap = StrokeCap.Round)
+                            style = Stroke(width = stroke, cap = StrokeCap.Butt)
                         )
                     }
                     Text(
@@ -455,10 +461,10 @@ private fun ChaptersCompletedCard(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(6.dp)
-                                    .clip(RoundedCornerShape(3.dp)),
+                                    .clip(RoundedCornerShape(2.dp)),
                                 color = if ((subj.percentage ?: 0f) >= 100f) semantic.good else primary,
                                 trackColor = track,
-                                strokeCap = StrokeCap.Round
+                                strokeCap = StrokeCap.Butt
                             )
                         }
                     }
@@ -491,7 +497,7 @@ private fun QuizScoresChartCard(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                text = "Quiz scores",
+                text = "QUIZ SCORES",
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface
             )
@@ -524,7 +530,7 @@ private fun QuizScoresChartCard(
                         color = trackColor,
                         topLeft = Offset(left, 0f),
                         size = Size(barW, h),
-                        cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx())
+                        cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx())
                     )
                     // Score bar
                     val fillH = (item.percent / 100f).coerceIn(0f, 1f) * h
@@ -533,7 +539,7 @@ private fun QuizScoresChartCard(
                         color = color,
                         topLeft = Offset(left, h - fillH),
                         size = Size(barW, fillH),
-                        cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx())
+                        cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx())
                     )
                 }
             }
@@ -570,8 +576,9 @@ private fun QuizScoresChartCard(
 private fun EmptyChartHint(message: String) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow
+        shape = RoundedCornerShape(4.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(StudyBlueprint.borderWidth, MaterialTheme.colorScheme.outline)
     ) {
         Text(
             text = message,

@@ -53,32 +53,32 @@ object TimetablePngExporter {
     )
 
     private val lightPalette = ExportPalette(
-        background = Color.parseColor("#F7F9F8"),
+        background = Color.parseColor("#F2F6FB"),
         cardSurface = Color.parseColor("#FFFFFF"),
-        gridLine = Color.parseColor("#DDE5E2"),
-        titleText = Color.parseColor("#162120"),
-        secondaryText = Color.parseColor("#546461"),
-        headerBg = Color.parseColor("#E8F2F1"),
+        gridLine = Color.parseColor("#B7C8E2"),
+        titleText = Color.parseColor("#0A204A"),
+        secondaryText = Color.parseColor("#51648A"),
+        headerBg = Color.parseColor("#E6EEF9"),
         blocks = listOf(
-            BlockColors(Color.parseColor("#D8ECEB"), Color.parseColor("#0A3636"), Color.parseColor("#1A6B6B")),
-            BlockColors(Color.parseColor("#E8EEED"), Color.parseColor("#1F2B2A"), Color.parseColor("#4A5756")),
-            BlockColors(Color.parseColor("#CFE6E5"), Color.parseColor("#0A3636"), Color.parseColor("#1A6B6B")),
-            BlockColors(Color.parseColor("#F0F4F3"), Color.parseColor("#1F2B2A"), Color.parseColor("#5C6665"))
+            BlockColors(Color.parseColor("#E2ECFC"), Color.parseColor("#0A204A"), Color.parseColor("#1F6FEB")),
+            BlockColors(Color.parseColor("#EAF0FA"), Color.parseColor("#0A204A"), Color.parseColor("#3E557D")),
+            BlockColors(Color.parseColor("#D6E4FA"), Color.parseColor("#0A204A"), Color.parseColor("#1F6FEB")),
+            BlockColors(Color.parseColor("#F2F6FB"), Color.parseColor("#0A204A"), Color.parseColor("#51648A"))
         )
     )
 
     private val darkPalette = ExportPalette(
-        background = Color.parseColor("#101515"),
-        cardSurface = Color.parseColor("#171E1E"),
-        gridLine = Color.parseColor("#273332"),
-        titleText = Color.parseColor("#E3EBE9"),
-        secondaryText = Color.parseColor("#A2B0AE"),
-        headerBg = Color.parseColor("#1D2727"),
+        background = Color.parseColor("#0A204A"),
+        cardSurface = Color.parseColor("#0E2A5C"),
+        gridLine = Color.parseColor("#2C4E8E"),
+        titleText = Color.parseColor("#E8F0FF"),
+        secondaryText = Color.parseColor("#9FB7D8"),
+        headerBg = Color.parseColor("#153670"),
         blocks = listOf(
-            BlockColors(Color.parseColor("#164A4A"), Color.parseColor("#D0ECEB"), Color.parseColor("#79C4C2")),
-            BlockColors(Color.parseColor("#232E2D"), Color.parseColor("#DDE6E4"), Color.parseColor("#9EB0AE")),
-            BlockColors(Color.parseColor("#1A3D3D"), Color.parseColor("#D0ECEB"), Color.parseColor("#79C4C2")),
-            BlockColors(Color.parseColor("#1D2625"), Color.parseColor("#D9E2E0"), Color.parseColor("#8C9E9C"))
+            BlockColors(Color.parseColor("#143D78"), Color.parseColor("#E8F0FF"), Color.parseColor("#6FD3FF")),
+            BlockColors(Color.parseColor("#133368"), Color.parseColor("#E8F0FF"), Color.parseColor("#9FB7D8")),
+            BlockColors(Color.parseColor("#184487"), Color.parseColor("#E8F0FF"), Color.parseColor("#6FD3FF")),
+            BlockColors(Color.parseColor("#112C5B"), Color.parseColor("#DCE8FC"), Color.parseColor("#8AA6CE"))
         )
     )
 
@@ -94,6 +94,7 @@ object TimetablePngExporter {
         isDarkTheme: Boolean = false
     ): Bitmap {
         val palette = if (isDarkTheme) darkPalette else lightPalette
+        val bgGridColor = if (isDarkTheme) Color.parseColor("#143773") else Color.parseColor("#DCE6F4")
         val (startHour, endHour) = computeHourBounds(entries)
         val totalHours = (endHour - startHour).coerceAtLeast(1)
         val gridWidth = CANVAS_WIDTH - (PADDING * 2) - TIME_GUTTER_WIDTH
@@ -104,39 +105,60 @@ object TimetablePngExporter {
         val bitmap = Bitmap.createBitmap(CANVAS_WIDTH, canvasHeight, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
 
-        // Background
+        // Blueprint background + subtle 60px drafting grid
         canvas.drawColor(palette.background)
+        val bgGridPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = bgGridColor
+            strokeWidth = 2f
+        }
+        var gx = 0f
+        while (gx <= CANVAS_WIDTH) {
+            canvas.drawLine(gx, 0f, gx, canvasHeight.toFloat(), bgGridPaint)
+            gx += 60f
+        }
+        var gy = 0f
+        while (gy <= canvasHeight) {
+            canvas.drawLine(0f, gy, CANVAS_WIDTH.toFloat(), gy, bgGridPaint)
+            gy += 60f
+        }
 
         val gridLeft = PADDING + TIME_GUTTER_WIDTH
         val gridTop = PADDING + HEADER_HEIGHT + DAY_HEADER_HEIGHT
         val gridRight = gridLeft + gridWidth
         val gridBottom = gridTop + gridHeight
 
-        // Card backdrop behind the whole table
+        // Card backdrop behind the whole table (crisp 6px blueprint corners + 1dp/2px border)
         val cardRect = RectF(PADDING, PADDING + HEADER_HEIGHT, CANVAS_WIDTH - PADDING, gridBottom)
         val cardPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = palette.cardSurface }
-        canvas.drawRoundRect(cardRect, 20f, 20f, cardPaint)
+        canvas.drawRoundRect(cardRect, 8f, 8f, cardPaint)
+        val cardBorderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = palette.gridLine
+            style = Paint.Style.STROKE
+            strokeWidth = 2f
+        }
+        canvas.drawRoundRect(cardRect, 8f, 8f, cardBorderPaint)
 
-        // Header text
+        // Header text (condensed uppercase feel + monospace meta)
         val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = palette.titleText
             textSize = 44f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            letterSpacing = 0.04f
         }
         val subtitlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = palette.secondaryText
-            textSize = 24f
-            typeface = Typeface.DEFAULT
+            textSize = 22f
+            typeface = Typeface.MONOSPACE
         }
-        canvas.drawText("StudySetu · Weekly Timetable", PADDING, PADDING + 52f, titlePaint)
+        canvas.drawText("STUDYSETU · WEEKLY TIMETABLE", PADDING, PADDING + 52f, titlePaint)
         val subtitleText = buildString {
-            append("Mon – Sat · ")
+            append("MON – SAT · ")
             append(entries.size)
-            append(if (entries.size == 1) " class" else " classes")
+            append(if (entries.size == 1) " CLASS" else " CLASSES")
             val subjectCount = entries.map { it.entry.subjectId }.distinct().size
             if (subjectCount > 0) {
                 append(" · $subjectCount ")
-                append(if (subjectCount == 1) "subject" else "subjects")
+                append(if (subjectCount == 1) "SUBJECT" else "SUBJECTS")
             }
         }
         canvas.drawText(subtitleText, PADDING, PADDING + 92f, subtitlePaint)
@@ -144,19 +166,18 @@ object TimetablePngExporter {
         // Day header background strip
         val headerStripRect = RectF(PADDING, PADDING + HEADER_HEIGHT, CANVAS_WIDTH - PADDING, gridTop)
         val headerBgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = palette.headerBg }
-        canvas.drawRoundRect(headerStripRect, 20f, 20f, headerBgPaint)
-        // Flatten bottom corners of header strip
-        canvas.drawRect(PADDING, gridTop - 20f, CANVAS_WIDTH - PADDING, gridTop, headerBgPaint)
+        canvas.drawRoundRect(headerStripRect, 8f, 8f, headerBgPaint)
+        canvas.drawRect(PADDING, gridTop - 8f, CANVAS_WIDTH - PADDING, gridTop, headerBgPaint)
 
         val dayLabelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = palette.titleText
-            textSize = 24f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            textSize = 22f
+            typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
             textAlign = Paint.Align.CENTER
         }
         for (day in 1..6) {
             val colCenterX = gridLeft + ((day - 1) + 0.5f) * dayColWidth
-            canvas.drawText(Formatters.dayShortLabel(day), colCenterX, PADDING + HEADER_HEIGHT + 38f, dayLabelPaint)
+            canvas.drawText(Formatters.dayShortLabel(day).uppercase(), colCenterX, PADDING + HEADER_HEIGHT + 38f, dayLabelPaint)
         }
 
         // Grid lines and hour labels
@@ -166,7 +187,8 @@ object TimetablePngExporter {
         }
         val hourPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = palette.secondaryText
-            textSize = 20f
+            textSize = 18f
+            typeface = Typeface.MONOSPACE
             textAlign = Paint.Align.RIGHT
         }
         for (h in 0..totalHours) {
@@ -188,7 +210,7 @@ object TimetablePngExporter {
             style = Paint.Style.STROKE
             strokeWidth = 2.5f
         }
-        canvas.drawRoundRect(cardRect, 20f, 20f, borderPaint)
+        canvas.drawRoundRect(cardRect, 8f, 8f, borderPaint)
 
         // Class blocks
         val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -217,12 +239,12 @@ object TimetablePngExporter {
             val blockColors = palette.blocks[abs(item.entry.subjectId.toInt()) % palette.blocks.size]
 
             fillPaint.color = blockColors.container
-            canvas.drawRoundRect(blockRect, 12f, 12f, fillPaint)
+            canvas.drawRoundRect(blockRect, 6f, 6f, fillPaint)
 
             // Left accent stripe
             accentPaint.color = blockColors.accent
             val stripeRect = RectF(left, top, left + 7f, bottom)
-            canvas.drawRoundRect(stripeRect, 6f, 6f, accentPaint)
+            canvas.drawRoundRect(stripeRect, 2f, 2f, accentPaint)
 
             val textX = left + 16f
             val availableWidth = (right - textX - 8f).coerceAtLeast(24f)

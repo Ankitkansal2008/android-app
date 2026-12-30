@@ -56,6 +56,8 @@ import com.studysetu.app.util.GlobalSearchFilter
 import com.studysetu.app.util.SearchNoteHit
 import com.studysetu.app.util.StudyCalculators
 import java.time.LocalDate
+import androidx.compose.ui.graphics.Color
+import com.studysetu.app.ui.theme.blueprintBackground
 
 @Composable
 fun GlobalSearchScreen(
@@ -69,8 +71,8 @@ fun GlobalSearchScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        modifier = Modifier.imePadding(),
+        containerColor = Color.Transparent,
+        modifier = Modifier.blueprintBackground().imePadding(),
         topBar = {
             StudyBackTopBar(
                 title = "Search",

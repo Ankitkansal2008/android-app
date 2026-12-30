@@ -78,6 +78,7 @@ import com.studysetu.app.ui.theme.StudyTheme
 import com.studysetu.app.util.Formatters
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import com.studysetu.app.ui.theme.blueprintBackground
 
 private enum class TaskBucket { OVERDUE, TODAY, UPCOMING, COMPLETED }
 
@@ -114,9 +115,9 @@ fun TasksScreen(
     val pendingTotal = state.grouped.overdue.size + state.grouped.today.size + state.grouped.upcoming.size
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        modifier = Modifier.imePadding(),
+        modifier = Modifier.blueprintBackground().imePadding(),
         topBar = {
             StudyTopBar(
                 title = "Tasks",
@@ -304,7 +305,7 @@ fun TasksScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(top = 10.dp),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(4.dp),
                             color = MaterialTheme.colorScheme.surfaceContainerLow,
                             onClick = { showCompleted = !showCompleted }
                         ) {
@@ -460,7 +461,7 @@ private fun TaskCountChip(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(4.dp),
         color = containerColor.copy(alpha = 0.72f)
     ) {
         Column(

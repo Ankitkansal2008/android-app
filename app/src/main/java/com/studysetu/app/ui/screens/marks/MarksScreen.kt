@@ -49,6 +49,8 @@ import com.studysetu.app.ui.components.StudyLoadingState
 import com.studysetu.app.ui.theme.StudyTheme
 import com.studysetu.app.util.Formatters
 import com.studysetu.app.util.MarksCalculator
+import androidx.compose.ui.graphics.Color
+import com.studysetu.app.ui.theme.blueprintBackground
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -62,8 +64,8 @@ fun MarksScreen(
     var editingItem by remember { mutableStateOf<SubjectMarksItem?>(null) }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        modifier = Modifier.imePadding(),
+        containerColor = Color.Transparent,
+        modifier = Modifier.blueprintBackground().imePadding(),
         topBar = {
             StudyBackTopBar(
                 title = "Internal Marks",

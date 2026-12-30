@@ -96,21 +96,22 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import kotlin.math.abs
+import com.studysetu.app.ui.theme.blueprintBackground
 
 private data class SubjectBlockColor(val container: Color, val content: Color, val accent: Color)
 
 private val LightBlockPalette = listOf(
-    SubjectBlockColor(Color(0xFFD8ECEB), Color(0xFF0A3636), Color(0xFF1A6B6B)),
-    SubjectBlockColor(Color(0xFFE8EEED), Color(0xFF1F2B2A), Color(0xFF4A5756)),
-    SubjectBlockColor(Color(0xFFCFE6E5), Color(0xFF0A3636), Color(0xFF1A6B6B)),
-    SubjectBlockColor(Color(0xFFF0F4F3), Color(0xFF1F2B2A), Color(0xFF5C6665))
+    SubjectBlockColor(Color(0xFFE2ECFC), Color(0xFF0A204A), Color(0xFF1F6FEB)),
+    SubjectBlockColor(Color(0xFFEAF0FA), Color(0xFF0A204A), Color(0xFF3E557D)),
+    SubjectBlockColor(Color(0xFFD6E4FA), Color(0xFF0A204A), Color(0xFF1F6FEB)),
+    SubjectBlockColor(Color(0xFFF2F6FB), Color(0xFF0A204A), Color(0xFF51648A))
 )
 
 private val DarkBlockPalette = listOf(
-    SubjectBlockColor(Color(0xFF164A4A), Color(0xFFD0ECEB), Color(0xFF79C4C2)),
-    SubjectBlockColor(Color(0xFF232E2D), Color(0xFFDDE6E4), Color(0xFF9EB0AE)),
-    SubjectBlockColor(Color(0xFF1A3D3D), Color(0xFFD0ECEB), Color(0xFF79C4C2)),
-    SubjectBlockColor(Color(0xFF1D2625), Color(0xFFD9E2E0), Color(0xFF8C9E9C))
+    SubjectBlockColor(Color(0xFF143D78), Color(0xFFE8F0FF), Color(0xFF6FD3FF)),
+    SubjectBlockColor(Color(0xFF133368), Color(0xFFE8F0FF), Color(0xFF9FB7D8)),
+    SubjectBlockColor(Color(0xFF184487), Color(0xFFE8F0FF), Color(0xFF6FD3FF)),
+    SubjectBlockColor(Color(0xFF112C5B), Color(0xFFDCE8FC), Color(0xFF8AA6CE))
 )
 
 @Composable
@@ -163,8 +164,8 @@ fun TimetableScreen(
     var previewingEntry by remember { mutableStateOf<TimetableWithSubject?>(null) }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        modifier = Modifier.imePadding(),
+        containerColor = Color.Transparent,
+        modifier = Modifier.blueprintBackground().imePadding(),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             Column {
@@ -266,7 +267,7 @@ fun TimetableScreen(
                 if (state.viewMode == TimetableViewMode.DAY) {
                     TabRow(
                         selectedTabIndex = (state.selectedDay - 1).coerceIn(0, 5),
-                        containerColor = MaterialTheme.colorScheme.background,
+                        containerColor = Color.Transparent,
                         contentColor = MaterialTheme.colorScheme.primary
                     ) {
                         days.forEach { day ->
@@ -547,7 +548,7 @@ private fun TimetableWeekGrid(
                             .width(dayColWidth)
                             .height(38.dp)
                             .padding(horizontal = 3.dp),
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(4.dp),
                         color = if (isToday) {
                             MaterialTheme.colorScheme.primaryContainer
                         } else {
@@ -635,7 +636,7 @@ private fun TimetableWeekGrid(
                                     .fillMaxWidth()
                                     .height(blockHeight)
                                     .offset(y = topOffset),
-                                shape = RoundedCornerShape(8.dp),
+                                shape = RoundedCornerShape(4.dp),
                                 color = colors.container,
                                 border = BorderStroke(1.dp, colors.accent.copy(alpha = 0.35f)),
                                 onClick = { onClassClick(item) }
@@ -744,7 +745,7 @@ private fun TimetableClassCard(
                 ) {
                     if (item.entry.room.isNotBlank()) {
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(4.dp),
                             color = MaterialTheme.colorScheme.secondaryContainer
                         ) {
                             Row(

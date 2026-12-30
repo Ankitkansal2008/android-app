@@ -105,6 +105,8 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import androidx.compose.ui.graphics.Color
+import com.studysetu.app.ui.theme.blueprintBackground
 
 private val noteDateFormatter = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH)
 
@@ -163,9 +165,9 @@ fun NotesScreen(
     }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        modifier = Modifier.imePadding(),
+        modifier = Modifier.blueprintBackground().imePadding(),
         topBar = {
             StudyBackTopBar(
                 title = "Notes",
@@ -258,7 +260,7 @@ fun NotesScreen(
                 if (state.isBusyAttachment) {
                     item {
                         Surface(
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(4.dp),
                             color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -683,7 +685,7 @@ private fun NoteDetailDialog(
 
                 if (item.note.extractedText.isNotBlank()) {
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(4.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                         onClick = { showExtractedText = !showExtractedText },
                         modifier = Modifier.fillMaxWidth()
@@ -834,7 +836,7 @@ private fun NoteDetailDialog(
 
                 aiError?.let { err ->
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(4.dp),
                         color = semantic.warningContainer.copy(alpha = 0.7f),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -902,7 +904,7 @@ private fun AttachmentRowCard(
     }
 
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(4.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         onClick = onOpen,
         modifier = Modifier.fillMaxWidth()
@@ -920,13 +922,13 @@ private fun AttachmentRowCard(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .size(44.dp)
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(RoundedCornerShape(4.dp))
                 )
             } else {
                 Box(
                     modifier = Modifier
                         .size(44.dp)
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(RoundedCornerShape(4.dp))
                         .background(MaterialTheme.colorScheme.primaryContainer),
                     contentAlignment = Alignment.Center
                 ) {

@@ -3,9 +3,10 @@ package com.studysetu.app.ui.theme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Shapes
 
-// Unified corner radius scale across StudySetu (v15 rule 8)
+// StudySetu v16 Blueprint: crisp 4dp corner radius across cards, chips, buttons, and dialogs
 val StudySetuShapes = Shapes(
-    small = RoundedCornerShape(StudyRadius.badge),
+    extraSmall = RoundedCornerShape(StudyRadius.badge),
+    small = RoundedCornerShape(StudyRadius.control),
     medium = RoundedCornerShape(StudyRadius.card),
     large = RoundedCornerShape(StudyRadius.dialog),
     extraLarge = RoundedCornerShape(StudyRadius.dialog)

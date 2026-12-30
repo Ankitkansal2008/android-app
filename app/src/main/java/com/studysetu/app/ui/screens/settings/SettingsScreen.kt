@@ -83,6 +83,8 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import androidx.compose.ui.graphics.Color
+import com.studysetu.app.ui.theme.blueprintBackground
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -148,8 +150,8 @@ fun SettingsScreen(
     }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        modifier = Modifier.imePadding(),
+        containerColor = Color.Transparent,
+        modifier = Modifier.blueprintBackground().imePadding(),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             StudyBackTopBar(

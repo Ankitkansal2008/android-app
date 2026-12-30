@@ -56,6 +56,8 @@ import com.studysetu.app.ui.components.StudyErrorState
 import com.studysetu.app.ui.components.StudyLoadingState
 import com.studysetu.app.ui.theme.StudySpacing
 import kotlinx.coroutines.launch
+import androidx.compose.ui.graphics.Color
+import com.studysetu.app.ui.theme.blueprintBackground
 
 @Composable
 fun SubjectsScreen(
@@ -71,9 +73,9 @@ fun SubjectsScreen(
     var deletingSubject by remember { mutableStateOf<SubjectEntity?>(null) }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        modifier = Modifier.imePadding(),
+        modifier = Modifier.blueprintBackground().imePadding(),
         topBar = {
             StudyBackTopBar(
                 title = "Subjects",

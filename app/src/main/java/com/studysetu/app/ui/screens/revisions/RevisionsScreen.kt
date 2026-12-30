@@ -60,6 +60,7 @@ import com.studysetu.app.ui.theme.StudyTheme
 import com.studysetu.app.util.Formatters
 import com.studysetu.app.util.V7Calculators
 import java.time.LocalDate
+import com.studysetu.app.ui.theme.blueprintBackground
 
 private enum class RevisionBucket { MISSED, DUE_TODAY, UPCOMING, DONE }
 
@@ -76,8 +77,8 @@ fun RevisionsScreen(
     val scheduleText = V7Calculators.formatRevisionIntervals(state.intervals)
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        modifier = Modifier.imePadding(),
+        containerColor = Color.Transparent,
+        modifier = Modifier.blueprintBackground().imePadding(),
         topBar = {
             StudyBackTopBar(
                 title = "Revisions",
@@ -220,7 +221,7 @@ fun RevisionsScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(top = 8.dp),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(4.dp),
                             color = MaterialTheme.colorScheme.surfaceContainerLow,
                             onClick = { showDone = !showDone }
                         ) {
@@ -390,7 +391,7 @@ private fun RevisionCountTile(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(4.dp),
         color = containerColor.copy(alpha = 0.72f)
     ) {
         Column(

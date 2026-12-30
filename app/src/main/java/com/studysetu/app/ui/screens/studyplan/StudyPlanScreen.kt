@@ -82,6 +82,8 @@ import com.studysetu.app.util.Formatters
 import com.studysetu.app.util.PlainTextFormatter
 import java.time.LocalDate
 import kotlin.math.roundToInt
+import androidx.compose.ui.graphics.Color
+import com.studysetu.app.ui.theme.blueprintBackground
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -138,8 +140,8 @@ fun StudyPlanScreen(
     val roundedDays = daysAvailable.roundToInt().coerceIn(1, 60)
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        modifier = Modifier.imePadding(),
+        containerColor = Color.Transparent,
+        modifier = Modifier.blueprintBackground().imePadding(),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             StudyBackTopBar(

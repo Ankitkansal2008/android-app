@@ -97,6 +97,8 @@ import com.studysetu.app.util.PomodoroPhase
 import com.studysetu.app.util.StudyToolsCalculators
 import com.studysetu.app.util.SubjectSyllabusProgress
 import kotlin.math.roundToInt
+import androidx.compose.ui.graphics.Color
+import com.studysetu.app.ui.theme.blueprintBackground
 
 @Composable
 fun StudyScreen(
@@ -152,8 +154,8 @@ fun StudyScreen(
     }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        modifier = Modifier.imePadding(),
+        containerColor = Color.Transparent,
+        modifier = Modifier.blueprintBackground().imePadding(),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             Column {
@@ -614,7 +616,7 @@ private fun StatMiniCard(
 
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(4.dp),
         color = bg,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
@@ -815,7 +817,7 @@ private fun SubjectSyllabusCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(6.dp)
-                .clip(RoundedCornerShape(3.dp)),
+                .clip(RoundedCornerShape(2.dp)),
             color = accent,
             trackColor = MaterialTheme.colorScheme.surfaceVariant,
             strokeCap = StrokeCap.Round

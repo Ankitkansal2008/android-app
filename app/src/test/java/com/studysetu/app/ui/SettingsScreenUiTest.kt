@@ -184,7 +184,7 @@ class SettingsScreenUiTest {
             }
         }
 
-        composeRule.onNodeWithText("Settings").assertIsDisplayed()
+        composeRule.onNodeWithText("Settings", ignoreCase = true).assertIsDisplayed()
         composeRule.onNodeWithText("Gemini API key").assertIsDisplayed()
         composeRule.onNodeWithText("Get a free key from Google AI Studio", substring = true).assertIsDisplayed()
         composeRule.onNodeWithText("Open Google AI Studio").assertIsDisplayed()

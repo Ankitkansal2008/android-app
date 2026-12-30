@@ -70,6 +70,7 @@ import com.studysetu.app.util.Formatters
 import com.studysetu.app.util.StudyCalculators
 import com.studysetu.app.util.StudyStreakSummary
 import com.studysetu.app.util.StudyToolsCalculators
+import com.studysetu.app.ui.theme.blueprintBackground
 
 @Composable
 fun HomeScreen(
@@ -96,7 +97,7 @@ fun HomeScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(modifier = Modifier.fillMaxSize().blueprintBackground()) {
         StudyTopBar(
             title = "StudySetu",
             subtitle = Formatters.formatTodayHeader(state.today),
@@ -461,7 +462,7 @@ private fun QuickAccessPill(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(4.dp),
         color = containerColor,
         onClick = onClick
     ) {
@@ -534,7 +535,7 @@ private fun AttendanceSummaryTile(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(6.dp)
-                .clip(RoundedCornerShape(3.dp)),
+                .clip(RoundedCornerShape(2.dp)),
             color = accent,
             trackColor = MaterialTheme.colorScheme.surfaceVariant,
             strokeCap = StrokeCap.Round
@@ -671,7 +672,7 @@ private fun TodayClassCard(
             }
             if (item.entry.room.isNotBlank()) {
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(4.dp),
                     color = MaterialTheme.colorScheme.secondaryContainer
                 ) {
                     Row(
@@ -786,7 +787,7 @@ private fun StudyStreakCard(
                 Box(
                     modifier = Modifier
                         .size(42.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(4.dp))
                         .background(
                             if (active) MaterialTheme.colorScheme.tertiary.copy(alpha = 0.16f)
                             else MaterialTheme.colorScheme.surfaceVariant

@@ -53,6 +53,8 @@ import com.studysetu.app.ui.components.StudyTimePickerDialog
 import com.studysetu.app.ui.theme.StudyTheme
 import com.studysetu.app.util.Formatters
 import kotlinx.coroutines.launch
+import androidx.compose.ui.graphics.Color
+import com.studysetu.app.ui.theme.blueprintBackground
 
 @Composable
 fun RemindersScreen(
@@ -85,7 +87,8 @@ fun RemindersScreen(
     }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        modifier = Modifier.blueprintBackground(),
+        containerColor = Color.Transparent,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             StudyBackTopBar(

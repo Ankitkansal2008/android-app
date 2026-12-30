@@ -2,67 +2,66 @@ package com.studysetu.app.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// StudySetu v15 palette: ONE brand accent (teal) + calm neutral ramp
-val TealPrimary = Color(0xFF1A6B6B)
-val TealOnPrimary = Color(0xFFFFFFFF)
-val TealPrimaryContainer = Color(0xFFD8ECEB)
-val TealOnPrimaryContainer = Color(0xFF0A3636)
+// StudySetu v16 Blueprint palette — light mode
+val BlueprintLightBackground = Color(0xFFF2F6FB)
+val BlueprintLightGridLine = Color(0xFFDCE6F4)
+val BlueprintLightSurface = Color(0xFFFFFFFF)
+val BlueprintLightSurfaceVariant = Color(0xFFE6EEF9)
+val BlueprintLightBorder = Color(0xFFB7C8E2)
+val BlueprintLightText = Color(0xFF0A204A)
+val BlueprintLightTextSecondary = Color(0xFF51648A)
+val BlueprintLightAccent = Color(0xFF1F6FEB)
+val BlueprintLightOnAccent = Color(0xFFFFFFFF)
+val BlueprintLightAccentContainer = Color(0xFFE2ECFC)
+val BlueprintLightOnAccentContainer = Color(0xFF0A2E6F)
 
-// Neutral secondary & tertiary roles (no competing rainbow accents)
-val NeutralSecondary = Color(0xFF4A5756)
-val NeutralOnSecondary = Color(0xFFFFFFFF)
-val NeutralSecondaryContainer = Color(0xFFE8EEED)
-val NeutralOnSecondaryContainer = Color(0xFF1F2B2A)
+// Light neutral secondary / tertiary roles (single accent + drafting neutrals)
+val BlueprintLightSecondary = Color(0xFF3E557D)
+val BlueprintLightOnSecondary = Color(0xFFFFFFFF)
+val BlueprintLightSecondaryContainer = Color(0xFFE8EFF9)
+val BlueprintLightOnSecondaryContainer = Color(0xFF0A204A)
 
-val NeutralTertiary = Color(0xFF5C6665)
-val NeutralOnTertiary = Color(0xFFFFFFFF)
-val NeutralTertiaryContainer = Color(0xFFEDF1F0)
-val NeutralOnTertiaryContainer = Color(0xFF232E2D)
+val BlueprintLightTertiary = Color(0xFF51648A)
+val BlueprintLightOnTertiary = Color(0xFFFFFFFF)
+val BlueprintLightTertiaryContainer = Color(0xFFEDF2FA)
+val BlueprintLightOnTertiaryContainer = Color(0xFF0A204A)
 
-val LightBackground = Color(0xFFF6F8F7)
-val LightSurface = Color(0xFFFFFFFF)
-val LightSurfaceVariant = Color(0xFFECF0EF)
-val LightOnSurface = Color(0xFF17201F)
-val LightOnSurfaceVariant = Color(0xFF51605E)
-val LightOutline = Color(0xFFC5CFCB)
-val LightOutlineVariant = Color(0xFFDDE4E2)
+// StudySetu v16 Blueprint palette — dark mode
+val BlueprintDarkBackground = Color(0xFF0A204A)
+val BlueprintDarkGridLine = Color(0xFF143773)
+val BlueprintDarkSurface = Color(0xFF0E2A5C)
+val BlueprintDarkSurfaceVariant = Color(0xFF153670)
+val BlueprintDarkBorder = Color(0xFF2C4E8E)
+val BlueprintDarkText = Color(0xFFE8F0FF)
+val BlueprintDarkTextSecondary = Color(0xFF9FB7D8)
+val BlueprintDarkAccent = Color(0xFF6FD3FF)
+val BlueprintDarkOnAccent = Color(0xFF062038)
+val BlueprintDarkAccentContainer = Color(0xFF143D78)
+val BlueprintDarkOnAccentContainer = Color(0xFFE0F6FF)
 
-// Dark theme counterparts — single teal accent + neutrals
-val DarkTealPrimary = Color(0xFF79C4C2)
-val DarkTealOnPrimary = Color(0xFF003535)
-val DarkTealPrimaryContainer = Color(0xFF164A4A)
-val DarkTealOnPrimaryContainer = Color(0xFFD0ECEB)
+// Dark neutral secondary / tertiary roles
+val BlueprintDarkSecondary = Color(0xFF9FB7D8)
+val BlueprintDarkOnSecondary = Color(0xFF062038)
+val BlueprintDarkSecondaryContainer = Color(0xFF133368)
+val BlueprintDarkOnSecondaryContainer = Color(0xFFE8F0FF)
 
-val DarkNeutralSecondary = Color(0xFFB5C2C0)
-val DarkNeutralOnSecondary = Color(0xFF212B2A)
-val DarkNeutralSecondaryContainer = Color(0xFF263130)
-val DarkNeutralOnSecondaryContainer = Color(0xFFDDE6E4)
+val BlueprintDarkTertiary = Color(0xFF8AA6CE)
+val BlueprintDarkOnTertiary = Color(0xFF062038)
+val BlueprintDarkTertiaryContainer = Color(0xFF112F60)
+val BlueprintDarkOnTertiaryContainer = Color(0xFFDCE8FC)
 
-val DarkNeutralTertiary = Color(0xFFAEB9B7)
-val DarkNeutralOnTertiary = Color(0xFF202A29)
-val DarkNeutralTertiaryContainer = Color(0xFF232D2C)
-val DarkNeutralOnTertiaryContainer = Color(0xFFD9E2E0)
-
-val DarkBackground = Color(0xFF101515)
-val DarkSurface = Color(0xFF171E1E)
-val DarkSurfaceVariant = Color(0xFF212A29)
-val DarkOnSurface = Color(0xFFE3EBE9)
-val DarkOnSurfaceVariant = Color(0xFFA2B0AE)
-val DarkOutline = Color(0xFF3A4745)
-val DarkOutlineVariant = Color(0xFF273332)
-
-// Semantic status tones (used strictly for real status alerts: good/warning/error)
-val StatusGood = Color(0xFF1A6B6B)
-val StatusGoodContainer = Color(0xFFD8ECEB)
-val StatusGoodDark = Color(0xFF79C4C2)
-val StatusGoodContainerDark = Color(0xFF164A4A)
+// Semantic status tones (used strictly for real alerts: good/warning/danger)
+val StatusGood = BlueprintLightAccent
+val StatusGoodContainer = BlueprintLightAccentContainer
+val StatusGoodDark = BlueprintDarkAccent
+val StatusGoodContainerDark = BlueprintDarkAccentContainer
 
 val StatusWarning = Color(0xFF8F5D00)
 val StatusWarningContainer = Color(0xFFF7EEDB)
 val StatusWarningDark = Color(0xFFEBC074)
 val StatusWarningContainerDark = Color(0xFF3E2D0F)
 
-val StatusDanger = Color(0xFFA63A3A)
-val StatusDangerContainer = Color(0xFFF6E3E3)
-val StatusDangerDark = Color(0xFFE89F9F)
-val StatusDangerContainerDark = Color(0xFF421F1F)
+val StatusDanger = Color(0xFFB42318)
+val StatusDangerContainer = Color(0xFFFBEAE8)
+val StatusDangerDark = Color(0xFFF29B95)
+val StatusDangerContainerDark = Color(0xFF471F26)

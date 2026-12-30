@@ -41,6 +41,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -63,9 +64,11 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.studysetu.app.ui.theme.StudyBlueprint
 import com.studysetu.app.ui.theme.StudyRadius
 import com.studysetu.app.ui.theme.StudySpacing
 import com.studysetu.app.ui.theme.StudyTheme
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -90,23 +93,24 @@ fun StudyTopBar(
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
 
-    TopAppBar(
-        title = {
-            Column {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                if (!subtitle.isNullOrBlank()) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        TopAppBar(
+            title = {
+                Column {
                     Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        text = title.uppercase(Locale.getDefault()),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
+                    if (!subtitle.isNullOrBlank()) {
+                        Text(
+                            text = subtitle,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
-            }
-        },
+            },
         actions = {
             leadingActions()
             Box {
@@ -446,11 +450,16 @@ fun StudyTopBar(
             }
         },
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.background,
+            containerColor = Color.Transparent,
             titleContentColor = MaterialTheme.colorScheme.onSurface,
             actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
         )
     )
+        HorizontalDivider(
+            thickness = StudyBlueprint.borderWidth,
+            color = MaterialTheme.colorScheme.outlineVariant
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -461,49 +470,55 @@ fun StudyBackTopBar(
     onBack: () -> Unit,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
-    TopAppBar(
-        title = {
-            Column {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                if (!subtitle.isNullOrBlank()) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        TopAppBar(
+            title = {
+                Column {
                     Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        text = title.uppercase(Locale.getDefault()),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    if (!subtitle.isNullOrBlank()) {
+                        Text(
+                            text = subtitle,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            },
+            navigationIcon = {
+                IconButton(onClick = onBack) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = "Back"
                     )
                 }
-            }
-        },
-        navigationIcon = {
-            IconButton(onClick = onBack) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                    contentDescription = "Back"
-                )
-            }
-        },
-        actions = actions,
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.background,
-            titleContentColor = MaterialTheme.colorScheme.onSurface
+            },
+            actions = actions,
+            colors = TopAppBarDefaults.topAppBarColors(
+                containerColor = Color.Transparent,
+                titleContentColor = MaterialTheme.colorScheme.onSurface
+            )
         )
-    )
+        HorizontalDivider(
+            thickness = StudyBlueprint.borderWidth,
+            color = MaterialTheme.colorScheme.outlineVariant
+        )
+    }
 }
 
 @Composable
 fun StudyCard(
     modifier: Modifier = Modifier,
     containerColor: Color = MaterialTheme.colorScheme.surface,
-    borderColor: Color = MaterialTheme.colorScheme.outlineVariant,
+    borderColor: Color = MaterialTheme.colorScheme.outline,
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val shape = RoundedCornerShape(StudyRadius.card)
-    val border = BorderStroke(1.dp, borderColor)
+    val border = BorderStroke(StudyBlueprint.borderWidth, borderColor)
 
     if (onClick != null) {
         Surface(
@@ -543,12 +558,13 @@ fun StudyBadge(
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(StudyRadius.badge),
-        color = containerColor
+        color = containerColor,
+        border = BorderStroke(StudyBlueprint.borderWidth, contentColor.copy(alpha = 0.30f))
     ) {
         Text(
             text = text,
-            modifier = Modifier.padding(horizontal = StudySpacing.sm, vertical = 4.dp),
-            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+            modifier = Modifier.padding(horizontal = StudySpacing.sm, vertical = 3.dp),
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
             color = contentColor,
             maxLines = 1
         )
@@ -575,7 +591,7 @@ fun SectionHeader(
             horizontalArrangement = Arrangement.spacedBy(StudySpacing.sm)
         ) {
             Text(
-                text = title,
+                text = title.uppercase(Locale.getDefault()),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface
             )
@@ -633,7 +649,7 @@ fun EmptyStateCard(
             }
             Spacer(Modifier.height(StudySpacing.md))
             Text(
-                text = title,
+                text = title.uppercase(Locale.getDefault()),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Start
@@ -701,7 +717,7 @@ fun StudyLoadingState(
                 )
                 Text(
                     text = "Reading local study data",
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -738,7 +754,7 @@ fun StudyErrorState(
             )
             Spacer(Modifier.height(StudySpacing.sm))
             Text(
-                text = title,
+                text = title.uppercase(Locale.getDefault()),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Start
@@ -779,7 +795,8 @@ fun StudyStatusBanner(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(StudyRadius.card),
-        color = bg
+        color = bg,
+        border = BorderStroke(StudyBlueprint.borderWidth, fg.copy(alpha = 0.35f))
     ) {
         Row(
             modifier = Modifier.padding(StudySpacing.md),
@@ -817,7 +834,14 @@ fun ConfirmDeleteDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title, style = MaterialTheme.typography.titleLarge) },
+        shape = RoundedCornerShape(StudyRadius.dialog),
+        containerColor = MaterialTheme.colorScheme.surface,
+        title = {
+            Text(
+                text = title.uppercase(Locale.getDefault()),
+                style = MaterialTheme.typography.titleLarge
+            )
+        },
         text = { Text(message, style = MaterialTheme.typography.bodyMedium) },
         confirmButton = {
             TextButton(

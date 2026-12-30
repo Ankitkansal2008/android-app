@@ -4,7 +4,7 @@ An offline-first study planner built for Indian college students. Core data live
 
 ## Tech Stack
 - **Language:** Kotlin 2.1
-- **UI:** Jetpack Compose + Material 3 (calm sage-teal & warm paper palette, light/dark themes, custom `Canvas` analytics charts)
+- **UI:** Jetpack Compose + Material 3 (Blueprint drafting grid theme, light/dark modes, Barlow Condensed uppercase headings, monospace labels, custom `Canvas` analytics charts)
 - **Persistence:** Room 2.7 (`studysetu.db`, schema v11 with explicit `MIGRATION_1_2` → `MIGRATION_10_11`) + KSP
 - **Reminders:** Local `AlarmManager` + `NotificationCompat` channels (API 33+ runtime permission)
 - **AI Features:** On-device **ML Kit Text Recognition** (`16.0.1`) + Android `PdfRenderer` + **Gemini REST API** (multimodal timetable vision + strict JSON schema output & multi-turn doubt chat)
@@ -124,6 +124,16 @@ An offline-first study planner built for Indian college students. Core data live
 - **Material Rounded Icons Only:** Replaced every remaining `Icons.Outlined.*` icon across navigation and all 22 screens with `Icons.Rounded.*`.
 - **Keyboard Reachability & Feedback:** Added `imePadding()` across input screens, realistic Indian college copy hints, ripple press feedback, and snackbars/status banners on actions.
 - **Loading, Empty & Error States:** Added shared `StudyLoadingState` and `StudyErrorState` (backed by Room Flow `.catch`) alongside left-aligned `EmptyStateCard` on list screens (`Home`, `Subjects`, `Timetable`, `Attendance`, `Tasks`, `Exams`, `Notes`, `Global Search`, `SGPA/CGPA`, `Internal Marks`, `Archive`, `Revisions`).
+
+### v16 Additions — Blueprint Design Direction
+- **Blueprint Palette (Light / Dark):** Crisp architectural drafting theme while keeping all features and behaviour unchanged:
+  - Light: background `#F2F6FB`, `60dp` grid `#DCE6F4` (`1dp`), surface `#FFFFFF`, border `#B7C8E2` (`1dp`), text `#0A204A`, secondary `#51648A`, accent `#1F6FEB` (`#FFFFFF` on accent).
+  - Dark: background `#0A204A`, `60dp` grid `#143773` (`1dp`), surface `#0E2A5C`, border `#2C4E8E` (`1dp`), text `#E8F0FF`, secondary `#9FB7D8`, accent `#6FD3FF` (`#062038` on accent).
+- **4dp Sharp Corners Everywhere:** Updated `StudyRadius`, `StudySetuShapes`, cards, chips, buttons, dialogs, progress tracks, media previews, timetable PNG exports, and the home screen widget to crisp `4dp` corners with `1dp` borders.
+- **Condensed Uppercase Headings & Monospace Labels:** Bundled offline **Barlow Condensed** (`barlow_condensed_bold.ttf` / `barlow_condensed_semibold.ttf`) for uppercase condensed headings and switched small labels, badges, tabs, subtitles, and metadata to monospace.
+- **Blueprint Drafting Grid (`BlueprintGrid.kt`):** Subtle `60dp` cell, `1dp` grid drawn behind every screen (plus exported weekly timetable PNGs), framed by `1dp` top-bar and bottom-navigation dividers.
+- **Home Screen Widget & Charts:** Restyled `StudySetu Today` widget (`values/colors.xml`, `values-night/colors.xml`, `widget_*.xml`) and `AnalyticsScreen` charts to match Blueprint light/dark palettes, sharp bar caps, and uppercase chart headers.
+- **All 10 UI Rules Preserved:** Left reading edge, single accent + neutrals, bigger short headings, `8/16/24dp` spacing, flat non-nested cards, Material Rounded icons only, real copy, unified media radius, `imePadding()` keyboard safety, and instant tap feedback.
 
 ## Navigation Structure
 - **Bottom navigation:** `Home` · `Timetable` · `Attendance` · `Study` · `Tasks`

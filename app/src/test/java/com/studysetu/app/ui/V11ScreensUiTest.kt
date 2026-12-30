@@ -84,7 +84,7 @@ class V11ScreensUiTest {
             }
         }
         pump()
-        composeRule.onNodeWithText("No subjects yet").assertIsDisplayed()
+        composeRule.onNodeWithText("No subjects yet", ignoreCase = true).assertIsDisplayed()
 
         runBlocking {
             val s1 = repository.addSubject("DBMS", "Teacher A", 4)
@@ -111,8 +111,12 @@ class V11ScreensUiTest {
                 SemesterArchiveScreen(viewModel = vm, onBack = {})
             }
         }
-        pump()
-        composeRule.onNodeWithText("No archived semesters yet").assertIsDisplayed()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            pump(2)
+            !vm.uiState.value.isLoading
+        }
+        pump(4)
+        composeRule.onNodeWithText("No archived semesters yet", ignoreCase = true).assertIsDisplayed()
         composeRule.onNodeWithText("Archive current & start new").performClick()
         pump()
         composeRule.onNodeWithText("Archive & Start New").assertIsDisplayed()
@@ -134,13 +138,20 @@ class V11ScreensUiTest {
 
         // Invalid JSON shows error without confirmation dialog
         vm.validateAndStageRestore("{invalid json")
-        pump(10)
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            pump(2)
+            !vm.uiState.value.backupState.isBusy
+        }
         composeRule.onNodeWithText("Restore backup?").assertDoesNotExist()
 
         // Valid JSON stages confirmation dialog before overwriting
         val validJson = """{"app":"StudySetu","schemaVersion":1,"exportedAtMillis":1700000000000,"data":{"subjects":[{"id":1,"name":"Math","teacher":"","credits":4,"targetPercentage":75}]}}"""
         vm.validateAndStageRestore(validJson)
-        pump(10)
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            pump(2)
+            vm.uiState.value.backupState.pendingRestore != null
+        }
+        pump(4)
         composeRule.onNodeWithText("Restore backup?").assertIsDisplayed()
         composeRule.onNodeWithText("Restore & overwrite").assertIsDisplayed()
     }

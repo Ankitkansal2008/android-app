@@ -40,63 +40,64 @@ private val DarkSemanticColors = StudySemanticColors(
 
 val LocalStudySemanticColors = staticCompositionLocalOf { LightSemanticColors }
 val LocalStudyDarkTheme = staticCompositionLocalOf { false }
+val LocalStudyGridLineColor = staticCompositionLocalOf { BlueprintLightGridLine }
 
 private val LightColorScheme = lightColorScheme(
-    primary = TealPrimary,
-    onPrimary = TealOnPrimary,
-    primaryContainer = TealPrimaryContainer,
-    onPrimaryContainer = TealOnPrimaryContainer,
-    secondary = NeutralSecondary,
-    onSecondary = NeutralOnSecondary,
-    secondaryContainer = NeutralSecondaryContainer,
-    onSecondaryContainer = NeutralOnSecondaryContainer,
-    tertiary = NeutralTertiary,
-    onTertiary = NeutralOnTertiary,
-    tertiaryContainer = NeutralTertiaryContainer,
-    onTertiaryContainer = NeutralOnTertiaryContainer,
-    background = LightBackground,
-    onBackground = LightOnSurface,
-    surface = LightSurface,
-    onSurface = LightOnSurface,
-    surfaceVariant = LightSurfaceVariant,
-    onSurfaceVariant = LightOnSurfaceVariant,
-    surfaceContainerLowest = LightSurface,
-    surfaceContainerLow = Color(0xFFFAFBFB),
-    surfaceContainer = Color(0xFFF1F4F3),
-    surfaceContainerHigh = Color(0xFFEAEFED),
-    surfaceContainerHighest = Color(0xFFE2E8E6),
-    outline = LightOutline,
-    outlineVariant = LightOutlineVariant,
+    primary = BlueprintLightAccent,
+    onPrimary = BlueprintLightOnAccent,
+    primaryContainer = BlueprintLightAccentContainer,
+    onPrimaryContainer = BlueprintLightOnAccentContainer,
+    secondary = BlueprintLightSecondary,
+    onSecondary = BlueprintLightOnSecondary,
+    secondaryContainer = BlueprintLightSecondaryContainer,
+    onSecondaryContainer = BlueprintLightOnSecondaryContainer,
+    tertiary = BlueprintLightTertiary,
+    onTertiary = BlueprintLightOnTertiary,
+    tertiaryContainer = BlueprintLightTertiaryContainer,
+    onTertiaryContainer = BlueprintLightOnTertiaryContainer,
+    background = BlueprintLightBackground,
+    onBackground = BlueprintLightText,
+    surface = BlueprintLightSurface,
+    onSurface = BlueprintLightText,
+    surfaceVariant = BlueprintLightSurfaceVariant,
+    onSurfaceVariant = BlueprintLightTextSecondary,
+    surfaceContainerLowest = BlueprintLightSurface,
+    surfaceContainerLow = Color(0xFFF8FBFF),
+    surfaceContainer = BlueprintLightSurface,
+    surfaceContainerHigh = BlueprintLightSurface,
+    surfaceContainerHighest = BlueprintLightSurfaceVariant,
+    outline = BlueprintLightBorder,
+    outlineVariant = BlueprintLightBorder,
     error = StatusDanger,
     errorContainer = StatusDangerContainer
 )
 
 private val DarkColorScheme = darkColorScheme(
-    primary = DarkTealPrimary,
-    onPrimary = DarkTealOnPrimary,
-    primaryContainer = DarkTealPrimaryContainer,
-    onPrimaryContainer = DarkTealOnPrimaryContainer,
-    secondary = DarkNeutralSecondary,
-    onSecondary = DarkNeutralOnSecondary,
-    secondaryContainer = DarkNeutralSecondaryContainer,
-    onSecondaryContainer = DarkNeutralOnSecondaryContainer,
-    tertiary = DarkNeutralTertiary,
-    onTertiary = DarkNeutralOnTertiary,
-    tertiaryContainer = DarkNeutralTertiaryContainer,
-    onTertiaryContainer = DarkNeutralOnTertiaryContainer,
-    background = DarkBackground,
-    onBackground = DarkOnSurface,
-    surface = DarkSurface,
-    onSurface = DarkOnSurface,
-    surfaceVariant = DarkSurfaceVariant,
-    onSurfaceVariant = DarkOnSurfaceVariant,
-    surfaceContainerLowest = Color(0xFF0C1111),
-    surfaceContainerLow = Color(0xFF131A1A),
-    surfaceContainer = DarkSurface,
-    surfaceContainerHigh = Color(0xFF1C2524),
-    surfaceContainerHighest = Color(0xFF232E2D),
-    outline = DarkOutline,
-    outlineVariant = DarkOutlineVariant,
+    primary = BlueprintDarkAccent,
+    onPrimary = BlueprintDarkOnAccent,
+    primaryContainer = BlueprintDarkAccentContainer,
+    onPrimaryContainer = BlueprintDarkOnAccentContainer,
+    secondary = BlueprintDarkSecondary,
+    onSecondary = BlueprintDarkOnSecondary,
+    secondaryContainer = BlueprintDarkSecondaryContainer,
+    onSecondaryContainer = BlueprintDarkOnSecondaryContainer,
+    tertiary = BlueprintDarkTertiary,
+    onTertiary = BlueprintDarkOnTertiary,
+    tertiaryContainer = BlueprintDarkTertiaryContainer,
+    onTertiaryContainer = BlueprintDarkOnTertiaryContainer,
+    background = BlueprintDarkBackground,
+    onBackground = BlueprintDarkText,
+    surface = BlueprintDarkSurface,
+    onSurface = BlueprintDarkText,
+    surfaceVariant = BlueprintDarkSurfaceVariant,
+    onSurfaceVariant = BlueprintDarkTextSecondary,
+    surfaceContainerLowest = Color(0xFF071736),
+    surfaceContainerLow = Color(0xFF0B2350),
+    surfaceContainer = BlueprintDarkSurface,
+    surfaceContainerHigh = BlueprintDarkSurface,
+    surfaceContainerHighest = BlueprintDarkSurfaceVariant,
+    outline = BlueprintDarkBorder,
+    outlineVariant = BlueprintDarkBorder,
     error = StatusDangerDark,
     errorContainer = StatusDangerContainerDark
 )
@@ -108,10 +109,12 @@ fun StudySetuTheme(
 ) {
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
     val semanticColors = if (darkTheme) DarkSemanticColors else LightSemanticColors
+    val gridLineColor = if (darkTheme) BlueprintDarkGridLine else BlueprintLightGridLine
 
     CompositionLocalProvider(
         LocalStudySemanticColors provides semanticColors,
-        LocalStudyDarkTheme provides darkTheme
+        LocalStudyDarkTheme provides darkTheme,
+        LocalStudyGridLineColor provides gridLineColor
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
@@ -127,4 +130,6 @@ object StudyTheme {
         @Composable get() = LocalStudySemanticColors.current
     val isDarkTheme: Boolean
         @Composable get() = LocalStudyDarkTheme.current
+    val gridLineColor: Color
+        @Composable get() = LocalStudyGridLineColor.current
 }

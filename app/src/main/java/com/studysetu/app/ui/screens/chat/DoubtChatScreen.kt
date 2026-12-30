@@ -69,6 +69,8 @@ import com.studysetu.app.util.PlainTextFormatter
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import androidx.compose.ui.graphics.Color
+import com.studysetu.app.ui.theme.blueprintBackground
 
 private val StarterPrompts = listOf(
     "Explain Deadlock simply",
@@ -98,8 +100,8 @@ fun DoubtChatScreen(
     }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        modifier = Modifier.imePadding(),
+        containerColor = Color.Transparent,
+        modifier = Modifier.blueprintBackground().imePadding(),
         topBar = {
             StudyBackTopBar(
                 title = "AI Doubt Chat",
@@ -148,7 +150,7 @@ fun DoubtChatScreen(
                                     }
                                 )
                             },
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(4.dp),
                             maxLines = 4,
                             keyboardOptions = KeyboardOptions(
                                 capitalization = KeyboardCapitalization.Sentences,
@@ -244,7 +246,7 @@ fun DoubtChatScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 6.dp),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(4.dp),
                     color = StudyTheme.semanticColors.warningContainer
                 ) {
                     Row(
@@ -276,7 +278,7 @@ fun DoubtChatScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 6.dp),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(4.dp),
                     color = StudyTheme.semanticColors.dangerContainer,
                     border = BorderStroke(1.dp, StudyTheme.semanticColors.danger.copy(alpha = 0.25f))
                 ) {
@@ -437,8 +439,8 @@ private fun ChatBubble(message: ChatMessageEntity) {
         Surface(
             modifier = Modifier.widthIn(max = 310.dp),
             shape = RoundedCornerShape(
-                topStart = 18.dp,
-                topEnd = 18.dp,
+                topStart = 4.dp,
+                topEnd = 4.dp,
                 bottomStart = if (isUser) 18.dp else 4.dp,
                 bottomEnd = if (isUser) 4.dp else 18.dp
             ),
@@ -521,10 +523,10 @@ private fun TypingBubble() {
     ) {
         Surface(
             shape = RoundedCornerShape(
-                topStart = 18.dp,
-                topEnd = 18.dp,
+                topStart = 4.dp,
+                topEnd = 4.dp,
                 bottomStart = 4.dp,
-                bottomEnd = 18.dp
+                bottomEnd = 4.dp
             ),
             color = MaterialTheme.colorScheme.surface,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)

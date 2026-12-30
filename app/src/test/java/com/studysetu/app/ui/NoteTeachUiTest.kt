@@ -139,7 +139,7 @@ class NoteTeachUiTest {
             vm.uiState.value.note != null
         }
         pump(4)
-        composeRule.onNodeWithText("Normalization").assertIsDisplayed()
+        composeRule.onNodeWithText("Normalization", ignoreCase = true).assertIsDisplayed()
         composeRule.onNodeWithText("Explain").assertIsDisplayed()
         composeRule.onNodeWithText("Summarise").assertIsDisplayed()
         composeRule.onNodeWithText("Make quiz").assertIsDisplayed()

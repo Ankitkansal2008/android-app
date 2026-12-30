@@ -71,6 +71,8 @@ import com.studysetu.app.util.Formatters
 import com.studysetu.app.util.StudyCalculators
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import androidx.compose.ui.graphics.Color
+import com.studysetu.app.ui.theme.blueprintBackground
 
 @Composable
 fun ExamsScreen(
@@ -88,9 +90,9 @@ fun ExamsScreen(
     var deletingExam by remember { mutableStateOf<ExamWithSubject?>(null) }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        modifier = Modifier.imePadding(),
+        modifier = Modifier.blueprintBackground().imePadding(),
         topBar = {
             StudyBackTopBar(
                 title = "Exams",
@@ -346,7 +348,7 @@ private fun ExamItemCard(
         ) {
             // Countdown pill box
             Surface(
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(4.dp),
                 color = when {
                     isPast -> MaterialTheme.colorScheme.surfaceVariant
                     days == 0L -> MaterialTheme.colorScheme.errorContainer

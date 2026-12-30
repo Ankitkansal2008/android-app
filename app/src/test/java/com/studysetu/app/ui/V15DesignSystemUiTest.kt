@@ -26,16 +26,15 @@ import com.studysetu.app.ui.screens.search.GlobalSearchScreen
 import com.studysetu.app.ui.screens.search.GlobalSearchViewModel
 import com.studysetu.app.ui.screens.subjects.SubjectsScreen
 import com.studysetu.app.ui.screens.subjects.SubjectsViewModel
-import com.studysetu.app.ui.theme.DarkNeutralSecondary
-import com.studysetu.app.ui.theme.DarkNeutralTertiary
-import com.studysetu.app.ui.theme.DarkTealPrimary
-import com.studysetu.app.ui.theme.NeutralSecondary
-import com.studysetu.app.ui.theme.NeutralTertiary
+import com.studysetu.app.ui.theme.BlueprintDarkAccent
+import com.studysetu.app.ui.theme.BlueprintDarkSecondary
+import com.studysetu.app.ui.theme.BlueprintDarkTertiary
+import com.studysetu.app.ui.theme.BlueprintLightAccent
+import com.studysetu.app.ui.theme.BlueprintLightSecondary
+import com.studysetu.app.ui.theme.BlueprintLightTertiary
 import com.studysetu.app.ui.theme.StudySetuTheme
 import com.studysetu.app.ui.theme.StudySpacing
-import com.studysetu.app.ui.theme.TealPrimary
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -92,13 +91,13 @@ class V15DesignSystemUiTest {
     }
 
     @Test
-    fun studyTheme_usesSingleTealAccentAndNeutralSecondaries() {
-        var lightPrimary = TealPrimary
-        var lightSecondary = NeutralSecondary
-        var lightTertiary = NeutralTertiary
-        var darkPrimary = DarkTealPrimary
-        var darkSecondary = DarkNeutralSecondary
-        var darkTertiary = DarkNeutralTertiary
+    fun studyTheme_usesSingleAccentAndNeutralSecondaries() {
+        var lightPrimary = BlueprintLightAccent
+        var lightSecondary = BlueprintLightSecondary
+        var lightTertiary = BlueprintLightTertiary
+        var darkPrimary = BlueprintDarkAccent
+        var darkSecondary = BlueprintDarkSecondary
+        var darkTertiary = BlueprintDarkTertiary
 
         composeRule.setContent {
             StudySetuTheme(darkTheme = false) {
@@ -114,12 +113,12 @@ class V15DesignSystemUiTest {
         }
         pump(2)
 
-        assertEquals(TealPrimary, lightPrimary)
-        assertEquals(NeutralSecondary, lightSecondary)
-        assertEquals(NeutralTertiary, lightTertiary)
-        assertEquals(DarkTealPrimary, darkPrimary)
-        assertEquals(DarkNeutralSecondary, darkSecondary)
-        assertEquals(DarkNeutralTertiary, darkTertiary)
+        assertEquals(BlueprintLightAccent, lightPrimary)
+        assertEquals(BlueprintLightSecondary, lightSecondary)
+        assertEquals(BlueprintLightTertiary, lightTertiary)
+        assertEquals(BlueprintDarkAccent, darkPrimary)
+        assertEquals(BlueprintDarkSecondary, darkSecondary)
+        assertEquals(BlueprintDarkTertiary, darkTertiary)
         assertEquals(8f, StudySpacing.sm.value)
         assertEquals(16f, StudySpacing.md.value)
         assertEquals(24f, StudySpacing.lg.value)
@@ -150,7 +149,7 @@ class V15DesignSystemUiTest {
             }
         }
         pump(2)
-        composeRule.onNodeWithText("Couldn't load subjects").assertIsDisplayed()
+        composeRule.onNodeWithText("COULDN'T LOAD SUBJECTS").assertIsDisplayed()
         composeRule.onNodeWithText("Database read failed.").assertIsDisplayed()
         composeRule.onNodeWithText("Try again").performClick()
         assertTrue(retried)
@@ -195,7 +194,7 @@ class V15DesignSystemUiTest {
             }
         }
         pump(2)
-        composeRule.onNodeWithText("No subjects yet").assertIsDisplayed()
+        composeRule.onNodeWithText("NO SUBJECTS YET").assertIsDisplayed()
         composeRule.onNodeWithText("Add subject").performClick()
         composeRule.onNodeWithText("Load sample semester").performClick()
         assertTrue(primaryClicked)
@@ -218,7 +217,7 @@ class V15DesignSystemUiTest {
             !vm.uiState.value.isLoading
         }
         pump(4)
-        composeRule.onNodeWithText("No subjects yet").assertIsDisplayed()
+        composeRule.onNodeWithText("NO SUBJECTS YET").assertIsDisplayed()
 
         composeRule.onNodeWithText("Add subject").performClick()
         pump(4)

@@ -61,6 +61,8 @@ import com.studysetu.app.notes.NoteTeachTurn
 import com.studysetu.app.ui.components.StudyBackTopBar
 import com.studysetu.app.ui.components.StudyCard
 import com.studysetu.app.ui.theme.StudyTheme
+import androidx.compose.ui.graphics.Color
+import com.studysetu.app.ui.theme.blueprintBackground
 
 @Composable
 fun NoteTeachScreen(
@@ -97,8 +99,8 @@ fun NoteTeachScreen(
     }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        modifier = Modifier.imePadding(),
+        containerColor = Color.Transparent,
+        modifier = Modifier.blueprintBackground().imePadding(),
         topBar = {
             StudyBackTopBar(
                 title = state.note?.title ?: "AI Teach",
@@ -191,7 +193,7 @@ fun NoteTeachScreen(
                             onValueChange = { inputText = it },
                             modifier = Modifier.weight(1f),
                             placeholder = { Text("Ask a doubt from this note…") },
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(4.dp),
                             maxLines = 4,
                             keyboardOptions = KeyboardOptions(
                                 capitalization = KeyboardCapitalization.Sentences,
@@ -247,7 +249,7 @@ fun NoteTeachScreen(
         ) {
             state.error?.let { err ->
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(4.dp),
                     color = semantic.warningContainer.copy(alpha = 0.8f),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -361,8 +363,8 @@ private fun NoteTeachBubble(turn: NoteTeachTurn) {
     ) {
         Surface(
             shape = RoundedCornerShape(
-                topStart = 16.dp,
-                topEnd = 16.dp,
+                topStart = 4.dp,
+                topEnd = 4.dp,
                 bottomStart = if (turn.isUser) 16.dp else 4.dp,
                 bottomEnd = if (turn.isUser) 4.dp else 16.dp
             ),

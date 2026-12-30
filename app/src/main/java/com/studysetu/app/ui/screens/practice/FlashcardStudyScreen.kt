@@ -53,6 +53,8 @@ import com.studysetu.app.ui.components.StudyBackTopBar
 import com.studysetu.app.ui.components.StudyBadge
 import com.studysetu.app.ui.components.StudyCard
 import com.studysetu.app.ui.theme.StudyTheme
+import androidx.compose.ui.graphics.Color
+import com.studysetu.app.ui.theme.blueprintBackground
 
 @Composable
 fun FlashcardStudyScreen(
@@ -109,7 +111,8 @@ fun FlashcardStudyScreen(
     )
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        modifier = Modifier.blueprintBackground(),
+        containerColor = Color.Transparent,
         topBar = {
             StudyBackTopBar(
                 title = data.deck.title,
@@ -262,7 +265,7 @@ fun FlashcardStudyScreen(
                                 cameraDistance = 12f * density
                             }
                             .clickable { isFlipped = !isFlipped },
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(4.dp),
                         color = cardBg,
                         border = BorderStroke(1.dp, borderCol)
                     ) {

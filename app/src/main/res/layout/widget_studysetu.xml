@@ -24,13 +24,17 @@
                 android:id="@+id/widget_title"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="StudySetu"
+                android:fontFamily="@font/barlow_condensed_bold"
+                android:letterSpacing="0.05"
+                android:text="STUDYSETU"
+                android:textAllCaps="true"
                 android:textColor="@color/widget_text_primary"
-                android:textSize="15sp"
+                android:textSize="20sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/widget_date"
+                android:fontFamily="monospace"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Today"
@@ -40,6 +44,7 @@
 
         <TextView
             android:id="@+id/widget_attendance_badge"
+                android:fontFamily="monospace"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:background="@drawable/widget_pill_bg"
@@ -55,6 +60,7 @@
 
     <TextView
         android:id="@+id/widget_attendance_meta"
+                android:fontFamily="monospace"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
@@ -93,6 +99,7 @@
 
         <TextView
             android:id="@+id/widget_class_1_time"
+                android:fontFamily="monospace"
             android:layout_width="68dp"
             android:layout_height="wrap_content"
             android:textColor="@color/widget_accent"
@@ -127,6 +134,7 @@
 
         <TextView
             android:id="@+id/widget_class_2_time"
+                android:fontFamily="monospace"
             android:layout_width="68dp"
             android:layout_height="wrap_content"
             android:textColor="@color/widget_accent"
@@ -161,6 +169,7 @@
 
         <TextView
             android:id="@+id/widget_class_3_time"
+                android:fontFamily="monospace"
             android:layout_width="68dp"
             android:layout_height="wrap_content"
             android:textColor="@color/widget_accent"
@@ -195,6 +204,7 @@
 
         <TextView
             android:id="@+id/widget_class_4_time"
+                android:fontFamily="monospace"
             android:layout_width="68dp"
             android:layout_height="wrap_content"
             android:textColor="@color/widget_accent"
@@ -214,6 +224,7 @@
 
     <TextView
         android:id="@+id/widget_more"
+                android:fontFamily="monospace"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"

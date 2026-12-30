@@ -102,7 +102,7 @@ class CoreScreensUiTest {
 
     private fun awaitText(text: String, substring: Boolean = false) {
         awaitCondition {
-            composeRule.onAllNodes(hasText(text, substring = substring), useUnmergedTree = false)
+            composeRule.onAllNodes(hasText(text, substring = substring, ignoreCase = true), useUnmergedTree = false)
                 .fetchSemanticsNodes()
                 .isNotEmpty()
         }
@@ -193,7 +193,7 @@ class CoreScreensUiTest {
                 )
             }
         }
-        composeRule.onNodeWithText("Import timetable").assertIsDisplayed()
+        composeRule.onNodeWithText("Import timetable", ignoreCase = true).assertIsDisplayed()
         composeRule.onNodeWithText("Pick photo").assertIsDisplayed()
         composeRule.onNodeWithText("Pick PDF").assertIsDisplayed()
     }
@@ -295,7 +295,7 @@ class CoreScreensUiTest {
                 RemindersScreen(viewModel = vm, onBack = {})
             }
         }
-        composeRule.onNodeWithText("Reminders").assertIsDisplayed()
+        composeRule.onNodeWithText("Reminders", ignoreCase = true).assertIsDisplayed()
         composeRule.onNodeWithText("15 min").assertIsDisplayed()
         composeRule.onNodeWithText("Send test notification").assertIsDisplayed()
     }

@@ -1,16 +1,16 @@
 <resources>
-    <color name="ic_launcher_background">#1E6B6B</color>
+    <color name="ic_launcher_background">#0A204A</color>
     <color name="widget_bg">#FFFFFF</color>
-    <color name="widget_border">#E1E8E6</color>
-    <color name="widget_pill_bg">#DDF1E7</color>
-    <color name="widget_row_bg">#F6F8F7</color>
-    <color name="widget_text_primary">#192221</color>
-    <color name="widget_text_secondary">#536361</color>
-    <color name="widget_accent">#1E6B6B</color>
-    <color name="widget_status_good">#2B7A57</color>
-    <color name="widget_status_warning">#9F6500</color>
-    <color name="widget_status_danger">#B03A3A</color>
-    <color name="widget_status_good_bg">#DDF1E7</color>
-    <color name="widget_status_warning_bg">#FBF0D9</color>
-    <color name="widget_status_danger_bg">#F8E2E2</color>
+    <color name="widget_border">#B7C8E2</color>
+    <color name="widget_pill_bg">#E2ECFC</color>
+    <color name="widget_row_bg">#F2F6FB</color>
+    <color name="widget_text_primary">#0A204A</color>
+    <color name="widget_text_secondary">#51648A</color>
+    <color name="widget_accent">#1F6FEB</color>
+    <color name="widget_status_good">#1F6FEB</color>
+    <color name="widget_status_warning">#8F5D00</color>
+    <color name="widget_status_danger">#B42318</color>
+    <color name="widget_status_good_bg">#E2ECFC</color>
+    <color name="widget_status_warning_bg">#F7EEDB</color>
+    <color name="widget_status_danger_bg">#FBEAE8</color>
 </resources>

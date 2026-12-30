@@ -101,7 +101,7 @@ class ScreenshotsTest {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
             pumpUi(60L)
-            val found = composeRule.onAllNodes(hasText(text, substring = substring), useUnmergedTree = false)
+            val found = composeRule.onAllNodes(hasText(text, substring = substring, ignoreCase = true), useUnmergedTree = false)
                 .fetchSemanticsNodes()
                 .isNotEmpty()
             if (found) {
@@ -113,7 +113,7 @@ class ScreenshotsTest {
         pumpUi(100L)
         assertTrue(
             "Timed out waiting for text: $text",
-            composeRule.onAllNodes(hasText(text, substring = substring), useUnmergedTree = false)
+            composeRule.onAllNodes(hasText(text, substring = substring, ignoreCase = true), useUnmergedTree = false)
                 .fetchSemanticsNodes()
                 .isNotEmpty()
         )
