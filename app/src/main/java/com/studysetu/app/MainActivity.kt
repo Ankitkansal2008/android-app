@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.studysetu.app.data.preferences.AppLanguage
 import com.studysetu.app.data.preferences.ThemeMode
 import com.studysetu.app.feedback.LocalStudyFeedback
 import com.studysetu.app.feedback.StudyFeedbackManager
@@ -38,7 +39,6 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val themeMode by repository.themeMode.collectAsStateWithLifecycle()
-            val appLanguage by repository.appLanguage.collectAsStateWithLifecycle()
             val onboardingCompleted by repository.onboardingCompleted.collectAsStateWithLifecycle()
             val soundEnabled by repository.soundEffectsEnabled.collectAsStateWithLifecycle()
             val hapticsEnabled by repository.hapticsEnabled.collectAsStateWithLifecycle()
@@ -80,7 +80,7 @@ class MainActivity : ComponentActivity() {
                     }
                 )
             }
-            ProvideAppLanguage(language = appLanguage) {
+            ProvideAppLanguage(language = AppLanguage.ENGLISH) {
                 CompositionLocalProvider(LocalStudyFeedback provides feedbackManager) {
                     StudySetuTheme(darkTheme = darkTheme) {
                         if (!onboardingCompleted) {

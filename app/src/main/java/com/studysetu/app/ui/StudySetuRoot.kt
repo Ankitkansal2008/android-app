@@ -39,6 +39,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.studysetu.app.BuildConfig
 import com.studysetu.app.R
+import com.studysetu.app.data.preferences.AppLanguage
 import com.studysetu.app.data.repository.StudyRepository
 import com.studysetu.app.feedback.LocalStudyFeedback
 import com.studysetu.app.ui.components.StudyShortcutActions
@@ -49,6 +50,7 @@ import com.studysetu.app.ui.screens.info.HelpFaqScreen
 import com.studysetu.app.ui.screens.info.PrivacyPolicyScreen
 import com.studysetu.app.ui.screens.info.TermsScreen
 import com.studysetu.app.ui.screens.info.WhatsNewScreen
+import com.studysetu.app.ui.theme.ProvideAppLanguage
 import com.studysetu.app.ui.theme.StudyBlueprint
 import com.studysetu.app.ui.theme.blueprintBackground
 import com.studysetu.app.updates.AppUpdateChecker
@@ -117,6 +119,7 @@ fun StudySetuRoot(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val feedback = LocalStudyFeedback.current
+    val appLanguage by repository.appLanguage.collectAsState()
 
     var openAddTaskRequest by remember { mutableStateOf(false) }
 
@@ -174,6 +177,7 @@ fun StudySetuRoot(
         }
     }
 
+    ProvideAppLanguage(language = AppLanguage.ENGLISH) {
     Scaffold(
         modifier = Modifier.blueprintBackground(),
         containerColor = Color.Transparent,
@@ -472,10 +476,12 @@ fun StudySetuRoot(
                 val vm: RemindersViewModel = viewModel(
                     factory = StudyViewModelFactory { RemindersViewModel(repository) }
                 )
-                RemindersScreen(
-                    viewModel = vm,
-                    onBack = { navController.popBackStack() }
-                )
+                ProvideAppLanguage(language = appLanguage) {
+                    RemindersScreen(
+                        viewModel = vm,
+                        onBack = { navController.popBackStack() }
+                    )
+                }
             }
 
             composable(Destinations.StudyPlan.route) {
@@ -663,45 +669,58 @@ fun StudySetuRoot(
                 val vm: SettingsViewModel = viewModel(
                     factory = StudyViewModelFactory { SettingsViewModel(repository) }
                 )
-                SettingsScreen(
-                    viewModel = vm,
-                    onBack = { navController.popBackStack() },
-                    onOpenPrivacy = { navigateSecondary(Destinations.PrivacyPolicy) },
-                    onOpenTerms = { navigateSecondary(Destinations.Terms) },
-                    onOpenAbout = { navigateSecondary(Destinations.About) },
-                    onOpenWhatsNew = { navigateSecondary(Destinations.WhatsNew) },
-                    onOpenHelpFaq = { navigateSecondary(Destinations.HelpFaq) }
-                )
+                ProvideAppLanguage(language = appLanguage) {
+                    SettingsScreen(
+                        viewModel = vm,
+                        onBack = { navController.popBackStack() },
+                        onOpenPrivacy = { navigateSecondary(Destinations.PrivacyPolicy) },
+                        onOpenTerms = { navigateSecondary(Destinations.Terms) },
+                        onOpenAbout = { navigateSecondary(Destinations.About) },
+                        onOpenWhatsNew = { navigateSecondary(Destinations.WhatsNew) },
+                        onOpenHelpFaq = { navigateSecondary(Destinations.HelpFaq) }
+                    )
+                }
             }
 
             composable(Destinations.PrivacyPolicy.route) {
-                PrivacyPolicyScreen(onBack = { navController.popBackStack() })
+                ProvideAppLanguage(language = appLanguage) {
+                    PrivacyPolicyScreen(onBack = { navController.popBackStack() })
+                }
             }
 
             composable(Destinations.Terms.route) {
-                TermsScreen(onBack = { navController.popBackStack() })
+                ProvideAppLanguage(language = appLanguage) {
+                    TermsScreen(onBack = { navController.popBackStack() })
+                }
             }
 
             composable(Destinations.About.route) {
                 val availableUpdate by repository.availableUpdate.collectAsState()
-                AboutScreen(
-                    availableUpdate = availableUpdate,
-                    onCheckForUpdates = { repository.checkForUpdates(force = true) },
-                    onOpenPrivacy = { navigateSecondary(Destinations.PrivacyPolicy) },
-                    onOpenTerms = { navigateSecondary(Destinations.Terms) },
-                    onOpenWhatsNew = { navigateSecondary(Destinations.WhatsNew) },
-                    onOpenHelpFaq = { navigateSecondary(Destinations.HelpFaq) },
-                    onBack = { navController.popBackStack() }
-                )
+                ProvideAppLanguage(language = appLanguage) {
+                    AboutScreen(
+                        availableUpdate = availableUpdate,
+                        onCheckForUpdates = { repository.checkForUpdates(force = true) },
+                        onOpenPrivacy = { navigateSecondary(Destinations.PrivacyPolicy) },
+                        onOpenTerms = { navigateSecondary(Destinations.Terms) },
+                        onOpenWhatsNew = { navigateSecondary(Destinations.WhatsNew) },
+                        onOpenHelpFaq = { navigateSecondary(Destinations.HelpFaq) },
+                        onBack = { navController.popBackStack() }
+                    )
+                }
             }
 
             composable(Destinations.WhatsNew.route) {
-                WhatsNewScreen(onBack = { navController.popBackStack() })
+                ProvideAppLanguage(language = appLanguage) {
+                    WhatsNewScreen(onBack = { navController.popBackStack() })
+                }
             }
 
             composable(Destinations.HelpFaq.route) {
-                HelpFaqScreen(onBack = { navController.popBackStack() })
+                ProvideAppLanguage(language = appLanguage) {
+                    HelpFaqScreen(onBack = { navController.popBackStack() })
+                }
             }
         }
+    }
     }
 }

@@ -1,87 +1,14 @@
 <resources>
-    <string name="app_name">StudySetu</string>
-    <string name="widget_label">StudySetu आज</string>
-    <string name="widget_description">आज की क्लास और कुल उपस्थिति % दिखाता है। खोलने के लिए टैप करें।</string>
-    <string name="shortcut_add_task_short">कार्य जोड़ें</string>
-    <string name="shortcut_add_task_long">नया कार्य जोड़ें</string>
-    <string name="shortcut_attendance_short">उपस्थिति</string>
-    <string name="shortcut_attendance_long">उपस्थिति लगाएँ</string>
-    <string name="shortcut_timer_short">स्टडी टाइमर</string>
-    <string name="shortcut_timer_long">स्टडी टाइमर शुरू करें</string>
-
-    <!-- Navigation -->
-    <string name="nav_home">होम</string>
-    <string name="nav_timetable">टाइमटेबल</string>
-    <string name="nav_attendance">उपस्थिति</string>
-    <string name="nav_study">अध्ययन</string>
-    <string name="nav_tasks">कार्य</string>
-
-    <!-- Overflow Menu & Top Bar -->
-    <string name="cd_open_menu">मेनू खोलें</string>
-    <string name="cd_back">वापस</string>
-    <string name="cd_global_search">खोजें</string>
-    <string name="menu_search_title">खोजें</string>
-    <string name="menu_search_sub">विषय, कार्य, नोट्स और परीक्षाएँ</string>
-    <string name="menu_subjects_title">विषय</string>
-    <string name="menu_subjects_sub">कोर्स, शिक्षक और क्रेडिट</string>
-    <string name="menu_exams_title">परीक्षाएँ</string>
-    <string name="menu_exams_sub">आंतरिक और सेमेस्टर काउंटडाउन</string>
-    <string name="menu_study_plan_title">स्टडी प्लान</string>
-    <string name="menu_study_plan_sub">AI दिन-प्रतिदिन रिवीज़न शेड्यूल</string>
-    <string name="menu_practice_title">क्विज़ और फ्लैशकार्ड</string>
-    <string name="menu_practice_sub">AI MCQ और फ्लिप-कार्ड अभ्यास</string>
-    <string name="menu_revisions_title">रिवीज़न</string>
-    <string name="menu_revisions_sub">स्पेस्ड रिपीटिशन (1/3/7/15 दिन)</string>
-    <string name="menu_analytics_title">विश्लेषण</string>
-    <string name="menu_analytics_sub">पढ़ाई के घंटे, उपस्थिति और अंक</string>
-    <string name="menu_doubt_chat_title">AI डाउट चैट</string>
-    <string name="menu_doubt_chat_sub">Gemini से पूछें और ऑफ़लाइन सहेजें</string>
-    <string name="menu_gpa_title">SGPA / CGPA</string>
-    <string name="menu_gpa_sub">10-पॉइंट सेमेस्टर कैलकुलेटर</string>
-    <string name="menu_marks_title">आंतरिक अंक</string>
-    <string name="menu_marks_sub">टेस्ट 1, टेस्ट 2 और असाइनमेंट औसत</string>
-    <string name="menu_archive_title">सेमेस्टर संग्रह</string>
-    <string name="menu_archive_sub">पुराने सेमेस्टर सहेजें और देखें</string>
-    <string name="menu_notes_title">नोट्स</string>
-    <string name="menu_notes_sub">विषय-वार नोट्स और खोज</string>
-    <string name="menu_reminders_title">रिमाइंडर</string>
-    <string name="menu_reminders_sub">क्लास, परीक्षा और कार्य अलर्ट</string>
-    <string name="menu_settings_title">सेटिंग्स</string>
-    <string name="menu_settings_sub">Gemini API कुंजी और AI सेटअप</string>
-
-    <!-- Common -->
+    <!-- Common actions used inside Settings area -->
     <string name="action_back">वापस</string>
     <string name="action_cancel">रद्द करें</string>
-    <string name="action_dismiss">बंद करें</string>
-    <string name="action_delete">हटाएँ</string>
-    <string name="action_edit">संपादित करें</string>
-    <string name="action_add">जोड़ें</string>
-    <string name="action_save">सहेजें</string>
-    <string name="action_remove">हटाएँ</string>
     <string name="action_download">डाउनलोड</string>
-    <string name="action_open">खोलें</string>
-    <string name="action_retry">फिर से प्रयास करें</string>
-    <string name="action_remind_later">बाद में याद दिलाएँ</string>
-    <string name="action_backup_now">अभी बैकअप लें</string>
     <string name="action_check_updates">अपडेट जाँचें</string>
     <string name="action_working">जारी है…</string>
     <string name="action_please_wait">कृपया प्रतीक्षा करें…</string>
-
-    <!-- Days of week -->
-    <string name="day_mon_short">सोम</string>
-    <string name="day_tue_short">मंगल</string>
-    <string name="day_wed_short">बुध</string>
-    <string name="day_thu_short">गुरु</string>
-    <string name="day_fri_short">शुक्र</string>
-    <string name="day_sat_short">शनि</string>
-    <string name="day_sun_short">रवि</string>
-    <string name="day_mon_full">सोमवार</string>
-    <string name="day_tue_full">मंगलवार</string>
-    <string name="day_wed_full">बुधवार</string>
-    <string name="day_thu_full">गुरुवार</string>
-    <string name="day_fri_full">शुक्रवार</string>
-    <string name="day_sat_full">शनिवार</string>
-    <string name="day_sun_full">रविवार</string>
+    <string name="cd_back">वापस</string>
+    <string name="cd_expand_answer">उत्तर खोलें</string>
+    <string name="cd_collapse_answer">उत्तर बंद करें</string>
 
     <!-- Settings sections -->
     <string name="settings_title">सेटिंग्स</string>
@@ -92,7 +19,7 @@
     <string name="theme_light">लाइट</string>
     <string name="theme_dark">डार्क</string>
     <string name="settings_language_title">भाषा</string>
-    <string name="settings_language_subtitle">ऐप की भाषा हिन्दी या अंग्रेज़ी में बदलें।</string>
+    <string name="settings_language_subtitle">केवल सेटिंग्स और इससे जुड़ी स्क्रीन के लिए हिन्दी या अंग्रेज़ी चुनें।</string>
     <string name="settings_sound_haptics_title">ध्वनि और हैप्टिक्स</string>
     <string name="settings_sound_effects">ध्वनि प्रभाव</string>
     <string name="settings_sound_effects_sub">टैप क्लिक, सफलता चाइम और त्रुटि बज़</string>
@@ -195,15 +122,11 @@
     <string name="about_btn_share">शेयर</string>
     <string name="about_new_version_snackbar">नया संस्करण उपलब्ध है: %1$s</string>
 
-    <!-- Banners -->
+    <!-- Update status used in About screen -->
     <string name="update_banner_title">नया संस्करण उपलब्ध है</string>
     <string name="update_banner_message">StudySetu %1$s GitHub पर डाउनलोड के लिए तैयार है।</string>
     <string name="update_up_to_date">आप नवीनतम संस्करण पर हैं।</string>
     <string name="update_checking">जाँच जारी है…</string>
-    <string name="whats_new_banner_title">v%1$s पर अपडेट हुआ</string>
-    <string name="whats_new_banner_message">इस अपडेट में नया क्या है देखें।</string>
-    <string name="backup_reminder_title">बैकअप रिमाइंडर</string>
-    <string name="backup_reminder_message">पिछले JSON बैकअप को 14+ दिन हो चुके हैं। डेटा सुरक्षित रखने के लिए एक कॉपी एक्सपोर्ट करें।</string>
 
     <!-- Info screen titles & subtitles -->
     <string name="title_privacy">गोपनीयता नीति</string>
@@ -215,8 +138,6 @@
     <string name="subtitle_whats_new">वर्तमान संस्करण: v%1$s</string>
     <string name="title_help_faq">सहायता और प्रश्न</string>
     <string name="subtitle_help_faq">सामान्य प्रश्न और सुझाव</string>
-    <string name="cd_expand_answer">उत्तर खोलें</string>
-    <string name="cd_collapse_answer">उत्तर बंद करें</string>
 
     <!-- Privacy Policy Content -->
     <string name="privacy_s1_title">आपके डिवाइस पर संग्रहीत डेटा</string>
@@ -243,7 +164,7 @@
     <string name="changelog_v18_h1">डाउनलोड बैनर के साथ दैनिक इन-ऐप GitHub अपडेट जाँच</string>
     <string name="changelog_v18_h2">गोपनीयता नीति, उपयोग की शर्तें, परिचय, नया क्या है और सहायता / FAQ स्क्रीन</string>
     <string name="changelog_v18_h3">सेटिंग्स में क्लाउड खाता हटाने का विकल्प (लोकल डेटा सुरक्षित रहता है)</string>
-    <string name="changelog_v18_h4">सेटिंग्स में लाइव हिन्दी / अंग्रेज़ी भाषा टॉगल</string>
+    <string name="changelog_v18_h4">सेटिंग्स में हिन्दी / अंग्रेज़ी भाषा टॉगल (केवल सेटिंग्स क्षेत्र के लिए)</string>
     <string name="changelog_v18_h5">बग रिपोर्ट (GitHub Issues), रेट / शेयर ऐप और एक्सेसिबिलिटी सुधार</string>
     <string name="changelog_v18_h6">14-दिन का JSON बैकअप रिमाइंडर बैनर</string>
     <string name="changelog_v17_tag">पॉलिश</string>
@@ -274,92 +195,29 @@
     <string name="faq_q6">कुछ फ़ोनों पर रिमाइंडर देर से क्यों आते हैं?</string>
     <string name="faq_a6">कुछ Android फ़ोन बैटरी बचाने के लिए बैकग्राउंड अलार्म रोक देते हैं। नोटिफिकेशन अनुमति चालू रखें और अलर्ट देर से आएँ तो Android App Info में Unrestricted बैटरी अनुमति दें।</string>
 
-    <!-- Home quick access & sections -->
-    <string name="home_loading">डैशबोर्ड लोड हो रहा है…</string>
-    <string name="home_load_error">डैशबोर्ड लोड नहीं हो सका।</string>
-    <string name="home_pill_subjects">विषय</string>
-    <string name="home_pill_subjects_count">विषय (%1$d)</string>
-    <string name="home_pill_exams">परीक्षाएँ</string>
-    <string name="home_pill_gpa">SGPA / CGPA</string>
-    <string name="home_pill_reminders">रिमाइंडर</string>
-    <string name="home_pill_study_plan">स्टडी प्लान</string>
-    <string name="home_pill_study_plan_progress">स्टडी प्लान (%1$d/%2$d)</string>
-    <string name="home_pill_quiz_cards">क्विज़ और कार्ड</string>
-    <string name="home_pill_revisions">रिवीज़न</string>
-    <string name="home_pill_revisions_due">रिवीज़न (%1$d)</string>
-    <string name="home_pill_analytics">विश्लेषण</string>
-    <string name="home_pill_doubt_chat">डाउट चैट</string>
-    <string name="home_welcome_title">आपके ऑफ़लाइन प्लानर में स्वागत है</string>
-    <string name="home_welcome_message">टाइमटेबल बनाने, उपस्थिति ट्रैक करने, SGPA/CGPA निकालने और परीक्षा व असाइनमेंट में आगे रहने के लिए अपने विषय जोड़ें।</string>
-    <string name="home_add_first_subject">पहला विषय जोड़ें</string>
-    <string name="home_load_sample">नमूना सेमेस्टर लोड करें</string>
-    <string name="home_todays_classes">आज की कक्षाएँ</string>
-    <string name="home_due_tasks">बकाया कार्य</string>
-    <string name="home_action_timetable">टाइमटेबल</string>
-    <string name="home_action_all_tasks">सभी कार्य</string>
-    <string name="home_upcoming_exam">अगली परीक्षा</string>
-    <string name="home_overall_attendance">कुल उपस्थिति</string>
-    <string name="home_tile_attendance">उपस्थिति</string>
-    <string name="home_target_no_logs">लक्ष्य %1$d%% · कोई रिकॉर्ड नहीं</string>
-    <string name="home_attendance_meta">%1$d / %2$d · लक्ष्य %3$d%%</string>
-    <string name="home_no_upcoming_exams">कोई आगामी परीक्षा नहीं</string>
-    <string name="home_sunday_title">रविवार — कोई निर्धारित कक्षा नहीं</string>
-    <string name="home_sunday_sub">नोट्स दोहराएँ या कल का टाइमटेबल देखें।</string>
-    <string name="home_no_classes_title">आज कोई कक्षा निर्धारित नहीं</string>
-    <string name="home_no_classes_sub">साप्ताहिक सोम–शनि टाइमटेबल जोड़ने के लिए टैप करें।</string>
-    <string name="home_badge_overdue_count">%1$d विलंबित</string>
-    <string name="home_badge_due_count">%1$d बकाया</string>
-    <string name="home_caught_up_title">आज के सभी कार्य पूरे हैं</string>
-    <string name="home_caught_up_upcoming_one">%1$d आगामी कार्य निर्धारित है।</string>
-    <string name="home_caught_up_upcoming_many">%1$d आगामी कार्य निर्धारित हैं।</string>
-    <string name="home_caught_up_empty">असाइनमेंट या रिमाइंडर जोड़ने के लिए टैप करें।</string>
-    <string name="home_task_overdue">विलंबित · %1$s</string>
-    <string name="home_task_due_today">आज देय</string>
-    <string name="home_streak_start">स्टडी स्ट्रीक शुरू करें</string>
-    <string name="home_streak_one">1 दिन की स्टडी स्ट्रीक</string>
-    <string name="home_streak_many">%1$d दिन की स्टडी स्ट्रीक</string>
-    <string name="home_streak_focused_one">आज %1$s पढ़ाई (%2$d सत्र)</string>
-    <string name="home_streak_focused_many">आज %1$s पढ़ाई (%2$d सत्र)</string>
-    <string name="home_streak_keep_going">स्ट्रीक बनाए रखने के लिए आज एक सत्र पूरा करें!</string>
-    <string name="home_streak_empty_sub">25/5 या 50/10 पोमोडोरो टाइमर चलाने के लिए टैप करें।</string>
-    <string name="home_streak_badge">अध्ययन</string>
-
-    <!-- Timetable Screen -->
-    <string name="tt_title">टाइमटेबल</string>
-    <string name="tt_subtitle_day">%1$s · दिन दृश्य</string>
-    <string name="tt_subtitle_week_one">सोम – शनि · %1$d कक्षा</string>
-    <string name="tt_subtitle_week_many">सोम – शनि · %1$d कक्षाएँ</string>
-    <string name="tt_mode_day">दिन</string>
-    <string name="tt_mode_week">सप्ताह</string>
-    <string name="tt_import">टाइमटेबल इम्पोर्ट</string>
-    <string name="tt_share_cd">टाइमटेबल PNG साझा करें</string>
-    <string name="tt_share_empty">साझा करने से पहले टाइमटेबल में कक्षाएँ जोड़ें।</string>
-    <string name="tt_share_error">टाइमटेबल साझा नहीं हो सका।</string>
-    <string name="tt_export_error">टाइमटेबल PNG एक्सपोर्ट नहीं हो सका।</string>
-    <string name="tt_add_class">कक्षा जोड़ें</string>
-    <string name="tt_edit_class">कक्षा संपादित करें</string>
-    <string name="tt_delete_class_cd">कक्षा हटाएँ</string>
-    <string name="tt_loading">टाइमटेबल लोड हो रहा है…</string>
-    <string name="tt_load_error">टाइमटेबल लोड नहीं हो सका।</string>
-    <string name="tt_no_subjects_title">विषय जोड़ें या टाइमटेबल इम्पोर्ट करें</string>
-    <string name="tt_no_subjects_msg">अपने विषय स्वयं बनाएँ या AI से टाइमटेबल की फ़ोटो/PDF स्कैन करें (नए विषय अपने आप बन जाएँगे)।</string>
-    <string name="tt_go_to_subjects">विषय खोलें</string>
-    <string name="tt_empty_day_title">%1$s को कोई कक्षा नहीं</string>
-    <string name="tt_empty_day_msg">इस दिन के लेक्चर, ट्यूटोरियल या लैब जोड़ने के लिए \"कक्षा जोड़ें\" दबाएँ।</string>
-    <string name="tt_empty_week_title">आपका सप्ताह खाली है</string>
-    <string name="tt_empty_week_msg">पूरा सोम–शनि टाइमटेबल देखने के लिए कक्षाएँ जोड़ें।</string>
-    <string name="tt_week_hint">संपादित करने या हटाने के लिए किसी भी कक्षा पर टैप करें · सभी दिनों के लिए क्षैतिज स्क्रॉल करें</string>
-    <string name="tt_today_suffix">%1$s · आज</string>
-    <string name="tt_room_prefix">कमरा: %1$s</string>
-    <string name="tt_teacher_prefix">शिक्षक: %1$s</string>
-    <string name="tt_remove_title">कक्षा हटाएँ?</string>
-    <string name="tt_remove_message">%3$s से %1$s (%2$s) हटाएँ?</string>
-    <string name="tt_form_day">दिन</string>
-    <string name="tt_form_start_time">शुरुआत समय</string>
-    <string name="tt_form_end_time">समाप्ति समय</string>
-    <string name="tt_form_room_label">कमरा / लैब (वैकल्पिक)</string>
-    <string name="tt_form_err_subject">कोई विषय चुनें</string>
-    <string name="tt_form_err_time">समाप्ति समय शुरुआत समय के बाद होना चाहिए</string>
-    <string name="tt_picker_start">शुरुआत समय चुनें</string>
-    <string name="tt_picker_end">समाप्ति समय चुनें</string>
+    <!-- Reminders Screen (Settings area) -->
+    <string name="reminders_title">रिमाइंडर</string>
+    <string name="reminders_subtitle">ऑफ़लाइन क्लास, परीक्षा और कार्य अलर्ट</string>
+    <string name="reminders_enabled_snackbar">नोटिफिकेशन चालू हुए और रिमाइंडर शेड्यूल हो गए</string>
+    <string name="reminders_off_title">नोटिफिकेशन बंद हैं</string>
+    <string name="reminders_off_message">क्लास, परीक्षा और अंतिम तिथि से पहले अलर्ट पाने के लिए नोटिफिकेशन अनुमति दें।</string>
+    <string name="reminders_allow_button">नोटिफिकेशन चालू करें</string>
+    <string name="reminders_class_title">क्लास शुरू होने से पहले</string>
+    <string name="reminders_class_sub">सोम–शनि की कक्षाओं के लिए साप्ताहिक दोहराव</string>
+    <string name="reminders_notify_before">शुरू होने से पहले याद दिलाएँ</string>
+    <string name="reminders_minutes_chip">%1$d मिनट</string>
+    <string name="reminders_exam_title">परीक्षा से 1 दिन पहले</string>
+    <string name="reminders_exam_sub">आंतरिक और सेमेस्टर परीक्षाओं के लिए</string>
+    <string name="reminders_task_title">कार्य की अंतिम तिथि पर</string>
+    <string name="reminders_task_sub">पूरा चिह्नित करने पर अपने आप छूट जाता है</string>
+    <string name="reminders_alert_time">अलर्ट समय: %1$s</string>
+    <string name="reminders_change">बदलें</string>
+    <string name="reminders_attendance_title">कम उपस्थिति अलर्ट</string>
+    <string name="reminders_attendance_sub">लक्ष्य से कम होने पर दिन में एक बार अलर्ट, Present / Absent त्वरित मार्क के साथ</string>
+    <string name="reminders_enable_in_settings">Android सेटिंग्स में नोटिफिकेशन चालू करें</string>
+    <string name="reminders_test_sent">टेस्ट नोटिफिकेशन भेजा गया</string>
+    <string name="reminders_send_test">टेस्ट नोटिफिकेशन भेजें</string>
+    <string name="reminders_footer_note">रिमाइंडर AlarmManager द्वारा आपके फ़ोन पर लोकली शेड्यूल होते हैं और रीबूट या टाइमटेबल/परीक्षा/कार्य बदलने पर अपने आप अपडेट हो जाते हैं।</string>
+    <string name="reminders_picker_exam">परीक्षा रिमाइंडर समय</string>
+    <string name="reminders_picker_task">कार्य रिमाइंडर समय</string>
 </resources>

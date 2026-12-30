@@ -42,19 +42,21 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.studysetu.app.BuildConfig
+import com.studysetu.app.R
 import com.studysetu.app.notifications.ReminderNotificationHelper
 import com.studysetu.app.ui.components.StudyBackTopBar
 import com.studysetu.app.ui.components.StudyCard
 import com.studysetu.app.ui.components.StudyTimePickerDialog
 import com.studysetu.app.ui.theme.StudyTheme
+import com.studysetu.app.ui.theme.blueprintBackground
 import com.studysetu.app.util.Formatters
 import kotlinx.coroutines.launch
-import androidx.compose.ui.graphics.Color
-import com.studysetu.app.ui.theme.blueprintBackground
 
 @Composable
 fun RemindersScreen(
@@ -81,7 +83,9 @@ fun RemindersScreen(
         if (granted) {
             viewModel.rescheduleAll()
             scope.launch {
-                snackbarHostState.showSnackbar("Notifications enabled and reminders scheduled")
+                snackbarHostState.showSnackbar(
+                    context.getString(R.string.reminders_enabled_snackbar)
+                )
             }
         }
     }
@@ -92,8 +96,8 @@ fun RemindersScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             StudyBackTopBar(
-                title = "Reminders",
-                subtitle = "Offline class, exam & task alerts",
+                title = stringResource(R.string.reminders_title),
+                subtitle = stringResource(R.string.reminders_subtitle),
                 onBack = onBack
             )
         }
@@ -125,12 +129,12 @@ fun RemindersScreen(
                             )
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Notifications are turned off",
+                                    text = stringResource(R.string.reminders_off_title),
                                     style = MaterialTheme.typography.titleSmall,
                                     color = semantic.warning
                                 )
                                 Text(
-                                    text = "Allow notification permission so StudySetu can alert you before classes, exams, and due dates.",
+                                    text = stringResource(R.string.reminders_off_message),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
@@ -143,7 +147,7 @@ fun RemindersScreen(
                                     permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                                 }
                             ) {
-                                Text("Allow notifications")
+                                Text(stringResource(R.string.reminders_allow_button))
                             }
                         }
                     }
@@ -170,12 +174,12 @@ fun RemindersScreen(
                             )
                             Column {
                                 Text(
-                                    text = "Before class starts",
+                                    text = stringResource(R.string.reminders_class_title),
                                     style = MaterialTheme.typography.titleMedium,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = "Repeats weekly for Mon–Sat classes",
+                                    text = stringResource(R.string.reminders_class_sub),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -191,7 +195,7 @@ fun RemindersScreen(
                     if (settings.classEnabled) {
                         Spacer(Modifier.height(12.dp))
                         Text(
-                            text = "Notify me before start",
+                            text = stringResource(R.string.reminders_notify_before),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -203,7 +207,7 @@ fun RemindersScreen(
                                     onClick = {
                                         viewModel.updateSettings { it.copy(classLeadMinutes = mins) }
                                     },
-                                    label = { Text("$mins min") }
+                                    label = { Text(stringResource(R.string.reminders_minutes_chip, mins)) }
                                 )
                             }
                         }
@@ -231,12 +235,12 @@ fun RemindersScreen(
                             )
                             Column {
                                 Text(
-                                    text = "1 day before exam",
+                                    text = stringResource(R.string.reminders_exam_title),
                                     style = MaterialTheme.typography.titleMedium,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = "For internal and end-sem exams",
+                                    text = stringResource(R.string.reminders_exam_sub),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -267,13 +271,16 @@ fun RemindersScreen(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Text(
-                                    text = "Alert time: ${Formatters.formatMinutes(settings.examReminderHour * 60 + settings.examReminderMinute)}",
+                                    text = stringResource(
+                                        R.string.reminders_alert_time,
+                                        Formatters.formatMinutes(settings.examReminderHour * 60 + settings.examReminderMinute)
+                                    ),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                             }
                             TextButton(onClick = { showExamTimePicker = true }) {
-                                Text("Change")
+                                Text(stringResource(R.string.reminders_change))
                             }
                         }
                     }
@@ -300,12 +307,12 @@ fun RemindersScreen(
                             )
                             Column {
                                 Text(
-                                    text = "On task due date",
+                                    text = stringResource(R.string.reminders_task_title),
                                     style = MaterialTheme.typography.titleMedium,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = "Skipped automatically when marked done",
+                                    text = stringResource(R.string.reminders_task_sub),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -336,13 +343,16 @@ fun RemindersScreen(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Text(
-                                    text = "Alert time: ${Formatters.formatMinutes(settings.taskReminderHour * 60 + settings.taskReminderMinute)}",
+                                    text = stringResource(
+                                        R.string.reminders_alert_time,
+                                        Formatters.formatMinutes(settings.taskReminderHour * 60 + settings.taskReminderMinute)
+                                    ),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                             }
                             TextButton(onClick = { showTaskTimePicker = true }) {
-                                Text("Change")
+                                Text(stringResource(R.string.reminders_change))
                             }
                         }
                     }
@@ -369,12 +379,12 @@ fun RemindersScreen(
                             )
                             Column {
                                 Text(
-                                    text = "Low attendance alerts",
+                                    text = stringResource(R.string.reminders_attendance_title),
                                     style = MaterialTheme.typography.titleMedium,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = "Alert once per day when a subject drops below target, with Present / Absent quick mark",
+                                    text = stringResource(R.string.reminders_attendance_sub),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -400,13 +410,17 @@ fun RemindersScreen(
                                     permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                                 } else {
                                     scope.launch {
-                                        snackbarHostState.showSnackbar("Enable notifications in Android Settings")
+                                        snackbarHostState.showSnackbar(
+                                            context.getString(R.string.reminders_enable_in_settings)
+                                        )
                                     }
                                 }
                             } else {
                                 ReminderNotificationHelper.sendTestNotification(context)
                                 scope.launch {
-                                    snackbarHostState.showSnackbar("Test notification sent")
+                                    snackbarHostState.showSnackbar(
+                                        context.getString(R.string.reminders_test_sent)
+                                    )
                                 }
                             }
                         },
@@ -418,14 +432,14 @@ fun RemindersScreen(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(Modifier.width(8.dp))
-                        Text("Send test notification")
+                        Text(stringResource(R.string.reminders_send_test))
                     }
                 }
             }
 
             item {
                 Text(
-                    text = "Reminders are scheduled locally on your device using AlarmManager and automatically refresh after reboot or when you edit your timetable, exams, or tasks.",
+                    text = stringResource(R.string.reminders_footer_note),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
@@ -436,7 +450,7 @@ fun RemindersScreen(
 
     if (showExamTimePicker) {
         StudyTimePickerDialog(
-            title = "Exam reminder time",
+            title = stringResource(R.string.reminders_picker_exam),
             initialMinutes = settings.examReminderHour * 60 + settings.examReminderMinute,
             onTimeSelected = { mins ->
                 viewModel.updateSettings {
@@ -449,7 +463,7 @@ fun RemindersScreen(
 
     if (showTaskTimePicker) {
         StudyTimePickerDialog(
-            title = "Task reminder time",
+            title = stringResource(R.string.reminders_picker_task),
             initialMinutes = settings.taskReminderHour * 60 + settings.taskReminderMinute,
             onTimeSelected = { mins ->
                 viewModel.updateSettings {

@@ -185,7 +185,7 @@ class V18EssentialsTest {
     }
 
     @Test
-    fun provideAppLanguage_switchesStringsBetweenEnglishAndHindi() {
+    fun provideAppLanguage_switchesSettingsToHindiWhileNavStaysEnglish() {
         composeRule.setContent {
             ProvideAppLanguage(AppLanguage.HINDI) {
                 Text(stringResource(R.string.settings_title))
@@ -195,8 +195,8 @@ class V18EssentialsTest {
         }
         pump()
         composeRule.onNodeWithText("सेटिंग्स").assertIsDisplayed()
-        composeRule.onNodeWithText("होम").assertIsDisplayed()
-        composeRule.onNodeWithText("उपस्थिति").assertIsDisplayed()
+        composeRule.onNodeWithText("Home").assertIsDisplayed()
+        composeRule.onNodeWithText("Attendance").assertIsDisplayed()
     }
 
     @Test

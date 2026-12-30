@@ -16,13 +16,13 @@ import com.studysetu.app.data.preferences.AppLanguage
 import com.studysetu.app.data.preferences.StudyPreferences
 import com.studysetu.app.data.repository.StudyRepository
 import com.studysetu.app.notifications.ReminderScheduler
-import com.studysetu.app.ui.screens.home.HomeScreen
-import com.studysetu.app.ui.screens.home.HomeViewModel
 import com.studysetu.app.ui.screens.info.AboutScreen
 import com.studysetu.app.ui.screens.info.HelpFaqScreen
 import com.studysetu.app.ui.screens.info.PrivacyPolicyScreen
 import com.studysetu.app.ui.screens.info.TermsScreen
 import com.studysetu.app.ui.screens.info.WhatsNewScreen
+import com.studysetu.app.ui.screens.reminders.RemindersScreen
+import com.studysetu.app.ui.screens.reminders.RemindersViewModel
 import com.studysetu.app.ui.screens.settings.SettingsScreen
 import com.studysetu.app.ui.screens.settings.SettingsViewModel
 import com.studysetu.app.ui.screens.timetable.TimetableScreen
@@ -122,7 +122,6 @@ class HindiLocalizationTest {
             )
         )
 
-        // Ensure English labels are replaced
         composeRule.onNodeWithText("Appearance, language, backup, sync & AI key").assertDoesNotExist()
         composeRule.onNodeWithText("Backup & Restore").assertDoesNotExist()
         composeRule.onNodeWithText("Export JSON").assertDoesNotExist()
@@ -239,38 +238,49 @@ class HindiLocalizationTest {
     }
 
     @Test
-    fun homeAndTimetableScreens_inHindi_translated() {
-        val homeVm = track(HomeViewModel(repository))
+    fun remindersScreen_inHindi_translated() {
+        val vm = track(RemindersViewModel(repository))
         composeRule.setContent {
             ProvideAppLanguage(AppLanguage.HINDI) {
                 StudySetuTheme {
-                    HomeScreen(
-                        viewModel = homeVm,
-                        onOpenSubjects = {},
-                        onOpenExams = {},
-                        onOpenGpa = {},
-                        onOpenReminders = {},
-                        onOpenStudyPlan = {},
-                        onOpenPractice = {},
-                        onOpenTimetable = {},
-                        onOpenAttendance = {},
-                        onOpenStudy = {},
-                        onOpenTasks = {}
-                    )
+                    RemindersScreen(viewModel = vm, onBack = {})
                 }
             }
         }
-        pump(12)
-        composeRule.onNodeWithText("विषय").assertIsDisplayed()
-        composeRule.onNodeWithText("परीक्षाएँ").assertIsDisplayed()
-        composeRule.onNodeWithText("आज की कक्षाएँ").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("बकाया कार्य").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("Today's Classes").assertDoesNotExist()
-        composeRule.onNodeWithText("Due Tasks").assertDoesNotExist()
+        pump()
+        composeRule.onNodeWithText("रिमाइंडर").assertIsDisplayed()
+        composeRule.onNodeWithText("क्लास शुरू होने से पहले").assertIsDisplayed()
+        composeRule.onNodeWithText("कम उपस्थिति अलर्ट").assertIsDisplayed()
+        composeRule.onNodeWithText("Before class starts").assertDoesNotExist()
     }
 
     @Test
-    fun timetableScreen_inHindi_translated() {
+    fun homeAndBottomNav_stayInEnglishEvenWhenHindiSelected() {
+        prefs.setAppLanguage(AppLanguage.HINDI)
+        composeRule.setContent {
+            StudySetuTheme {
+                StudySetuRoot(repository = repository)
+            }
+        }
+        pump(12)
+        composeRule.onNodeWithText("HOME").assertIsDisplayed()
+        composeRule.onAllNodesWithText("TIMETABLE")[0].assertIsDisplayed()
+        composeRule.onNodeWithText("ATTENDANCE").assertIsDisplayed()
+        composeRule.onAllNodesWithText("STUDY")[0].assertIsDisplayed()
+        composeRule.onNodeWithText("TASKS").assertIsDisplayed()
+        composeRule.onNodeWithText("TODAY'S CLASSES").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("DUE TASKS").performScrollTo().assertIsDisplayed()
+
+        // Must NOT show Hindi outside Settings
+        composeRule.onNodeWithText("होम").assertDoesNotExist()
+        composeRule.onNodeWithText("टाइमटेबल").assertDoesNotExist()
+        composeRule.onNodeWithText("उपस्थिति").assertDoesNotExist()
+        composeRule.onNodeWithText("अध्ययन").assertDoesNotExist()
+        composeRule.onNodeWithText("कार्य").assertDoesNotExist()
+    }
+
+    @Test
+    fun timetableScreen_staysInEnglishEvenUnderHindiContext() {
         val vm = track(TimetableViewModel(repository))
         composeRule.setContent {
             ProvideAppLanguage(AppLanguage.HINDI) {
@@ -288,33 +298,11 @@ class HindiLocalizationTest {
             }
         }
         pump(12)
-        composeRule.onNodeWithText("टाइमटेबल").assertIsDisplayed()
-        composeRule.onNodeWithText("दिन").assertIsDisplayed()
-        composeRule.onNodeWithText("सप्ताह").assertIsDisplayed()
-        composeRule.onNodeWithText("सोम").assertIsDisplayed()
-        composeRule.onNodeWithText("Timetable").assertDoesNotExist()
-        composeRule.onNodeWithText("Import timetable").assertDoesNotExist()
-    }
-
-    @Test
-    fun rootBottomNav_inHindi_displaysTranslatedLabels() {
-        composeRule.setContent {
-            ProvideAppLanguage(AppLanguage.HINDI) {
-                StudySetuTheme {
-                    StudySetuRoot(repository = repository)
-                }
-            }
-        }
-        pump(12)
-        composeRule.onNodeWithText("होम").assertIsDisplayed()
-        composeRule.onAllNodesWithText("टाइमटेबल")[0].assertIsDisplayed()
-        composeRule.onAllNodesWithText("उपस्थिति")[0].assertIsDisplayed()
-        composeRule.onAllNodesWithText("अध्ययन")[0].assertIsDisplayed()
-        composeRule.onNodeWithText("कार्य").assertIsDisplayed()
-        composeRule.onNodeWithText("HOME").assertDoesNotExist()
-        composeRule.onNodeWithText("TIMETABLE").assertDoesNotExist()
-        composeRule.onNodeWithText("ATTENDANCE").assertDoesNotExist()
-        composeRule.onNodeWithText("STUDY").assertDoesNotExist()
-        composeRule.onNodeWithText("TASKS").assertDoesNotExist()
+        composeRule.onNodeWithText("TIMETABLE").assertIsDisplayed()
+        composeRule.onNodeWithText("Day").assertIsDisplayed()
+        composeRule.onNodeWithText("Week").assertIsDisplayed()
+        composeRule.onNodeWithText("Mon").assertIsDisplayed()
+        composeRule.onNodeWithText("टाइमटेबल").assertDoesNotExist()
+        composeRule.onNodeWithText("सोम").assertDoesNotExist()
     }
 }
