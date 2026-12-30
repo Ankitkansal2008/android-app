@@ -45,8 +45,7 @@ data class SettingsUiState(
     val syncState: SyncState = SyncState(),
     val backupState: BackupUiState = BackupUiState(),
     val soundEffectsEnabled: Boolean = true,
-    val hapticsEnabled: Boolean = true,
-    val batteryPromptDismissed: Boolean = false
+    val hapticsEnabled: Boolean = true
 ) {
     val hasSavedKey: Boolean get() = savedApiKey.isNotBlank()
     val isAnyKeyConfigured: Boolean get() = aiTarget !is AiTarget.None
@@ -81,9 +80,8 @@ class SettingsViewModel(
 
     private val polishPrefs = combine(
         repository.soundEffectsEnabled,
-        repository.hapticsEnabled,
-        repository.batteryPromptDismissed
-    ) { sound, haptics, dismissed -> Triple(sound, haptics, dismissed) }
+        repository.hapticsEnabled
+    ) { sound, haptics -> sound to haptics }
 
     val uiState: StateFlow<SettingsUiState> = combine(
         baseState,
@@ -93,8 +91,7 @@ class SettingsViewModel(
         base.copy(
             backupState = backup,
             soundEffectsEnabled = polish.first,
-            hapticsEnabled = polish.second,
-            batteryPromptDismissed = polish.third
+            hapticsEnabled = polish.second
         )
     }.stateIn(
         scope = viewModelScope,
@@ -106,8 +103,7 @@ class SettingsViewModel(
             aiTarget = repository.resolveAiTarget(),
             syncState = repository.syncState?.value ?: SyncState(),
             soundEffectsEnabled = repository.soundEffectsEnabled.value,
-            hapticsEnabled = repository.hapticsEnabled.value,
-            batteryPromptDismissed = repository.batteryPromptDismissed.value
+            hapticsEnabled = repository.hapticsEnabled.value
         )
     )
 
@@ -121,10 +117,6 @@ class SettingsViewModel(
 
     fun setHapticsEnabled(enabled: Boolean) {
         repository.setHapticsEnabled(enabled)
-    }
-
-    fun dismissBatteryPrompt() {
-        repository.setBatteryPromptDismissed(true)
     }
 
     fun signIn(email: String, password: String) {

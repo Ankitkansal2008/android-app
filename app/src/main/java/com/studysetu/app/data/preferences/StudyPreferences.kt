@@ -76,11 +76,6 @@ class StudyPreferences(context: Context) {
     )
     val hapticsEnabled: StateFlow<Boolean> = _hapticsEnabled.asStateFlow()
 
-    private val _batteryPromptDismissed = MutableStateFlow(
-        prefs.getBoolean(KEY_BATTERY_PROMPT_DISMISSED, false)
-    )
-    val batteryPromptDismissed: StateFlow<Boolean> = _batteryPromptDismissed.asStateFlow()
-
     fun setOnboardingCompleted(completed: Boolean) {
         prefs.edit().putBoolean(KEY_ONBOARDING_COMPLETED, completed).apply()
         _onboardingCompleted.value = completed
@@ -94,11 +89,6 @@ class StudyPreferences(context: Context) {
     fun setHapticsEnabled(enabled: Boolean) {
         prefs.edit().putBoolean(KEY_HAPTICS_ENABLED, enabled).apply()
         _hapticsEnabled.value = enabled
-    }
-
-    fun setBatteryPromptDismissed(dismissed: Boolean) {
-        prefs.edit().putBoolean(KEY_BATTERY_PROMPT_DISMISSED, dismissed).apply()
-        _batteryPromptDismissed.value = dismissed
     }
 
     fun setThemeMode(mode: ThemeMode) {
@@ -263,6 +253,5 @@ class StudyPreferences(context: Context) {
         private const val KEY_ONBOARDING_COMPLETED = "onboarding_completed"
         private const val KEY_SOUND_EFFECTS_ENABLED = "sound_effects_enabled"
         private const val KEY_HAPTICS_ENABLED = "haptics_enabled"
-        private const val KEY_BATTERY_PROMPT_DISMISSED = "battery_prompt_dismissed"
     }
 }

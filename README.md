@@ -144,7 +144,6 @@ An offline-first study planner built for Indian college students. Core data live
 - **Loading & AI States:** Blueprint shimmer skeleton loaders (`StudySkeletonCard` / `StudySkeletonList`) inside `StudyLoadingState`, shimmer AI banners (`"Generating quiz…"`, `"Generating flashcards…"`, `"Generating study plan…"`, `"Thinking…"`, `"Thinking from your note…"`) in `PracticeHub`, `StudyPlan`, `DoubtChat`, and `NoteTeach`, plus disabled spinner buttons (`StudyLoadingButton`).
 - **Adaptive App Icon & Splash Screen:** Blueprint navy drafting-grid adaptive launcher icon (`ic_launcher_background` + cyan/white book-and-bridge `ic_launcher_foreground` + Android 13+ monochrome layer) and AndroidX `core-splashscreen` (`Theme.StudySetu.Splash`).
 - **Long-Press App Shortcuts (`res/xml/shortcuts.xml`):** **Add task** (opens Tasks + Add dialog), **Mark attendance**, and **Study timer**.
-- **Battery Optimisation Prompt:** One-time dismissible card in **Settings** and **Reminders** opening system battery settings (`ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` with safe fallback) so offline alarms stay reliable.
 
 ## Navigation Structure
 - **Bottom navigation:** `Home` · `Timetable` · `Attendance` · `Study` · `Tasks`

@@ -47,13 +47,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.studysetu.app.BuildConfig
 import com.studysetu.app.notifications.ReminderNotificationHelper
-import com.studysetu.app.ui.components.BATTERY_SETTINGS_FALLBACK_MESSAGE
-import com.studysetu.app.ui.components.BatteryOptimizationPromptCard
 import com.studysetu.app.ui.components.StudyBackTopBar
 import com.studysetu.app.ui.components.StudyCard
 import com.studysetu.app.ui.components.StudyTimePickerDialog
-import com.studysetu.app.ui.components.isIgnoringBatteryOptimizations
-import com.studysetu.app.ui.components.openBatteryOptimizationSettings
 import com.studysetu.app.ui.theme.StudyTheme
 import com.studysetu.app.util.Formatters
 import kotlinx.coroutines.launch
@@ -68,7 +64,6 @@ fun RemindersScreen(
 ) {
     val context = LocalContext.current
     val settings by viewModel.settings.collectAsStateWithLifecycle()
-    val batteryPromptDismissed by viewModel.batteryPromptDismissed.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val semantic = StudyTheme.semanticColors
@@ -110,22 +105,6 @@ fun RemindersScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // One-time battery optimisation prompt for reliable alarms
-            if (!batteryPromptDismissed && !isIgnoringBatteryOptimizations(context)) {
-                item {
-                    BatteryOptimizationPromptCard(
-                        onOpenSettings = {
-                            val result = openBatteryOptimizationSettings(context)
-                            if (!result.opened) {
-                                scope.launch {
-                                    snackbarHostState.showSnackbar(BATTERY_SETTINGS_FALLBACK_MESSAGE)
-                                }
-                            }
-                        },
-                        onDismiss = { viewModel.dismissBatteryPrompt() }
-                    )
-                }
-            }
 
             // Permission status banner
             if (!hasPermission) {

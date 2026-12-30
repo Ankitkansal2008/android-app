@@ -18,7 +18,6 @@ import com.studysetu.app.data.repository.StudyRepository
 import com.studysetu.app.feedback.FeedbackTone
 import com.studysetu.app.feedback.StudyFeedbackManager
 import com.studysetu.app.notifications.ReminderScheduler
-import com.studysetu.app.ui.components.BatteryOptimizationPromptCard
 import com.studysetu.app.ui.components.StudyAiLoadingBanner
 import com.studysetu.app.ui.components.StudyLoadingButton
 import com.studysetu.app.ui.components.StudySkeletonList
@@ -84,22 +83,19 @@ class V17PolishTest {
     }
 
     @Test
-    fun preferences_persistOnboardingSoundHapticsAndBatteryFlags() {
+    fun preferences_persistOnboardingSoundAndHapticsFlags() {
         assertFalse(prefs.onboardingCompleted.value)
         assertTrue(prefs.soundEffectsEnabled.value)
         assertTrue(prefs.hapticsEnabled.value)
-        assertFalse(prefs.batteryPromptDismissed.value)
 
         prefs.setOnboardingCompleted(true)
         prefs.setSoundEffectsEnabled(false)
         prefs.setHapticsEnabled(false)
-        prefs.setBatteryPromptDismissed(true)
 
         val reloaded = StudyPreferences(context)
         assertTrue(reloaded.onboardingCompleted.value)
         assertFalse(reloaded.soundEffectsEnabled.value)
         assertFalse(reloaded.hapticsEnabled.value)
-        assertTrue(reloaded.batteryPromptDismissed.value)
     }
 
     @Test
@@ -160,26 +156,6 @@ class V17PolishTest {
         composeRule.onNodeWithText("GENERATING QUIZ…").assertIsDisplayed()
         composeRule.onNodeWithText("Working…").assertIsDisplayed()
         composeRule.onNodeWithText("Working…").assertIsNotEnabled()
-    }
-
-    @Test
-    fun batteryPromptCard_invokesOpenAndDismissCallbacks() {
-        var opened = false
-        var dismissed = false
-        composeRule.setContent {
-            StudySetuTheme {
-                BatteryOptimizationPromptCard(
-                    onOpenSettings = { opened = true },
-                    onDismiss = { dismissed = true }
-                )
-            }
-        }
-        pump(2)
-        composeRule.onNodeWithText("KEEP REMINDERS RELIABLE").assertIsDisplayed()
-        composeRule.onNodeWithText("Open settings").performClick()
-        composeRule.onNodeWithText("Not now").performClick()
-        assertTrue(opened)
-        assertTrue(dismissed)
     }
 
     @Test
