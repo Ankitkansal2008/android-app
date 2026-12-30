@@ -100,6 +100,10 @@ class StudyRepository(
         syncManager?.signOut()
     }
 
+    suspend fun deleteCloudAccount(): Result<Unit> =
+        syncManager?.deleteAccount()
+            ?: Result.failure(IllegalStateException("Cloud sync is not available in this configuration."))
+
     suspend fun syncNow(): SyncResult =
         syncManager?.syncNow() ?: SyncResult.Skipped
 
@@ -118,9 +122,64 @@ class StudyRepository(
     val onboardingCompleted: StateFlow<Boolean> = preferences.onboardingCompleted
     val soundEffectsEnabled: StateFlow<Boolean> = preferences.soundEffectsEnabled
     val hapticsEnabled: StateFlow<Boolean> = preferences.hapticsEnabled
+    val appLanguage: StateFlow<com.studysetu.app.data.preferences.AppLanguage> = preferences.appLanguage
+    val lastUpdateCheckMillis: StateFlow<Long> = preferences.lastUpdateCheckMillis
+    val availableUpdate: StateFlow<com.studysetu.app.updates.UpdateInfo?> = preferences.availableUpdate
+    val dismissedUpdateTag: StateFlow<String> = preferences.dismissedUpdateTag
+    val lastSeenVersionCode: StateFlow<Int> = preferences.lastSeenVersionCode
+    val lastBackupAtMillis: StateFlow<Long> = preferences.lastBackupAtMillis
+    val backupSnoozedUntilMillis: StateFlow<Long> = preferences.backupSnoozedUntilMillis
 
     fun setThemeMode(mode: com.studysetu.app.data.preferences.ThemeMode) {
         preferences.setThemeMode(mode)
+    }
+
+    fun setAppLanguage(language: com.studysetu.app.data.preferences.AppLanguage) {
+        preferences.setAppLanguage(language)
+    }
+
+    fun dismissUpdateTag(tag: String) {
+        preferences.dismissUpdateTag(tag)
+    }
+
+    fun setLastSeenVersionCode(versionCode: Int) {
+        preferences.setLastSeenVersionCode(versionCode)
+    }
+
+    fun recordBackupCompleted(millis: Long = System.currentTimeMillis()) {
+        preferences.recordBackupCompleted(millis)
+    }
+
+    fun ensureBackupClockStarted(nowMillis: Long = System.currentTimeMillis()) {
+        preferences.ensureBackupClockStarted(nowMillis)
+    }
+
+    fun snoozeBackupReminder(nowMillis: Long = System.currentTimeMillis()) {
+        preferences.snoozeBackupReminder(
+            nowMillis + com.studysetu.app.updates.AppUpdateChecker.BACKUP_SNOOZE_INTERVAL_MILLIS
+        )
+    }
+
+    suspend fun checkForUpdates(
+        force: Boolean = false,
+        currentVersion: String = com.studysetu.app.BuildConfig.VERSION_NAME,
+        nowMillis: Long = System.currentTimeMillis()
+    ): com.studysetu.app.updates.UpdateInfo? {
+        if (!force && !com.studysetu.app.updates.AppUpdateChecker.shouldCheckForUpdates(
+                preferences.lastUpdateCheckMillis.value,
+                nowMillis
+            )
+        ) {
+            return preferences.availableUpdate.value
+        }
+        preferences.setLastUpdateCheckMillis(nowMillis)
+        val info = com.studysetu.app.updates.AppUpdateChecker.fetchLatestUpdate(currentVersion)
+        if (info != null) {
+            preferences.setAvailableUpdate(info)
+        } else if (force) {
+            preferences.setAvailableUpdate(null)
+        }
+        return info
     }
 
     fun setOnboardingCompleted(completed: Boolean) {

@@ -145,6 +145,16 @@ An offline-first study planner built for Indian college students. Core data live
 - **Adaptive App Icon & Splash Screen:** Blueprint navy drafting-grid adaptive launcher icon (`ic_launcher_background` + cyan/white book-and-bridge `ic_launcher_foreground` + Android 13+ monochrome layer) and AndroidX `core-splashscreen` (`Theme.StudySetu.Splash`).
 - **Long-Press App Shortcuts (`res/xml/shortcuts.xml`):** **Add task** (opens Tasks + Add dialog), **Mark attendance**, and **Study timer**.
 
+### v18 Additions — Updates, Legal, Account Delete, Hindi/English & Backup Reminder
+- **In-App Update Check (`AppUpdateChecker.kt`):** Checks the latest GitHub release (`https://api.github.com/repos/Ankitkansal2008/android-app/releases/latest`) at most **once every 24 hours** on app start, compares semantic versions against `BuildConfig.VERSION_NAME`, and shows a Blueprint **"New version available"** banner on **Home** with direct `.apk` download and dismiss controls.
+- **Privacy Policy, Terms & About Screens (`AppInfoScreens.kt`):** Accessible from **Settings → Support & Info**, documenting on-device Room storage, optional Supabase cloud sync, and Gemini AI requests (direct key or Cloudflare Worker proxy), plus a manual **Check for updates** button on **About**.
+- **Delete Cloud Account (`Settings → Account & Cloud Sync`):** Signed-in users can permanently delete their synced Supabase rows via RLS (plus optional `delete_my_account` RPC) and sign out after a confirmation dialog while keeping all local Room data safe on device.
+- **Feedback, Rate & Share:** Quick rows in **Settings → Support & Info** for **Report a bug / Feedback** (GitHub Issues), **Rate app** (GitHub repo), and **Share app** (Android share sheet).
+- **What's New & Help / FAQ:** One-time **"Updated to v18.0.0"** banner on **Home** after an update pointing to the changelog screen (**v18 → v14**), plus an expandable **Help / FAQ** screen covering offline mode, skip math, AI routing, cloud sync, and backups.
+- **Hindi / English Language Toggle (`AppLocale.kt`):** Switch between **English** and **हिन्दी** under **Settings → Language** with live `CompositionLocal` updates (`values/strings.xml` and `values-hi/strings.xml`).
+- **Accessibility:** Explicit content descriptions on action icons and scalable typography across screens without clipped headers.
+- **Backup Reminder:** Shows a subtle **Home** reminder banner if no JSON backup has been exported for **14+ days** (with **Back up now** and 7-day **Remind later** snooze).
+
 ## Navigation Structure
 - **Bottom navigation:** `Home` · `Timetable` · `Attendance` · `Study` · `Tasks`
 - **Top-bar actions & overflow menu (`⋮`):** `Search` · `Subjects` · `Exams` · `Study Plan` · `Quiz & Flashcards` · `Revisions` · `Analytics` · `AI Doubt Chat` · `SGPA / CGPA` · `Internal Marks` · `Semester Archive` · `Notes` · `Reminders` · `Settings` (also accessible from the Home quick-access pills)

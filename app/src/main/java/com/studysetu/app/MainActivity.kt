@@ -21,6 +21,7 @@ import com.studysetu.app.feedback.LocalStudyFeedback
 import com.studysetu.app.feedback.StudyFeedbackManager
 import com.studysetu.app.ui.StudySetuRoot
 import com.studysetu.app.ui.screens.onboarding.OnboardingScreen
+import com.studysetu.app.ui.theme.ProvideAppLanguage
 import com.studysetu.app.ui.theme.StudySetuTheme
 
 class MainActivity : ComponentActivity() {
@@ -37,9 +38,15 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val themeMode by repository.themeMode.collectAsStateWithLifecycle()
+            val appLanguage by repository.appLanguage.collectAsStateWithLifecycle()
             val onboardingCompleted by repository.onboardingCompleted.collectAsStateWithLifecycle()
             val soundEnabled by repository.soundEffectsEnabled.collectAsStateWithLifecycle()
             val hapticsEnabled by repository.hapticsEnabled.collectAsStateWithLifecycle()
+
+            LaunchedEffect(Unit) {
+                repository.ensureBackupClockStarted()
+                repository.checkForUpdates(force = false)
+            }
 
             val feedbackManager = remember(this) {
                 StudyFeedbackManager(
@@ -48,7 +55,6 @@ class MainActivity : ComponentActivity() {
                     isHapticsEnabled = { repository.hapticsEnabled.value }
                 )
             }
-            // Keep Compose observing sound/haptic toggles cleanly
             @Suppress("UNUSED_EXPRESSION")
             soundEnabled
             @Suppress("UNUSED_EXPRESSION")
@@ -74,23 +80,26 @@ class MainActivity : ComponentActivity() {
                     }
                 )
             }
-            CompositionLocalProvider(LocalStudyFeedback provides feedbackManager) {
-                StudySetuTheme(darkTheme = darkTheme) {
-                    if (!onboardingCompleted) {
-                        OnboardingScreen(
-                            onFinished = { granted ->
-                                repository.setOnboardingCompleted(true)
-                                if (granted) {
-                                    app.reminderScheduler.rescheduleAllAsync()
+            ProvideAppLanguage(language = appLanguage) {
+                CompositionLocalProvider(LocalStudyFeedback provides feedbackManager) {
+                    StudySetuTheme(darkTheme = darkTheme) {
+                        if (!onboardingCompleted) {
+                            OnboardingScreen(
+                                onFinished = { granted ->
+                                    repository.setLastSeenVersionCode(BuildConfig.VERSION_CODE)
+                                    repository.setOnboardingCompleted(true)
+                                    if (granted) {
+                                        app.reminderScheduler.rescheduleAllAsync()
+                                    }
                                 }
-                            }
-                        )
-                    } else {
-                        StudySetuRoot(
-                            repository = repository,
-                            shortcutAction = pendingShortcutAction,
-                            onShortcutConsumed = { pendingShortcutAction = null }
-                        )
+                            )
+                        } else {
+                            StudySetuRoot(
+                                repository = repository,
+                                shortcutAction = pendingShortcutAction,
+                                onShortcutConsumed = { pendingShortcutAction = null }
+                            )
+                        }
                     }
                 }
             }

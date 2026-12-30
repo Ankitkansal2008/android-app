@@ -145,6 +145,31 @@ class CloudSyncManager(
         }
     }
 
+    suspend fun deleteAccount(): Result<Unit> {
+        debouncedSyncJob?.cancel()
+        val session = _state.value.session
+            ?: return Result.failure(IllegalStateException("Not signed in to cloud sync"))
+        _state.update { it.copy(isAuthBusy = true, authError = null, authMessage = null) }
+        return try {
+            client.deleteAccountData(session.accessToken, session.userId)
+            prefs.clearSession()
+            _state.update {
+                SyncState(
+                    isConfigured = client.isConfigured,
+                    session = null,
+                    status = SyncStatus.Idle,
+                    lastSyncedAtMillis = 0L,
+                    isAuthBusy = false,
+                    authMessage = "Cloud account data deleted and signed out. Your local data stays on this device."
+                )
+            }
+            Result.success(Unit)
+        } catch (e: SupabaseException) {
+            _state.update { it.copy(isAuthBusy = false, authError = e.message) }
+            Result.failure(e)
+        }
+    }
+
     fun recordLocalChange(table: SyncTable, localId: Long) {
         if (localId <= 0L) return
         prefs.recordLocalUpdate(table, localId, System.currentTimeMillis())

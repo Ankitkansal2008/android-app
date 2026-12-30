@@ -45,7 +45,8 @@ data class SettingsUiState(
     val syncState: SyncState = SyncState(),
     val backupState: BackupUiState = BackupUiState(),
     val soundEffectsEnabled: Boolean = true,
-    val hapticsEnabled: Boolean = true
+    val hapticsEnabled: Boolean = true,
+    val appLanguage: com.studysetu.app.data.preferences.AppLanguage = com.studysetu.app.data.preferences.AppLanguage.ENGLISH
 ) {
     val hasSavedKey: Boolean get() = savedApiKey.isNotBlank()
     val isAnyKeyConfigured: Boolean get() = aiTarget !is AiTarget.None
@@ -80,8 +81,9 @@ class SettingsViewModel(
 
     private val polishPrefs = combine(
         repository.soundEffectsEnabled,
-        repository.hapticsEnabled
-    ) { sound, haptics -> sound to haptics }
+        repository.hapticsEnabled,
+        repository.appLanguage
+    ) { sound, haptics, language -> Triple(sound, haptics, language) }
 
     val uiState: StateFlow<SettingsUiState> = combine(
         baseState,
@@ -91,7 +93,8 @@ class SettingsViewModel(
         base.copy(
             backupState = backup,
             soundEffectsEnabled = polish.first,
-            hapticsEnabled = polish.second
+            hapticsEnabled = polish.second,
+            appLanguage = polish.third
         )
     }.stateIn(
         scope = viewModelScope,
@@ -103,12 +106,17 @@ class SettingsViewModel(
             aiTarget = repository.resolveAiTarget(),
             syncState = repository.syncState?.value ?: SyncState(),
             soundEffectsEnabled = repository.soundEffectsEnabled.value,
-            hapticsEnabled = repository.hapticsEnabled.value
+            hapticsEnabled = repository.hapticsEnabled.value,
+            appLanguage = repository.appLanguage.value
         )
     )
 
     fun setThemeMode(mode: ThemeMode) {
         repository.setThemeMode(mode)
+    }
+
+    fun setAppLanguage(language: com.studysetu.app.data.preferences.AppLanguage) {
+        repository.setAppLanguage(language)
     }
 
     fun setSoundEffectsEnabled(enabled: Boolean) {
@@ -117,6 +125,16 @@ class SettingsViewModel(
 
     fun setHapticsEnabled(enabled: Boolean) {
         repository.setHapticsEnabled(enabled)
+    }
+
+    fun recordBackupCompleted() {
+        repository.recordBackupCompleted()
+    }
+
+    fun deleteCloudAccount() {
+        viewModelScope.launch {
+            repository.deleteCloudAccount()
+        }
     }
 
     fun signIn(email: String, password: String) {

@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -36,13 +37,21 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.studysetu.app.BuildConfig
+import com.studysetu.app.R
 import com.studysetu.app.data.repository.StudyRepository
 import com.studysetu.app.feedback.LocalStudyFeedback
 import com.studysetu.app.ui.components.StudyShortcutActions
 import com.studysetu.app.ui.navigation.Destinations
 import com.studysetu.app.ui.navigation.bottomNavItems
+import com.studysetu.app.ui.screens.info.AboutScreen
+import com.studysetu.app.ui.screens.info.HelpFaqScreen
+import com.studysetu.app.ui.screens.info.PrivacyPolicyScreen
+import com.studysetu.app.ui.screens.info.TermsScreen
+import com.studysetu.app.ui.screens.info.WhatsNewScreen
 import com.studysetu.app.ui.theme.StudyBlueprint
 import com.studysetu.app.ui.theme.blueprintBackground
+import com.studysetu.app.updates.AppUpdateChecker
 import java.util.Locale
 import com.studysetu.app.ui.screens.analytics.AnalyticsScreen
 import com.studysetu.app.ui.screens.analytics.AnalyticsViewModel
@@ -238,6 +247,21 @@ fun StudySetuRoot(
                 val vm: HomeViewModel = viewModel(
                     factory = StudyViewModelFactory { HomeViewModel(repository) }
                 )
+                val availableUpdate by repository.availableUpdate.collectAsState()
+                val dismissedUpdateTag by repository.dismissedUpdateTag.collectAsState()
+                val lastSeenVersionCode by repository.lastSeenVersionCode.collectAsState()
+                val lastBackupAtMillis by repository.lastBackupAtMillis.collectAsState()
+                val backupSnoozedUntilMillis by repository.backupSnoozedUntilMillis.collectAsState()
+                val homeState by vm.uiState.collectAsState()
+                val now = System.currentTimeMillis()
+                val visibleUpdate = availableUpdate?.takeIf { it.latestTag != dismissedUpdateTag }
+                val showWhatsNew = lastSeenVersionCode in 1 until BuildConfig.VERSION_CODE
+                val showBackupReminder = AppUpdateChecker.isBackupReminderDue(
+                    lastBackupMillis = lastBackupAtMillis,
+                    hasData = homeState.hasSubjects,
+                    snoozedUntilMillis = backupSnoozedUntilMillis,
+                    nowMillis = now
+                )
                 HomeScreen(
                     viewModel = vm,
                     onOpenSubjects = { navigateSecondary(Destinations.Subjects) },
@@ -257,7 +281,19 @@ fun StudySetuRoot(
                     onOpenTimetable = { navigateTopLevel(Destinations.Timetable) },
                     onOpenAttendance = { navigateTopLevel(Destinations.Attendance) },
                     onOpenStudy = { navigateTopLevel(Destinations.Study) },
-                    onOpenTasks = { navigateTopLevel(Destinations.Tasks) }
+                    onOpenTasks = { navigateTopLevel(Destinations.Tasks) },
+                    availableUpdate = visibleUpdate,
+                    onDismissUpdate = { tag -> repository.dismissUpdateTag(tag) },
+                    showWhatsNewBanner = showWhatsNew,
+                    onOpenWhatsNew = {
+                        repository.setLastSeenVersionCode(BuildConfig.VERSION_CODE)
+                        navigateSecondary(Destinations.WhatsNew)
+                    },
+                    onDismissWhatsNew = {
+                        repository.setLastSeenVersionCode(BuildConfig.VERSION_CODE)
+                    },
+                    showBackupReminder = showBackupReminder,
+                    onSnoozeBackupReminder = { repository.snoozeBackupReminder() }
                 )
             }
 
@@ -609,8 +645,42 @@ fun StudySetuRoot(
                 )
                 SettingsScreen(
                     viewModel = vm,
+                    onBack = { navController.popBackStack() },
+                    onOpenPrivacy = { navigateSecondary(Destinations.PrivacyPolicy) },
+                    onOpenTerms = { navigateSecondary(Destinations.Terms) },
+                    onOpenAbout = { navigateSecondary(Destinations.About) },
+                    onOpenWhatsNew = { navigateSecondary(Destinations.WhatsNew) },
+                    onOpenHelpFaq = { navigateSecondary(Destinations.HelpFaq) }
+                )
+            }
+
+            composable(Destinations.PrivacyPolicy.route) {
+                PrivacyPolicyScreen(onBack = { navController.popBackStack() })
+            }
+
+            composable(Destinations.Terms.route) {
+                TermsScreen(onBack = { navController.popBackStack() })
+            }
+
+            composable(Destinations.About.route) {
+                val availableUpdate by repository.availableUpdate.collectAsState()
+                AboutScreen(
+                    availableUpdate = availableUpdate,
+                    onCheckForUpdates = { repository.checkForUpdates(force = true) },
+                    onOpenPrivacy = { navigateSecondary(Destinations.PrivacyPolicy) },
+                    onOpenTerms = { navigateSecondary(Destinations.Terms) },
+                    onOpenWhatsNew = { navigateSecondary(Destinations.WhatsNew) },
+                    onOpenHelpFaq = { navigateSecondary(Destinations.HelpFaq) },
                     onBack = { navController.popBackStack() }
                 )
+            }
+
+            composable(Destinations.WhatsNew.route) {
+                WhatsNewScreen(onBack = { navController.popBackStack() })
+            }
+
+            composable(Destinations.HelpFaq.route) {
+                HelpFaqScreen(onBack = { navController.popBackStack() })
             }
         }
     }

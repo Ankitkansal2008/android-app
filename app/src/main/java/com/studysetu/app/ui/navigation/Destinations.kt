@@ -29,6 +29,11 @@ sealed class Destinations(val route: String, val label: String) {
     data object Notes : Destinations("notes", "Notes")
     data object GlobalSearch : Destinations("global_search", "Search")
     data object Settings : Destinations("settings", "Settings")
+    data object PrivacyPolicy : Destinations("privacy_policy", "Privacy Policy")
+    data object Terms : Destinations("terms", "Terms of Use")
+    data object About : Destinations("about", "About")
+    data object WhatsNew : Destinations("whats_new", "What's New")
+    data object HelpFaq : Destinations("help_faq", "Help / FAQ")
 
     data object Practice : Destinations(
         "practice?tab={tab}&subject={subject}&chapter={chapter}",

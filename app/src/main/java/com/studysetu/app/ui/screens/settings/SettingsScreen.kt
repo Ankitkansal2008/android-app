@@ -2,6 +2,7 @@ package com.studysetu.app.ui.screens.settings
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -18,23 +19,37 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.Backup
+import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.DeleteForever
+import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.Gavel
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.KeyOff
+import androidx.compose.material.icons.rounded.NewReleases
+import androidx.compose.material.icons.rounded.RateReview
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -42,8 +57,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
-import androidx.compose.material.icons.rounded.Vibration
-import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
@@ -60,13 +73,18 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.studysetu.app.R
+import com.studysetu.app.data.preferences.AppLanguage
 import com.studysetu.app.data.preferences.ThemeMode
 import com.studysetu.app.feedback.LocalStudyFeedback
 import com.studysetu.app.settings.ApiKeySource
@@ -78,7 +96,10 @@ import com.studysetu.app.sync.SyncStatus
 import com.studysetu.app.ui.components.StudyBackTopBar
 import com.studysetu.app.ui.components.StudyBadge
 import com.studysetu.app.ui.components.StudyCard
+import com.studysetu.app.ui.screens.info.shareStudySetuApp
 import com.studysetu.app.ui.theme.StudyTheme
+import com.studysetu.app.ui.theme.blueprintBackground
+import com.studysetu.app.updates.AppUpdateChecker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -87,14 +108,17 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import androidx.compose.ui.graphics.Color
-import com.studysetu.app.ui.theme.blueprintBackground
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onOpenPrivacy: () -> Unit = {},
+    onOpenTerms: () -> Unit = {},
+    onOpenAbout: () -> Unit = {},
+    onOpenWhatsNew: () -> Unit = {},
+    onOpenHelpFaq: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
@@ -120,6 +144,7 @@ fun SettingsScreen(
                         stream.write(json.toByteArray(Charsets.UTF_8))
                     } ?: error("Could not open selected file for writing.")
                 }
+                viewModel.recordBackupCompleted()
                 viewModel.reportBackupMessage("Backup exported successfully.")
             } catch (e: Exception) {
                 viewModel.reportBackupError("Export failed: ${e.message ?: "could not write file"}.")
@@ -159,8 +184,8 @@ fun SettingsScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             StudyBackTopBar(
-                title = "Settings",
-                subtitle = "Appearance, backup, cloud sync & AI key",
+                title = stringResource(R.string.settings_title),
+                subtitle = "Appearance, language, backup, sync & AI key",
                 onBack = onBack
             )
         }
@@ -185,12 +210,12 @@ fun SettingsScreen(
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Appearance",
+                                text = stringResource(R.string.settings_appearance_title),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "Follow device theme or pick Light / Dark mode.",
+                                text = stringResource(R.string.settings_appearance_subtitle),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -219,7 +244,7 @@ fun SettingsScreen(
                 val feedback = LocalStudyFeedback.current
                 StudyCard {
                     Text(
-                        text = "SOUND & HAPTICS",
+                        text = stringResource(R.string.settings_sound_haptics_title).uppercase(),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -235,9 +260,12 @@ fun SettingsScreen(
                             tint = MaterialTheme.colorScheme.primary
                         )
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Sound effects", style = MaterialTheme.typography.bodyMedium)
                             Text(
-                                "Tap click, success chime & error buzz",
+                                text = stringResource(R.string.settings_sound_effects),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            Text(
+                                text = stringResource(R.string.settings_sound_effects_sub),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -262,9 +290,12 @@ fun SettingsScreen(
                             tint = MaterialTheme.colorScheme.primary
                         )
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Haptics & vibration", style = MaterialTheme.typography.bodyMedium)
                             Text(
-                                "Feel attendance marks, quiz answers & taps",
+                                text = stringResource(R.string.settings_haptics),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            Text(
+                                text = stringResource(R.string.settings_haptics_sub),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -279,6 +310,54 @@ fun SettingsScreen(
                     }
                 }
             }
+
+            item {
+                val feedback = LocalStudyFeedback.current
+                StudyCard {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Translate,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.settings_language_title),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = stringResource(R.string.settings_language_subtitle),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(12.dp))
+
+                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                        AppLanguage.entries.forEachIndexed { index, language ->
+                            SegmentedButton(
+                                selected = state.appLanguage == language,
+                                onClick = {
+                                    feedback.playTap()
+                                    viewModel.setAppLanguage(language)
+                                },
+                                shape = SegmentedButtonDefaults.itemShape(
+                                    index = index,
+                                    count = AppLanguage.entries.size
+                                ),
+                                label = { Text(language.label) }
+                            )
+                        }
+                    }
+                }
+            }
+
 
             item {
                 BackupRestoreCard(
@@ -302,6 +381,7 @@ fun SettingsScreen(
                     onSignUp = viewModel::signUp,
                     onSignOut = viewModel::signOut,
                     onSyncNow = viewModel::syncNow,
+                    onDeleteAccount = viewModel::deleteCloudAccount,
                     onClearMessages = viewModel::clearSyncAuthMessages
                 )
             }
@@ -569,6 +649,56 @@ fun SettingsScreen(
                     }
                 }
             }
+
+            item {
+                val feedback = LocalStudyFeedback.current
+                SupportAndInfoCard(
+                    onReportBug = {
+                        feedback.playTap()
+                        try {
+                            uriHandler.openUri(AppUpdateChecker.GITHUB_ISSUES_NEW_URL)
+                        } catch (_: Exception) {
+                            scope.launch {
+                                snackbarHostState.showSnackbar("Open github.com/Ankitkansal2008/android-app/issues")
+                            }
+                        }
+                    },
+                    onRateApp = {
+                        feedback.playTap()
+                        try {
+                            uriHandler.openUri(AppUpdateChecker.GITHUB_REPO_URL)
+                        } catch (_: Exception) {
+                            scope.launch {
+                                snackbarHostState.showSnackbar("Open github.com/Ankitkansal2008/android-app")
+                            }
+                        }
+                    },
+                    onShareApp = {
+                        feedback.playTap()
+                        shareStudySetuApp(context, context.getString(R.string.share_app_text))
+                    },
+                    onOpenWhatsNew = {
+                        feedback.playTap()
+                        onOpenWhatsNew()
+                    },
+                    onOpenHelpFaq = {
+                        feedback.playTap()
+                        onOpenHelpFaq()
+                    },
+                    onOpenPrivacy = {
+                        feedback.playTap()
+                        onOpenPrivacy()
+                    },
+                    onOpenTerms = {
+                        feedback.playTap()
+                        onOpenTerms()
+                    },
+                    onOpenAbout = {
+                        feedback.playTap()
+                        onOpenAbout()
+                    }
+                )
+            }
         }
     }
 
@@ -644,14 +774,54 @@ private fun CloudSyncCard(
     onSignUp: (String, String) -> Unit,
     onSignOut: () -> Unit,
     onSyncNow: () -> Unit,
+    onDeleteAccount: () -> Unit,
     onClearMessages: () -> Unit
 ) {
     val semantic = StudyTheme.semanticColors
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var showPassword by remember { mutableStateOf(false) }
+    var showDeleteAccountDialog by remember { mutableStateOf(false) }
 
     val isSyncing = syncState.status is SyncStatus.Syncing
+
+    if (showDeleteAccountDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeleteAccountDialog = false },
+            title = {
+                Text(
+                    text = stringResource(R.string.account_delete_dialog_title),
+                    style = MaterialTheme.typography.titleLarge
+                )
+            },
+            text = {
+                Text(
+                    text = stringResource(R.string.account_delete_dialog_message),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showDeleteAccountDialog = false
+                        onDeleteAccount()
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = semantic.danger,
+                        contentColor = Color.White
+                    )
+                ) {
+                    Text(stringResource(R.string.account_delete_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteAccountDialog = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
+    }
 
     StudyCard {
         Row(
@@ -779,6 +949,23 @@ private fun CloudSyncCard(
                 ) {
                     Text("Sign out")
                 }
+            }
+
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(
+                onClick = { showDeleteAccountDialog = true },
+                enabled = !syncState.isAuthBusy && !isSyncing,
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = semantic.danger),
+                border = androidx.compose.foundation.BorderStroke(1.dp, semantic.danger.copy(alpha = 0.6f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.DeleteForever,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.account_delete_button))
             }
 
             Spacer(Modifier.height(6.dp))
@@ -975,3 +1162,121 @@ private fun BackupRestoreCard(
         }
     }
 }
+
+@Composable
+private fun SupportAndInfoCard(
+    onReportBug: () -> Unit,
+    onRateApp: () -> Unit,
+    onShareApp: () -> Unit,
+    onOpenWhatsNew: () -> Unit,
+    onOpenHelpFaq: () -> Unit,
+    onOpenPrivacy: () -> Unit,
+    onOpenTerms: () -> Unit,
+    onOpenAbout: () -> Unit
+) {
+    StudyCard {
+        Text(
+            text = stringResource(R.string.settings_support_title).uppercase(),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Spacer(Modifier.height(4.dp))
+
+        SettingsLinkRow(
+            icon = Icons.Rounded.BugReport,
+            title = stringResource(R.string.settings_report_bug),
+            subtitle = stringResource(R.string.settings_report_bug_sub),
+            onClick = onReportBug
+        )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        SettingsLinkRow(
+            icon = Icons.Rounded.RateReview,
+            title = stringResource(R.string.settings_rate_app),
+            subtitle = stringResource(R.string.settings_rate_app_sub),
+            onClick = onRateApp
+        )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        SettingsLinkRow(
+            icon = Icons.Rounded.Share,
+            title = stringResource(R.string.settings_share_app),
+            subtitle = stringResource(R.string.settings_share_app_sub),
+            onClick = onShareApp
+        )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        SettingsLinkRow(
+            icon = Icons.Rounded.NewReleases,
+            title = stringResource(R.string.settings_whats_new),
+            subtitle = stringResource(R.string.settings_whats_new_sub),
+            onClick = onOpenWhatsNew
+        )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        SettingsLinkRow(
+            icon = Icons.AutoMirrored.Rounded.HelpOutline,
+            title = stringResource(R.string.settings_help_faq),
+            subtitle = stringResource(R.string.settings_help_faq_sub),
+            onClick = onOpenHelpFaq
+        )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        SettingsLinkRow(
+            icon = Icons.Rounded.Description,
+            title = stringResource(R.string.settings_privacy_policy),
+            onClick = onOpenPrivacy
+        )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        SettingsLinkRow(
+            icon = Icons.Rounded.Gavel,
+            title = stringResource(R.string.settings_terms),
+            onClick = onOpenTerms
+        )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        SettingsLinkRow(
+            icon = Icons.Rounded.Info,
+            title = stringResource(R.string.settings_about),
+            subtitle = stringResource(R.string.settings_about_sub),
+            onClick = onOpenAbout
+        )
+    }
+}
+
+@Composable
+private fun SettingsLinkRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String? = null,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            if (!subtitle.isNullOrBlank()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        Icon(
+            imageVector = Icons.Rounded.ChevronRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+

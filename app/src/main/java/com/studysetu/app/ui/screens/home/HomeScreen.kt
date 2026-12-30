@@ -106,11 +106,19 @@ fun HomeScreen(
     onOpenAttendance: () -> Unit,
     onOpenStudy: () -> Unit,
     onOpenTasks: () -> Unit,
-    showDebugControls: Boolean = BuildConfig.DEBUG
+    showDebugControls: Boolean = BuildConfig.DEBUG,
+    availableUpdate: com.studysetu.app.updates.UpdateInfo? = null,
+    onDismissUpdate: (String) -> Unit = {},
+    showWhatsNewBanner: Boolean = false,
+    onOpenWhatsNew: () -> Unit = {},
+    onDismissWhatsNew: () -> Unit = {},
+    showBackupReminder: Boolean = false,
+    onSnoozeBackupReminder: () -> Unit = {}
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val feedback = LocalStudyFeedback.current
     val scope = rememberCoroutineScope()
+    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
     var isRefreshing by remember { mutableStateOf(false) }
 
     Column(modifier = Modifier.fillMaxSize().blueprintBackground()) {
@@ -158,6 +166,132 @@ fun HomeScreen(
             contentPadding = PaddingValues(StudySpacing.md),
             verticalArrangement = Arrangement.spacedBy(StudySpacing.md)
         ) {
+            if (availableUpdate != null) {
+                item(key = "update_banner") {
+                    StudyCard(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                        borderColor = MaterialTheme.colorScheme.primary
+                    ) {
+                        Text(
+                            text = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.update_banner_title).uppercase(),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = androidx.compose.ui.res.stringResource(
+                                com.studysetu.app.R.string.update_banner_message,
+                                availableUpdate.latestTag
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            androidx.compose.material3.Button(
+                                onClick = {
+                                    feedback.playTap()
+                                    runCatching { uriHandler.openUri(availableUpdate.downloadUrl) }
+                                }
+                            ) {
+                                Text(androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.action_download))
+                            }
+                            androidx.compose.material3.OutlinedButton(
+                                onClick = {
+                                    feedback.playTap()
+                                    onDismissUpdate(availableUpdate.latestTag)
+                                }
+                            ) {
+                                Text(androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.action_dismiss))
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (showWhatsNewBanner) {
+                item(key = "whats_new_banner") {
+                    StudyCard(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        borderColor = MaterialTheme.colorScheme.primary
+                    ) {
+                        Text(
+                            text = androidx.compose.ui.res.stringResource(
+                                com.studysetu.app.R.string.whats_new_banner_title,
+                                BuildConfig.VERSION_NAME
+                            ).uppercase(),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.whats_new_banner_message),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            androidx.compose.material3.Button(
+                                onClick = {
+                                    feedback.playTap()
+                                    onOpenWhatsNew()
+                                }
+                            ) {
+                                Text(androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.action_open))
+                            }
+                            androidx.compose.material3.OutlinedButton(
+                                onClick = {
+                                    feedback.playTap()
+                                    onDismissWhatsNew()
+                                }
+                            ) {
+                                Text(androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.action_dismiss))
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (showBackupReminder) {
+                item(key = "backup_reminder_banner") {
+                    StudyCard(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                        borderColor = MaterialTheme.colorScheme.outline
+                    ) {
+                        Text(
+                            text = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.backup_reminder_title).uppercase(),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.backup_reminder_message),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            androidx.compose.material3.Button(
+                                onClick = {
+                                    feedback.playTap()
+                                    onOpenSettings()
+                                }
+                            ) {
+                                Text(androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.action_backup_now))
+                            }
+                            androidx.compose.material3.OutlinedButton(
+                                onClick = {
+                                    feedback.playTap()
+                                    onSnoozeBackupReminder()
+                                }
+                            ) {
+                                Text(androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.action_remind_later))
+                            }
+                        }
+                    }
+                }
+            }
+
             if (state.isLoading) {
                 item { StudyLoadingState("Loading dashboard…") }
             } else if (state.errorMessage != null) {
@@ -326,7 +460,7 @@ fun HomeScreen(
             // Today's Classes
             item {
                 SectionHeader(
-                    title = "Today's Classes",
+                    title = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.home_todays_classes),
                     badgeText = if (state.todayClasses.isNotEmpty()) "${state.todayClasses.size}" else null,
                     actionLabel = "Timetable",
                     onAction = onOpenTimetable,
@@ -417,7 +551,7 @@ fun HomeScreen(
                 }
 
                 SectionHeader(
-                    title = "Due Tasks",
+                    title = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.home_due_tasks),
                     badgeText = badge,
                     badgeContainerColor = badgeBg,
                     badgeContentColor = badgeFg,

@@ -126,6 +126,50 @@ class SupabaseClient(
         }
     }
 
+    /**
+     * Permanently deletes the signed-in user's synced rows across all Supabase tables
+     * (child-to-parent order via RLS) and invokes an optional `delete_my_account` RPC if deployed,
+     * then signs out. Local Room data is never touched.
+     */
+    suspend fun deleteAccountData(accessToken: String, userId: String) = withContext(Dispatchers.IO) {
+        if (!isConfigured || accessToken.isBlank() || userId.isBlank()) {
+            throw SupabaseException(-1, "Not signed in to cloud sync")
+        }
+        try {
+            // Delete child tables before parent tables to satisfy any foreign keys.
+            val deleteOrder = SyncTable.entries.reversed()
+            for (table in deleteOrder) {
+                val response = request(
+                    method = "DELETE",
+                    path = "/rest/v1/${table.tableName}?user_id=eq.$userId",
+                    body = null,
+                    bearerToken = accessToken,
+                    extraHeaders = mapOf("Prefer" to "return=minimal")
+                )
+                if (response.code !in 200..299 && response.code != 404) {
+                    val msg = runCatching {
+                        parseErrorMessage(JSONObject(response.body), response.code)
+                    }.getOrDefault("Failed to delete ${table.tableName} (HTTP ${response.code})")
+                    throw SupabaseException(response.code, msg)
+                }
+            }
+            // Optional server-side RPC to remove the auth.users row when configured.
+            runCatching {
+                request(
+                    method = "POST",
+                    path = "/rest/v1/rpc/delete_my_account",
+                    body = "{}",
+                    bearerToken = accessToken
+                )
+            }
+            signOut(accessToken)
+        } catch (e: SupabaseException) {
+            throw e
+        } catch (_: IOException) {
+            throw SupabaseException(-1, "No internet connection", isOffline = true)
+        }
+    }
+
     suspend fun fetchTable(accessToken: String, table: SyncTable): List<RemoteRow> =
         withContext(Dispatchers.IO) {
             try {

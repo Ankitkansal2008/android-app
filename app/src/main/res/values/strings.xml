@@ -8,4 +8,82 @@
     <string name="shortcut_attendance_long">Mark attendance</string>
     <string name="shortcut_timer_short">Study timer</string>
     <string name="shortcut_timer_long">Start study timer</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_timetable">Timetable</string>
+    <string name="nav_attendance">Attendance</string>
+    <string name="nav_study">Study</string>
+    <string name="nav_tasks">Tasks</string>
+
+    <!-- Common -->
+    <string name="action_back">Back</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_dismiss">Dismiss</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_download">Download</string>
+    <string name="action_open">Open</string>
+    <string name="action_retry">Try again</string>
+    <string name="action_remind_later">Remind later</string>
+    <string name="action_backup_now">Back up now</string>
+    <string name="action_check_updates">Check for updates</string>
+
+    <!-- Settings sections -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_appearance_title">Appearance</string>
+    <string name="settings_appearance_subtitle">Follow device theme or pick Light / Dark mode.</string>
+    <string name="settings_language_title">Language</string>
+    <string name="settings_language_subtitle">Switch app language between English and Hindi.</string>
+    <string name="settings_sound_haptics_title">Sound &amp; Haptics</string>
+    <string name="settings_sound_effects">Sound effects</string>
+    <string name="settings_sound_effects_sub">Tap click, success chime &amp; error buzz</string>
+    <string name="settings_haptics">Haptics &amp; vibration</string>
+    <string name="settings_haptics_sub">Feel attendance marks, quiz answers &amp; taps</string>
+
+    <!-- Account delete -->
+    <string name="account_delete_button">Delete account</string>
+    <string name="account_delete_dialog_title">Delete cloud account?</string>
+    <string name="account_delete_dialog_message">This permanently deletes your synced cloud data on Supabase and signs you out. All local data on this phone stays safe.</string>
+    <string name="account_delete_confirm">Delete &amp; sign out</string>
+
+    <!-- Support, Legal & About -->
+    <string name="settings_support_title">Support &amp; Info</string>
+    <string name="settings_report_bug">Report a bug / Feedback</string>
+    <string name="settings_report_bug_sub">Open a GitHub issue</string>
+    <string name="settings_rate_app">Rate app</string>
+    <string name="settings_rate_app_sub">Star StudySetu on GitHub</string>
+    <string name="settings_share_app">Share app</string>
+    <string name="settings_share_app_sub">Send StudySetu to classmates</string>
+    <string name="settings_whats_new">What\'s new</string>
+    <string name="settings_whats_new_sub">Version changelog &amp; recent updates</string>
+    <string name="settings_help_faq">Help / FAQ</string>
+    <string name="settings_help_faq_sub">Offline mode, skip math, AI &amp; sync</string>
+    <string name="settings_privacy_policy">Privacy Policy</string>
+    <string name="settings_terms">Terms of Use</string>
+    <string name="settings_about">About StudySetu</string>
+    <string name="settings_about_sub">Version, credits &amp; updates</string>
+    <string name="share_app_text">Check out StudySetu — an offline-first study planner for college students with timetable, attendance skip calculator, notes, Pomodoro &amp; AI tools: https://github.com/Ankitkansal2008/android-app</string>
+
+    <!-- Banners -->
+    <string name="update_banner_title">New version available</string>
+    <string name="update_banner_message">StudySetu %1$s is ready to download from GitHub.</string>
+    <string name="update_up_to_date">You\'re on the latest version.</string>
+    <string name="update_checking">Checking…</string>
+    <string name="whats_new_banner_title">Updated to v%1$s</string>
+    <string name="whats_new_banner_message">See what changed in this release.</string>
+    <string name="backup_reminder_title">Backup reminder</string>
+    <string name="backup_reminder_message">It\'s been 14+ days since your last JSON backup. Export a copy to keep your data safe.</string>
+
+    <!-- Info screen titles -->
+    <string name="title_privacy">Privacy Policy</string>
+    <string name="title_terms">Terms of Use</string>
+    <string name="title_about">About</string>
+    <string name="title_whats_new">What\'s New</string>
+    <string name="title_help_faq">Help &amp; FAQ</string>
+
+    <!-- Home quick access & sections -->
+    <string name="home_todays_classes">Today\'s Classes</string>
+    <string name="home_due_tasks">Due Tasks</string>
+    <string name="home_upcoming_exam">Next Exam</string>
+    <string name="home_overall_attendance">Overall Attendance</string>
 </resources>
