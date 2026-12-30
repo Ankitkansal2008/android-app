@@ -75,6 +75,7 @@ import com.studysetu.app.settings.GeminiApiKeyHelper
 import com.studysetu.app.sync.LastWriteWinsMerger
 import com.studysetu.app.sync.SyncState
 import com.studysetu.app.sync.SyncStatus
+import com.studysetu.app.ui.components.BATTERY_SETTINGS_FALLBACK_MESSAGE
 import com.studysetu.app.ui.components.BatteryOptimizationPromptCard
 import com.studysetu.app.ui.components.StudyBackTopBar
 import com.studysetu.app.ui.components.StudyBadge
@@ -285,8 +286,17 @@ fun SettingsScreen(
 
             if (!state.batteryPromptDismissed && !isIgnoringBatteryOptimizations(context)) {
                 item {
+                    val feedback = LocalStudyFeedback.current
                     BatteryOptimizationPromptCard(
-                        onOpenSettings = { openBatteryOptimizationSettings(context) },
+                        onOpenSettings = {
+                            val result = openBatteryOptimizationSettings(context)
+                            if (!result.opened) {
+                                feedback.playError()
+                                scope.launch {
+                                    snackbarHostState.showSnackbar(BATTERY_SETTINGS_FALLBACK_MESSAGE)
+                                }
+                            }
+                        },
                         onDismiss = viewModel::dismissBatteryPrompt
                     )
                 }

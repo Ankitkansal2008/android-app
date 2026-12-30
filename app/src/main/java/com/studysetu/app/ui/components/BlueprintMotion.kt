@@ -1,11 +1,15 @@
 package com.studysetu.app.ui.components
 
+import android.app.Activity
+import android.content.ComponentName
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
+import android.util.Log
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -299,32 +303,155 @@ fun StudyLoadingButton(
     }
 }
 
+const val BATTERY_SETTINGS_FALLBACK_MESSAGE =
+    "Battery settings nahi khul sake — Settings me manually App → Battery → Unrestricted karo."
+
+private const val BATTERY_LOG_TAG = "StudySetuBattery"
+
+data class BatteryIntentCandidate(
+    val label: String,
+    val intent: Intent
+)
+
+data class BatterySettingsOpenResult(
+    val opened: Boolean,
+    val usedLabel: String? = null
+)
+
 fun isIgnoringBatteryOptimizations(context: Context): Boolean = runCatching {
     val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return true
     pm.isIgnoringBatteryOptimizations(context.packageName)
 }.getOrDefault(true)
 
-fun openBatteryOptimizationSettings(context: Context) {
-    val pkgUri = Uri.parse("package:${context.packageName}")
-    val direct = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-        Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, pkgUri)
-    } else {
-        Intent(Settings.ACTION_SETTINGS)
+/**
+ * Builds the ordered fallback chain of battery optimisation intents:
+ * 1. ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS (package URI)
+ * 2. ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS (list)
+ * 3. OEM-specific battery screens (OnePlus/Oppo/Realme: com.oplus.battery / com.coloros.oppoguardelf;
+ *    Xiaomi/Redmi/POCO: com.miui.securitycenter)
+ * 4. ACTION_APPLICATION_DETAILS_SETTINGS (app info page)
+ */
+fun buildBatteryOptimizationIntents(
+    packageName: String,
+    manufacturer: String = Build.MANUFACTURER.orEmpty(),
+    sdkInt: Int = Build.VERSION.SDK_INT
+): List<BatteryIntentCandidate> {
+    val pkgUri = Uri.parse("package:$packageName")
+    val mfg = manufacturer.lowercase(Locale.ROOT)
+    val candidates = mutableListOf<BatteryIntentCandidate>()
+
+    if (sdkInt >= Build.VERSION_CODES.M) {
+        candidates += BatteryIntentCandidate(
+            label = "ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
+            intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, pkgUri)
+        )
+        candidates += BatteryIntentCandidate(
+            label = "ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS",
+            intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+        )
     }
-    val fallback = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
-    runCatching {
-        context.startActivity(direct.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    }.onFailure {
-        runCatching {
-            context.startActivity(fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        }.onFailure {
-            runCatching {
-                context.startActivity(
-                    Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+    if (mfg.contains("oneplus") || mfg.contains("oppo") || mfg.contains("realme")) {
+        candidates += BatteryIntentCandidate(
+            label = "com.oplus.battery/PowerUsageModelActivity",
+            intent = Intent().apply {
+                component = ComponentName(
+                    "com.oplus.battery",
+                    "com.oplus.powermanager.fuelgaue.PowerUsageModelActivity"
+                )
+                putExtra("package_name", packageName)
+            }
+        )
+        candidates += BatteryIntentCandidate(
+            label = "com.oplus.battery/PowerSaverSettingsActivity",
+            intent = Intent().apply {
+                component = ComponentName(
+                    "com.oplus.battery",
+                    "com.oplus.battery.PowerSaverSettingsActivity"
                 )
             }
+        )
+        candidates += BatteryIntentCandidate(
+            label = "com.coloros.oppoguardelf/PowerUsageModelActivity",
+            intent = Intent().apply {
+                component = ComponentName(
+                    "com.coloros.oppoguardelf",
+                    "com.coloros.powermanager.fuelgaue.PowerUsageModelActivity"
+                )
+                putExtra("package_name", packageName)
+            }
+        )
+    }
+
+    if (mfg.contains("xiaomi") || mfg.contains("redmi") || mfg.contains("poco")) {
+        candidates += BatteryIntentCandidate(
+            label = "com.miui.securitycenter/AutoStartManagementActivity",
+            intent = Intent().apply {
+                component = ComponentName(
+                    "com.miui.securitycenter",
+                    "com.miui.permcenter.autostart.AutoStartManagementActivity"
+                )
+            }
+        )
+        candidates += BatteryIntentCandidate(
+            label = "com.miui.securitycenter/PowerSettings",
+            intent = Intent().apply {
+                component = ComponentName(
+                    "com.miui.securitycenter",
+                    "com.miui.powercenter.PowerSettings"
+                )
+            }
+        )
+    }
+
+    candidates += BatteryIntentCandidate(
+        label = "ACTION_APPLICATION_DETAILS_SETTINGS",
+        intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkgUri)
+    )
+
+    return candidates
+}
+
+private fun Context.findActivity(): Activity? {
+    var current: Context? = this
+    while (current is ContextWrapper) {
+        if (current is Activity) return current
+        current = current.baseContext
+    }
+    return null
+}
+
+fun openBatteryOptimizationSettings(
+    context: Context,
+    manufacturer: String = Build.MANUFACTURER.orEmpty(),
+    launcher: (Intent) -> Unit = { context.startActivity(it) }
+): BatterySettingsOpenResult {
+    val needsNewTaskFlag = context.findActivity() == null
+    val candidates = buildBatteryOptimizationIntents(
+        packageName = context.packageName,
+        manufacturer = manufacturer
+    )
+
+    for (candidate in candidates) {
+        val intent = Intent(candidate.intent).apply {
+            if (needsNewTaskFlag) {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+        }
+        try {
+            launcher(intent)
+            Log.i(BATTERY_LOG_TAG, "Opened battery settings via ${candidate.label}")
+            return BatterySettingsOpenResult(opened = true, usedLabel = candidate.label)
+        } catch (e: Exception) {
+            Log.w(
+                BATTERY_LOG_TAG,
+                "Battery settings intent failed (${candidate.label}): ${e.javaClass.simpleName}: ${e.message}"
+            )
         }
     }
+
+    Log.w(BATTERY_LOG_TAG, "No battery settings intent resolved for manufacturer=$manufacturer")
+    return BatterySettingsOpenResult(opened = false, usedLabel = null)
 }
 
 /** One-time Blueprint prompt encouraging unrestricted battery for reliable reminders. */

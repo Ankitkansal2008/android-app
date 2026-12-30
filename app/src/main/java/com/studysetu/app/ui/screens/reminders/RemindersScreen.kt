@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.studysetu.app.BuildConfig
 import com.studysetu.app.notifications.ReminderNotificationHelper
+import com.studysetu.app.ui.components.BATTERY_SETTINGS_FALLBACK_MESSAGE
 import com.studysetu.app.ui.components.BatteryOptimizationPromptCard
 import com.studysetu.app.ui.components.StudyBackTopBar
 import com.studysetu.app.ui.components.StudyCard
@@ -113,7 +114,14 @@ fun RemindersScreen(
             if (!batteryPromptDismissed && !isIgnoringBatteryOptimizations(context)) {
                 item {
                     BatteryOptimizationPromptCard(
-                        onOpenSettings = { openBatteryOptimizationSettings(context) },
+                        onOpenSettings = {
+                            val result = openBatteryOptimizationSettings(context)
+                            if (!result.opened) {
+                                scope.launch {
+                                    snackbarHostState.showSnackbar(BATTERY_SETTINGS_FALLBACK_MESSAGE)
+                                }
+                            }
+                        },
                         onDismiss = { viewModel.dismissBatteryPrompt() }
                     )
                 }
