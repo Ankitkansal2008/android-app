@@ -148,7 +148,11 @@ class NotesAttachmentsAndReleaseUiTest {
                 )
             }
         }
-        pump()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            pump(2)
+            !vm.uiState.value.isLoading
+        }
+        pump(4)
         composeRule.onNodeWithText("Add subject").assertIsDisplayed()
         composeRule.onNodeWithText("Load sample semester").assertDoesNotExist()
     }

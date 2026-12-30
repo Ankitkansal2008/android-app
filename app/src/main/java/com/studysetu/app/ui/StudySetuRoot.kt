@@ -302,6 +302,7 @@ fun StudySetuRoot(
                     onOpenNotes = { navigateSecondary(Destinations.Notes) },
                     onOpenGlobalSearch = { navigateSecondary(Destinations.GlobalSearch) },
                     onOpenSettings = { navigateSecondary(Destinations.Settings) },
+                    onOpenAchievements = { navigateSecondary(Destinations.Achievements) },
                     onOpenTimetable = { navigateTopLevel(Destinations.Timetable) },
                     onOpenAttendance = { navigateTopLevel(Destinations.Attendance) },
                     onOpenStudy = { navigateTopLevel(Destinations.Study) },
@@ -719,6 +720,13 @@ fun StudySetuRoot(
                 ProvideAppLanguage(language = appLanguage) {
                     HelpFaqScreen(onBack = { navController.popBackStack() })
                 }
+            }
+
+            composable(Destinations.Achievements.route) {
+                com.studysetu.app.ui.screens.achievements.AchievementsScreen(
+                    repository = repository,
+                    onBack = { navController.popBackStack() }
+                )
             }
         }
     }

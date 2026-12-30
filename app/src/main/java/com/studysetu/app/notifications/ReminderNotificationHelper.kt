@@ -21,6 +21,8 @@ object ReminderNotificationHelper {
     const val CHANNEL_EXAMS = "studysetu_exams"
     const val CHANNEL_TASKS = "studysetu_tasks"
     const val CHANNEL_ATTENDANCE = "studysetu_attendance"
+    const val CHANNEL_WEEKLY_REPORT = "studysetu_weekly_report"
+    const val CHANNEL_QUICK_ADD = "studysetu_quick_add"
 
     fun createChannels(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -54,6 +56,20 @@ object ReminderNotificationHelper {
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
                 description = "Daily alerts when a subject drops below its attendance target, with quick Present/Absent actions"
+            },
+            NotificationChannel(
+                CHANNEL_WEEKLY_REPORT,
+                "Weekly Report",
+                NotificationManager.IMPORTANCE_DEFAULT
+            ).apply {
+                description = "Weekly summary of study hours and attendance"
+            },
+            NotificationChannel(
+                CHANNEL_QUICK_ADD,
+                "Quick Add Task",
+                NotificationManager.IMPORTANCE_LOW
+            ).apply {
+                description = "Persistent shortcut notification for adding tasks inline"
             }
         )
         channels.forEach { manager.createNotificationChannel(it) }
@@ -197,6 +213,65 @@ object ReminderNotificationHelper {
             title = "StudySetu reminders are active",
             body = "You'll get timely alerts before classes, 1 day before exams, on task due dates, and when attendance drops below target."
         )
+    }
+
+    fun showWeeklyReport(context: Context, summary: WeeklyReportSummary) {
+        showNotification(
+            context = context,
+            channelId = CHANNEL_WEEKLY_REPORT,
+            notificationId = WeeklyReportHelper.NOTIFICATION_ID,
+            title = "Weekly Study Report",
+            body = summary.formatBody()
+        )
+    }
+
+    fun showQuickAddTaskNotification(
+        context: Context,
+        statusMessage: String = "Tap Reply to add a task due today"
+    ) {
+        createChannels(context)
+        if (!hasNotificationPermission(context)) return
+
+        val remoteInput = androidx.core.app.RemoteInput.Builder(QuickAddTaskReceiver.KEY_TASK_TITLE)
+            .setLabel("Task title…")
+            .build()
+
+        val replyIntent = Intent(context, QuickAddTaskReceiver::class.java).apply {
+            action = QuickAddTaskReceiver.ACTION_QUICK_ADD_TASK
+        }
+        val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+        } else {
+            PendingIntent.FLAG_UPDATE_CURRENT
+        }
+        val replyPi = PendingIntent.getBroadcast(
+            context,
+            QuickAddTaskReceiver.NOTIFICATION_ID,
+            replyIntent,
+            flags
+        )
+        val action = NotificationCompat.Action.Builder(
+            0,
+            "Add task",
+            replyPi
+        ).addRemoteInput(remoteInput).build()
+
+        val notification = NotificationCompat.Builder(context, CHANNEL_QUICK_ADD)
+            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setContentTitle("Quick add task")
+            .setContentText(statusMessage)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setContentIntent(openAppPendingIntent(context, QuickAddTaskReceiver.NOTIFICATION_ID))
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .addAction(action)
+            .build()
+
+        postNotificationSafely(context, QuickAddTaskReceiver.NOTIFICATION_ID, notification)
+    }
+
+    fun cancelQuickAddTaskNotification(context: Context) {
+        NotificationManagerCompat.from(context).cancel(QuickAddTaskReceiver.NOTIFICATION_ID)
     }
 
     private fun openAppPendingIntent(context: Context, requestCode: Int): PendingIntent {

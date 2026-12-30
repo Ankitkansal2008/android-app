@@ -166,6 +166,159 @@ class StudyRepository(
         preferences.recordBackupCompleted(overdueMillis.coerceAtLeast(1L))
     }
 
+    // v19 Extras: Streak freeze, App Lock & Previous Semester Timetable
+    val lastArchivedTimetableJson: StateFlow<String> = preferences.lastArchivedTimetableJson
+    val streakFreezeAvailable: StateFlow<Boolean> = preferences.streakFreezeAvailable
+    val streakFreezeUsedEpochDay: StateFlow<Long> = preferences.streakFreezeUsedEpochDay
+    val appLockEnabled: StateFlow<Boolean> = preferences.appLockEnabled
+    val appLockBiometricEnabled: StateFlow<Boolean> = preferences.appLockBiometricEnabled
+    val appLockPinHash: StateFlow<String> = preferences.appLockPinHash
+    val appLockPinSalt: StateFlow<String> = preferences.appLockPinSalt
+
+    fun setStreakFreezeAvailable(available: Boolean) = preferences.setStreakFreezeAvailable(available)
+    fun setStreakFreezeUsedEpochDay(epochDay: Long) = preferences.setStreakFreezeUsedEpochDay(epochDay)
+    fun setAppLockPin(pin: String) = preferences.setAppLockPin(pin)
+    fun disableAppLock() = preferences.disableAppLock()
+    fun setAppLockBiometricEnabled(enabled: Boolean) = preferences.setAppLockBiometricEnabled(enabled)
+    fun verifyAppLockPin(candidate: String): Boolean =
+        com.studysetu.app.security.AppLockHelper.verifyPin(
+            candidatePin = candidate,
+            salt = preferences.appLockPinSalt.value,
+            expectedHash = preferences.appLockPinHash.value
+        )
+
+    suspend fun bulkAddTimetableEntries(
+        subjectId: Long,
+        days: Collection<Int>,
+        startMinutes: Int,
+        endMinutes: Int,
+        room: String
+    ): Int {
+        if (days.isEmpty() || endMinutes <= startMinutes) return 0
+        var added = 0
+        val cleanRoom = room.trim()
+        days.distinct().sorted().forEach { day ->
+            if (day in 1..6) {
+                val id = timetableDao.insert(
+                    TimetableEntryEntity(
+                        subjectId = subjectId,
+                        dayOfWeek = day,
+                        startMinutes = startMinutes,
+                        endMinutes = endMinutes,
+                        room = cleanRoom
+                    )
+                )
+                syncManager?.recordLocalChange(SyncTable.TIMETABLE_ENTRIES, id)
+                added++
+            }
+        }
+        if (added > 0) {
+            reminderScheduler.rescheduleAllAsync()
+            onDataChanged()
+        }
+        return added
+    }
+
+    suspend fun copyPreviousSemesterTimetable(): Int {
+        val archived = com.studysetu.app.util.TimetableExtras.decodeTimetableSnapshot(
+            preferences.lastArchivedTimetableJson.value
+        )
+        if (archived.isEmpty()) return 0
+        val existingSubjects = subjectDao.getAll().associateBy { it.name.trim().lowercase() }.toMutableMap()
+        val existingEntries = timetableDao.getAllWithSubject()
+        var copied = 0
+        archived.forEach { item ->
+            val key = item.subjectName.trim().lowercase()
+            var subject = existingSubjects[key]
+            if (subject == null) {
+                val newId = subjectDao.insert(
+                    SubjectEntity(
+                        name = item.subjectName.trim(),
+                        teacher = "",
+                        credits = 3,
+                        targetPercentage = preferences.overallTargetPercent.value
+                    )
+                )
+                syncManager?.recordLocalChange(SyncTable.SUBJECTS, newId)
+                subject = SubjectEntity(
+                    id = newId,
+                    name = item.subjectName.trim(),
+                    teacher = "",
+                    credits = 3,
+                    targetPercentage = preferences.overallTargetPercent.value
+                )
+                existingSubjects[key] = subject
+            }
+            val alreadyExists = existingEntries.any {
+                it.entry.subjectId == subject.id &&
+                    it.entry.dayOfWeek == item.dayOfWeek &&
+                    it.entry.startMinutes == item.startMinutes &&
+                    it.entry.endMinutes == item.endMinutes
+            }
+            if (!alreadyExists) {
+                val id = timetableDao.insert(
+                    TimetableEntryEntity(
+                        subjectId = subject.id,
+                        dayOfWeek = item.dayOfWeek,
+                        startMinutes = item.startMinutes,
+                        endMinutes = item.endMinutes,
+                        room = item.room
+                    )
+                )
+                syncManager?.recordLocalChange(SyncTable.TIMETABLE_ENTRIES, id)
+                copied++
+            }
+        }
+        if (copied > 0) {
+            reminderScheduler.rescheduleAllAsync()
+            onDataChanged()
+        }
+        return copied
+    }
+
+    suspend fun computeGamificationSummary(today: LocalDate = LocalDate.now()): com.studysetu.app.util.GamificationSummary {
+        val sessions = studySessionDao.observeAll().first()
+        val tasks = taskDao.observeAll().first()
+        val chapters = syllabusDao.observeAll().first()
+        val quizzes = quizDao.observeAllWithQuestions().first()
+        val notes = subjectNoteDao.observeAll().first()
+        val attendance = attendanceDao.observeAll().first()
+
+        val usedDay = preferences.streakFreezeUsedEpochDay.value.takeIf { it > 0L }
+        val freezeResult = com.studysetu.app.util.GamificationCalculator.calculateStreakWithFreeze(
+            sessionEpochDays = sessions.map { it.dateEpochDay },
+            today = today,
+            freezeAvailable = preferences.streakFreezeAvailable.value,
+            freezeUsedEpochDay = usedDay
+        )
+        if (freezeResult.freezeConsumedToday && freezeResult.freezeUsedEpochDay != null) {
+            preferences.setStreakFreezeAvailable(false)
+            preferences.setStreakFreezeUsedEpochDay(freezeResult.freezeUsedEpochDay)
+        }
+
+        val present = attendance.count { it.isPresent }
+        val total = attendance.size
+        return com.studysetu.app.util.GamificationCalculator.summarize(
+            sessionCount = sessions.size,
+            totalFocusMinutes = sessions.sumOf { it.durationMinutes },
+            completedTasksCount = tasks.count { it.task.isDone },
+            completedChaptersCount = chapters.count { it.isDone },
+            quizAttemptsCount = quizzes.count { it.quiz.lastScore != null },
+            notesCount = notes.size,
+            attendanceMarksCount = total,
+            overallAttendancePercent = StudyCalculators.attendancePercentage(present, total),
+            streakDays = freezeResult.streakDays,
+            freezeAvailable = preferences.streakFreezeAvailable.value,
+            freezeActiveForStreak = freezeResult.freezeUsedEpochDay == today.toEpochDay() - 1L
+        )
+    }
+
+    suspend fun buildWeeklyReportSummary(today: LocalDate = LocalDate.now()): com.studysetu.app.notifications.WeeklyReportSummary {
+        val sessions = studySessionDao.observeAll().first()
+        val attendance = attendanceDao.observeAll().first()
+        return com.studysetu.app.notifications.WeeklyReportHelper.buildSummary(sessions, attendance, today)
+    }
+
     suspend fun checkForUpdates(
         force: Boolean = false,
         currentVersion: String = com.studysetu.app.BuildConfig.VERSION_NAME,
@@ -987,6 +1140,12 @@ class StudyRepository(
         val archiveId = db.withTransaction {
             val subjects = subjectDao.getAll()
             clearedSubjectIds.addAll(subjects.map { it.id })
+            val currentTimetable = timetableDao.getAllWithSubject()
+            if (currentTimetable.isNotEmpty()) {
+                preferences.setLastArchivedTimetableJson(
+                    com.studysetu.app.util.TimetableExtras.encodeTimetableSnapshot(currentTimetable)
+                )
+            }
             val attendanceRecords = attendanceDao.observeAll().first().groupBy { it.subjectId }
             val marksBySubject = internalMarkDao.getAll().associateBy { it.subjectId }
             val gpaEntries = gpaDao.observeAll().first()

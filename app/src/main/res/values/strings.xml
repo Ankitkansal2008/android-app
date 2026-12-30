@@ -388,4 +388,25 @@
     <string name="reminders_footer_note">Reminders are scheduled locally on your device using AlarmManager and automatically refresh after reboot or when you edit your timetable, exams, or tasks.</string>
     <string name="reminders_picker_exam">Exam reminder time</string>
     <string name="reminders_picker_task">Task reminder time</string>
+    <string name="reminders_weekly_title">Weekly report</string>
+    <string name="reminders_weekly_sub">Study hours and attendance summary every Sunday evening</string>
+    <string name="reminders_quick_add_title">Quick-add task notification</string>
+    <string name="reminders_quick_add_sub">Keep an inline Reply notification to add tasks without opening the app</string>
+    <string name="reminders_send_weekly_now">Send weekly report now</string>
+
+    <!-- App Lock (Settings) -->
+    <string name="settings_app_lock_title">App Lock</string>
+    <string name="settings_app_lock_subtitle">Require a 4–6 digit PIN or biometric to open StudySetu.</string>
+    <string name="settings_app_lock_enable">Set PIN &amp; enable</string>
+    <string name="settings_app_lock_change_pin">Change PIN</string>
+    <string name="settings_app_lock_disable">Disable lock</string>
+    <string name="settings_app_lock_biometric">Use biometric unlock</string>
+    <string name="settings_app_lock_biometric_sub">Unlock with fingerprint or face when available</string>
+    <string name="settings_app_lock_badge_on">Enabled</string>
+    <string name="settings_app_lock_badge_off">Off</string>
+    <string name="settings_app_lock_dialog_title">Set App Lock PIN</string>
+    <string name="settings_app_lock_pin_label">Enter 4–6 digit PIN</string>
+    <string name="settings_app_lock_pin_error">PIN must be 4–6 digits.</string>
+    <string name="settings_app_lock_saved">App Lock PIN enabled.</string>
+    <string name="settings_app_lock_disabled">App Lock disabled.</string>
 </resources>

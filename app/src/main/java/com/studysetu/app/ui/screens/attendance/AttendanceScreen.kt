@@ -39,6 +39,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarDuration
@@ -172,6 +173,81 @@ fun AttendanceScreen(
                     targetPercent = state.overallTargetPercent,
                     onEditTarget = { targetDialog = TargetDialogState.Overall }
                 )
+            }
+
+            if (state.subjects.isNotEmpty()) {
+                item {
+                    val exportContext = androidx.compose.ui.platform.LocalContext.current
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = {
+                                scope.launch {
+                                    val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                        runCatching {
+                                            com.studysetu.app.export.AttendanceReportExporter.savePdf(
+                                                context = exportContext,
+                                                summaries = state.subjects,
+                                                overall = state.overall,
+                                                overallTargetPercent = state.overallTargetPercent,
+                                                today = today
+                                            )
+                                        }
+                                    }
+                                    result.onSuccess { file ->
+                                        com.studysetu.app.export.AttendanceReportExporter.shareExportFile(
+                                            context = exportContext,
+                                            file = file,
+                                            mimeType = "application/pdf",
+                                            chooserTitle = "Export Attendance PDF"
+                                        ).onFailure { err ->
+                                            snackbarHostState.showSnackbar(err.message ?: "Could not share PDF.")
+                                        }
+                                    }.onFailure { err ->
+                                        snackbarHostState.showSnackbar(err.message ?: "Could not export PDF.")
+                                    }
+                                }
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("Export PDF", maxLines = 1)
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                scope.launch {
+                                    val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                        runCatching {
+                                            com.studysetu.app.export.AttendanceReportExporter.saveCsv(
+                                                context = exportContext,
+                                                summaries = state.subjects,
+                                                overall = state.overall,
+                                                overallTargetPercent = state.overallTargetPercent,
+                                                today = today
+                                            )
+                                        }
+                                    }
+                                    result.onSuccess { file ->
+                                        com.studysetu.app.export.AttendanceReportExporter.shareExportFile(
+                                            context = exportContext,
+                                            file = file,
+                                            mimeType = "text/csv",
+                                            chooserTitle = "Export Attendance CSV"
+                                        ).onFailure { err ->
+                                            snackbarHostState.showSnackbar(err.message ?: "Could not share CSV.")
+                                        }
+                                    }.onFailure { err ->
+                                        snackbarHostState.showSnackbar(err.message ?: "Could not export CSV.")
+                                    }
+                                }
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("Export CSV", maxLines = 1)
+                        }
+                    }
+                }
             }
 
             if (!state.isLoading && state.subjects.isEmpty()) {

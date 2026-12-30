@@ -22,6 +22,7 @@ import com.studysetu.app.feedback.LocalStudyFeedback
 import com.studysetu.app.feedback.StudyFeedbackManager
 import com.studysetu.app.ui.StudySetuRoot
 import com.studysetu.app.ui.screens.onboarding.OnboardingScreen
+import com.studysetu.app.ui.screens.security.AppLockScreen
 import com.studysetu.app.ui.theme.ProvideAppLanguage
 import com.studysetu.app.ui.theme.StudySetuTheme
 
@@ -42,6 +43,13 @@ class MainActivity : ComponentActivity() {
             val onboardingCompleted by repository.onboardingCompleted.collectAsStateWithLifecycle()
             val soundEnabled by repository.soundEffectsEnabled.collectAsStateWithLifecycle()
             val hapticsEnabled by repository.hapticsEnabled.collectAsStateWithLifecycle()
+            val appLockEnabled by repository.appLockEnabled.collectAsStateWithLifecycle()
+            val biometricEnabled by repository.appLockBiometricEnabled.collectAsStateWithLifecycle()
+            var isUnlocked by remember { mutableStateOf(!repository.appLockEnabled.value) }
+
+            LaunchedEffect(appLockEnabled) {
+                if (!appLockEnabled) isUnlocked = true
+            }
 
             LaunchedEffect(Unit) {
                 repository.ensureBackupClockStarted()
@@ -83,7 +91,13 @@ class MainActivity : ComponentActivity() {
             ProvideAppLanguage(language = AppLanguage.ENGLISH) {
                 CompositionLocalProvider(LocalStudyFeedback provides feedbackManager) {
                     StudySetuTheme(darkTheme = darkTheme) {
-                        if (!onboardingCompleted) {
+                        if (appLockEnabled && !isUnlocked) {
+                            AppLockScreen(
+                                biometricEnabled = biometricEnabled,
+                                onVerifyPin = repository::verifyAppLockPin,
+                                onUnlocked = { isUnlocked = true }
+                            )
+                        } else if (!onboardingCompleted) {
                             OnboardingScreen(
                                 onFinished = { granted ->
                                     repository.setLastSeenVersionCode(BuildConfig.VERSION_CODE)

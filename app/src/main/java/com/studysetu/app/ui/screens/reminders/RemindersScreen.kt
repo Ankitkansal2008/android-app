@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.EventNote
+import androidx.compose.material.icons.rounded.AddTask
+import androidx.compose.material.icons.rounded.Assessment
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.NotificationsOff
@@ -56,7 +58,9 @@ import com.studysetu.app.ui.components.StudyTimePickerDialog
 import com.studysetu.app.ui.theme.StudyTheme
 import com.studysetu.app.ui.theme.blueprintBackground
 import com.studysetu.app.util.Formatters
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun RemindersScreen(
@@ -400,39 +404,156 @@ fun RemindersScreen(
                 }
             }
 
-            // Test notification button (debug builds only)
+            // Weekly report summary (Sunday evening)
+            item {
+                StudyCard {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Assessment,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                            Column {
+                                Text(
+                                    text = stringResource(R.string.reminders_weekly_title),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = stringResource(R.string.reminders_weekly_sub),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        Switch(
+                            checked = settings.weeklyReportEnabled,
+                            onCheckedChange = { enabled ->
+                                viewModel.updateSettings { it.copy(weeklyReportEnabled = enabled) }
+                            }
+                        )
+                    }
+                }
+            }
+
+            // Quick-add task persistent notification
+            item {
+                StudyCard {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.AddTask,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                            Column {
+                                Text(
+                                    text = stringResource(R.string.reminders_quick_add_title),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = stringResource(R.string.reminders_quick_add_sub),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        Switch(
+                            checked = settings.quickAddNotificationEnabled,
+                            onCheckedChange = { enabled ->
+                                viewModel.updateSettings { it.copy(quickAddNotificationEnabled = enabled) }
+                            }
+                        )
+                    }
+                }
+            }
+
+            // Test notification buttons (debug builds only)
             if (showDebugControls) {
                 item {
-                    OutlinedButton(
-                        onClick = {
-                            if (!ReminderNotificationHelper.hasNotificationPermission(context)) {
-                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                    permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = {
+                                if (!ReminderNotificationHelper.hasNotificationPermission(context)) {
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                        permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                    } else {
+                                        scope.launch {
+                                            snackbarHostState.showSnackbar(
+                                                context.getString(R.string.reminders_enable_in_settings)
+                                            )
+                                        }
+                                    }
                                 } else {
+                                    ReminderNotificationHelper.sendTestNotification(context)
                                     scope.launch {
                                         snackbarHostState.showSnackbar(
-                                            context.getString(R.string.reminders_enable_in_settings)
+                                            context.getString(R.string.reminders_test_sent)
                                         )
                                     }
                                 }
-                            } else {
-                                ReminderNotificationHelper.sendTestNotification(context)
-                                scope.launch {
-                                    snackbarHostState.showSnackbar(
-                                        context.getString(R.string.reminders_test_sent)
-                                    )
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.NotificationsActive,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.reminders_send_test))
+                        }
+
+                        OutlinedButton(
+                            onClick = {
+                                if (!ReminderNotificationHelper.hasNotificationPermission(context)) {
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                        permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                    } else {
+                                        scope.launch {
+                                            snackbarHostState.showSnackbar(
+                                                context.getString(R.string.reminders_enable_in_settings)
+                                            )
+                                        }
+                                    }
+                                } else {
+                                    scope.launch {
+                                        val summary = withContext(Dispatchers.IO) {
+                                            viewModel.buildWeeklyReportSummary()
+                                        }
+                                        ReminderNotificationHelper.showWeeklyReport(context, summary)
+                                        snackbarHostState.showSnackbar(summary.formatBody())
+                                    }
                                 }
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.NotificationsActive,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.reminders_send_test))
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Assessment,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.reminders_send_weekly_now))
+                        }
                     }
                 }
             }

@@ -31,10 +31,13 @@ import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material.icons.rounded.Gavel
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.KeyOff
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material.icons.rounded.RateReview
 import androidx.compose.material.icons.rounded.Share
@@ -87,6 +90,7 @@ import com.studysetu.app.R
 import com.studysetu.app.data.preferences.AppLanguage
 import com.studysetu.app.data.preferences.ThemeMode
 import com.studysetu.app.feedback.LocalStudyFeedback
+import com.studysetu.app.security.AppLockHelper
 import com.studysetu.app.settings.ApiKeySource
 import com.studysetu.app.settings.ApiKeyTestResult
 import com.studysetu.app.settings.GeminiApiKeyHelper
@@ -679,6 +683,30 @@ fun SettingsScreen(
                         }
                     }
                 }
+            }
+
+            item {
+                AppLockCard(
+                    enabled = state.appLockEnabled,
+                    biometricEnabled = state.appLockBiometricEnabled,
+                    onSavePin = { pin ->
+                        viewModel.setAppLockPin(pin)
+                        scope.launch {
+                            snackbarHostState.showSnackbar(
+                                context.getString(R.string.settings_app_lock_saved)
+                            )
+                        }
+                    },
+                    onDisableLock = {
+                        viewModel.disableAppLock()
+                        scope.launch {
+                            snackbarHostState.showSnackbar(
+                                context.getString(R.string.settings_app_lock_disabled)
+                            )
+                        }
+                    },
+                    onBiometricToggle = viewModel::setAppLockBiometricEnabled
+                )
             }
 
             item {
@@ -1333,4 +1361,178 @@ private fun SettingsLinkRow(
         )
     }
 }
+
+@Composable
+private fun AppLockCard(
+    enabled: Boolean,
+    biometricEnabled: Boolean,
+    onSavePin: (String) -> Unit,
+    onDisableLock: () -> Unit,
+    onBiometricToggle: (Boolean) -> Unit
+) {
+    val context = LocalContext.current
+    val semantic = StudyTheme.semanticColors
+    val biometricAvailable = remember(context) { AppLockHelper.canUseBiometric(context) }
+    var showPinDialog by remember { mutableStateOf(false) }
+    var pinInput by remember { mutableStateOf("") }
+    var pinError by remember { mutableStateOf<String?>(null) }
+
+    StudyCard {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Icon(
+                imageVector = if (enabled) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.settings_app_lock_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = stringResource(R.string.settings_app_lock_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        Spacer(Modifier.height(10.dp))
+
+        StudyBadge(
+            text = stringResource(
+                if (enabled) R.string.settings_app_lock_badge_on else R.string.settings_app_lock_badge_off
+            ),
+            containerColor = if (enabled) semantic.goodContainer else MaterialTheme.colorScheme.surfaceVariant,
+            contentColor = if (enabled) semantic.good else MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Spacer(Modifier.height(12.dp))
+
+        if (!enabled) {
+            Button(
+                onClick = {
+                    pinInput = ""
+                    pinError = null
+                    showPinDialog = true
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(stringResource(R.string.settings_app_lock_enable))
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                FilledTonalButton(
+                    onClick = {
+                        pinInput = ""
+                        pinError = null
+                        showPinDialog = true
+                    },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(stringResource(R.string.settings_app_lock_change_pin))
+                }
+                OutlinedButton(
+                    onClick = onDisableLock,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(stringResource(R.string.settings_app_lock_disable))
+                }
+            }
+
+            if (biometricAvailable) {
+                Spacer(Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Fingerprint,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.settings_app_lock_biometric),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = stringResource(R.string.settings_app_lock_biometric_sub),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = biometricEnabled,
+                        onCheckedChange = onBiometricToggle
+                    )
+                }
+            }
+        }
+    }
+
+    if (showPinDialog) {
+        AlertDialog(
+            onDismissRequest = { showPinDialog = false },
+            title = { Text(stringResource(R.string.settings_app_lock_dialog_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = pinInput,
+                        onValueChange = { raw ->
+                            val filtered = raw.filter { it.isDigit() }.take(AppLockHelper.MAX_PIN_LENGTH)
+                            pinInput = filtered
+                            pinError = null
+                        },
+                        label = { Text(stringResource(R.string.settings_app_lock_pin_label)) },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.NumberPassword,
+                            autoCorrectEnabled = false
+                        ),
+                        isError = pinError != null,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    pinError?.let { err ->
+                        Text(
+                            text = err,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        if (!AppLockHelper.isValidPin(pinInput)) {
+                            pinError = context.getString(R.string.settings_app_lock_pin_error)
+                            return@Button
+                        }
+                        onSavePin(pinInput)
+                        showPinDialog = false
+                    }
+                ) {
+                    Text(stringResource(R.string.action_save))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPinDialog = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
+    }
+}
+
 

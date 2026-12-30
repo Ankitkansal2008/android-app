@@ -73,6 +73,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -88,6 +89,9 @@ import com.studysetu.app.data.local.entity.NoteAttachmentEntity
 import com.studysetu.app.data.local.entity.SubjectEntity
 import com.studysetu.app.data.local.entity.SubjectNoteEntity
 import com.studysetu.app.notes.NoteAttachmentStorage
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.studysetu.app.notes.RenderedPdfPage
 import com.studysetu.app.ui.components.ConfirmDeleteDialog
 import com.studysetu.app.ui.components.EmptyStateCard
@@ -667,6 +671,52 @@ private fun NoteDetailDialog(
                     )
                     Spacer(Modifier.width(8.dp))
                     Text("AI teach from this note")
+                }
+
+                val shareContext = LocalContext.current
+                val shareScope = rememberCoroutineScope()
+                val shareDark = StudyTheme.isDarkTheme
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            val text = com.studysetu.app.export.NoteShareExporter.formatNoteText(
+                                title = item.note.title,
+                                subjectName = item.subjectName,
+                                content = item.note.content,
+                                extractedText = item.note.extractedText
+                            )
+                            com.studysetu.app.export.NoteShareExporter.shareAsText(
+                                context = shareContext,
+                                title = item.note.title,
+                                formattedText = text
+                            )
+                        },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Share text", maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            shareScope.launch {
+                                val file = withContext(Dispatchers.IO) {
+                                    com.studysetu.app.export.NoteShareExporter.saveNotePng(
+                                        context = shareContext,
+                                        title = item.note.title,
+                                        subjectName = item.subjectName,
+                                        content = item.note.content.ifBlank { item.note.extractedText },
+                                        isDark = shareDark
+                                    )
+                                }
+                                com.studysetu.app.export.NoteShareExporter.sharePng(shareContext, file)
+                            }
+                        },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Share image", maxLines = 1)
+                    }
                 }
 
                 if (item.note.content.isNotBlank()) {

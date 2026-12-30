@@ -15,4 +15,6 @@ class RemindersViewModel(private val repository: StudyRepository) : ViewModel() 
     fun rescheduleAll() {
         repository.rescheduleReminders()
     }
+
+    suspend fun buildWeeklyReportSummary() = repository.buildWeeklyReportSummary()
 }

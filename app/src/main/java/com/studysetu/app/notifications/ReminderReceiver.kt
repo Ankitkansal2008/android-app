@@ -7,6 +7,7 @@ import com.studysetu.app.StudySetuApp
 import com.studysetu.app.util.Formatters
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class ReminderReceiver : BroadcastReceiver() {
@@ -70,6 +71,15 @@ class ReminderReceiver : BroadcastReceiver() {
                             title = "Task due today",
                             body = "${item.task.title}$subjectPart"
                         )
+                    }
+
+                    ReminderScheduler.TYPE_WEEKLY_REPORT -> {
+                        if (!settings.weeklyReportEnabled) return@launch
+                        val sessions = db.studySessionDao().observeAll().first()
+                        val attendance = db.attendanceDao().observeAll().first()
+                        val summary = WeeklyReportHelper.buildSummary(sessions, attendance)
+                        ReminderNotificationHelper.showWeeklyReport(context, summary)
+                        app.reminderScheduler.rescheduleAll()
                     }
                 }
             } finally {

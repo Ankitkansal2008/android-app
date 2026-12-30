@@ -102,6 +102,7 @@ fun HomeScreen(
     onOpenNotes: () -> Unit = {},
     onOpenGlobalSearch: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
+    onOpenAchievements: () -> Unit = {},
     onOpenTimetable: () -> Unit,
     onOpenAttendance: () -> Unit,
     onOpenStudy: () -> Unit,
@@ -409,13 +410,51 @@ fun HomeScreen(
                             modifier = Modifier.weight(1f)
                         )
                     }
-                    QuickAccessPill(
-                        icon = Icons.AutoMirrored.Rounded.Chat,
-                        label = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.home_pill_doubt_chat),
-                        containerColor = accentBg,
-                        contentColor = accentFg,
-                        onClick = onOpenDoubtChat,
-                        modifier = Modifier.fillMaxWidth()
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(StudySpacing.sm)
+                    ) {
+                        QuickAccessPill(
+                            icon = Icons.AutoMirrored.Rounded.Chat,
+                            label = androidx.compose.ui.res.stringResource(com.studysetu.app.R.string.home_pill_doubt_chat),
+                            containerColor = accentBg,
+                            contentColor = accentFg,
+                            onClick = onOpenDoubtChat,
+                            modifier = Modifier.weight(1f)
+                        )
+                        QuickAccessPill(
+                            icon = Icons.Rounded.CheckCircle,
+                            label = "Badges & XP",
+                            containerColor = neutralBg,
+                            contentColor = neutralFg,
+                            onClick = onOpenAchievements,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+
+            item(key = "daily_quote_card") {
+                val quote = remember(state.today) {
+                    com.studysetu.app.util.DailyQuotes.quoteForDay(state.today)
+                }
+                StudyCard(containerColor = MaterialTheme.colorScheme.surface) {
+                    Text(
+                        text = "DAILY QUOTE",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = "“${quote.text}”",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = "— ${quote.author}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }

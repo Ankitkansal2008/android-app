@@ -4,10 +4,12 @@ import android.content.Context
 import androidx.compose.material3.Text
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.room.Room
@@ -292,10 +294,12 @@ class V18EssentialsTest {
         composeRule.onNodeWithText("हिन्दी").performClick()
         pump()
         assertEquals(AppLanguage.HINDI, prefs.appLanguage.value)
-        composeRule.onNodeWithText("Report a bug / Feedback").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("Privacy Policy").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("Terms of Use").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("About StudySetu").performScrollTo().assertIsDisplayed()
+        composeRule.onNode(hasScrollAction()).performTouchInput { swipeUp(startY = bottom * 0.9f, endY = top + 100f) }
+        pump(6)
+        composeRule.onNodeWithText("Report a bug / Feedback").assertIsDisplayed()
+        composeRule.onNodeWithText("Privacy Policy").assertIsDisplayed()
+        composeRule.onNodeWithText("Terms of Use").assertIsDisplayed()
+        composeRule.onNodeWithText("About StudySetu").assertIsDisplayed()
     }
 
     @Test

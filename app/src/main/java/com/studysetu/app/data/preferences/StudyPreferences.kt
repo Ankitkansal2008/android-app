@@ -39,7 +39,9 @@ data class ReminderSettings(
     val taskEnabled: Boolean = true,
     val taskReminderHour: Int = 8,
     val taskReminderMinute: Int = 0,
-    val attendanceAlertEnabled: Boolean = true
+    val attendanceAlertEnabled: Boolean = true,
+    val weeklyReportEnabled: Boolean = true,
+    val quickAddNotificationEnabled: Boolean = false
 )
 
 class StudyPreferences(context: Context) {
@@ -90,6 +92,87 @@ class StudyPreferences(context: Context) {
         AppLanguage.fromStorage(prefs.getString(KEY_APP_LANGUAGE, AppLanguage.ENGLISH.code))
     )
     val appLanguage: StateFlow<AppLanguage> = _appLanguage.asStateFlow()
+
+    private val _lastArchivedTimetableJson = MutableStateFlow(
+        prefs.getString(KEY_LAST_ARCHIVED_TIMETABLE_JSON, "[]").orEmpty()
+    )
+    val lastArchivedTimetableJson: StateFlow<String> = _lastArchivedTimetableJson.asStateFlow()
+
+    private val _streakFreezeAvailable = MutableStateFlow(
+        prefs.getBoolean(KEY_STREAK_FREEZE_AVAILABLE, true)
+    )
+    val streakFreezeAvailable: StateFlow<Boolean> = _streakFreezeAvailable.asStateFlow()
+
+    private val _streakFreezeUsedEpochDay = MutableStateFlow(
+        prefs.getLong(KEY_STREAK_FREEZE_USED_DAY, 0L)
+    )
+    val streakFreezeUsedEpochDay: StateFlow<Long> = _streakFreezeUsedEpochDay.asStateFlow()
+
+    private val _appLockEnabled = MutableStateFlow(
+        prefs.getBoolean(KEY_APP_LOCK_ENABLED, false)
+    )
+    val appLockEnabled: StateFlow<Boolean> = _appLockEnabled.asStateFlow()
+
+    private val _appLockBiometricEnabled = MutableStateFlow(
+        prefs.getBoolean(KEY_APP_LOCK_BIOMETRIC_ENABLED, false)
+    )
+    val appLockBiometricEnabled: StateFlow<Boolean> = _appLockBiometricEnabled.asStateFlow()
+
+    private val _appLockPinHash = MutableStateFlow(
+        prefs.getString(KEY_APP_LOCK_PIN_HASH, "").orEmpty()
+    )
+    val appLockPinHash: StateFlow<String> = _appLockPinHash.asStateFlow()
+
+    private val _appLockPinSalt = MutableStateFlow(
+        prefs.getString(KEY_APP_LOCK_PIN_SALT, "").orEmpty()
+    )
+    val appLockPinSalt: StateFlow<String> = _appLockPinSalt.asStateFlow()
+
+    fun setLastArchivedTimetableJson(json: String) {
+        prefs.edit().putString(KEY_LAST_ARCHIVED_TIMETABLE_JSON, json).apply()
+        _lastArchivedTimetableJson.value = json
+    }
+
+    fun setStreakFreezeAvailable(available: Boolean) {
+        prefs.edit().putBoolean(KEY_STREAK_FREEZE_AVAILABLE, available).apply()
+        _streakFreezeAvailable.value = available
+    }
+
+    fun setStreakFreezeUsedEpochDay(epochDay: Long) {
+        prefs.edit().putLong(KEY_STREAK_FREEZE_USED_DAY, epochDay).apply()
+        _streakFreezeUsedEpochDay.value = epochDay
+    }
+
+    fun setAppLockPin(pin: String) {
+        val salt = com.studysetu.app.security.AppLockHelper.generateSalt()
+        val hash = com.studysetu.app.security.AppLockHelper.hashPin(pin, salt)
+        prefs.edit()
+            .putString(KEY_APP_LOCK_PIN_SALT, salt)
+            .putString(KEY_APP_LOCK_PIN_HASH, hash)
+            .putBoolean(KEY_APP_LOCK_ENABLED, true)
+            .apply()
+        _appLockPinSalt.value = salt
+        _appLockPinHash.value = hash
+        _appLockEnabled.value = true
+    }
+
+    fun disableAppLock() {
+        prefs.edit()
+            .putBoolean(KEY_APP_LOCK_ENABLED, false)
+            .putBoolean(KEY_APP_LOCK_BIOMETRIC_ENABLED, false)
+            .remove(KEY_APP_LOCK_PIN_SALT)
+            .remove(KEY_APP_LOCK_PIN_HASH)
+            .apply()
+        _appLockEnabled.value = false
+        _appLockBiometricEnabled.value = false
+        _appLockPinSalt.value = ""
+        _appLockPinHash.value = ""
+    }
+
+    fun setAppLockBiometricEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_APP_LOCK_BIOMETRIC_ENABLED, enabled).apply()
+        _appLockBiometricEnabled.value = enabled
+    }
 
     private val _lastUpdateCheckMillis = MutableStateFlow(
         prefs.getLong(KEY_LAST_UPDATE_CHECK_MILLIS, 0L)
@@ -244,6 +327,8 @@ class StudyPreferences(context: Context) {
             .putInt(KEY_TASK_HOUR, settings.taskReminderHour.coerceIn(0, 23))
             .putInt(KEY_TASK_MINUTE, settings.taskReminderMinute.coerceIn(0, 59))
             .putBoolean(KEY_ATTENDANCE_ALERT_ENABLED, settings.attendanceAlertEnabled)
+            .putBoolean(KEY_WEEKLY_REPORT_ENABLED, settings.weeklyReportEnabled)
+            .putBoolean(KEY_QUICK_ADD_NOTIF_ENABLED, settings.quickAddNotificationEnabled)
             .apply()
         _reminderSettings.value = readReminderSettings()
     }
@@ -335,7 +420,9 @@ class StudyPreferences(context: Context) {
         taskEnabled = prefs.getBoolean(KEY_TASK_ENABLED, true),
         taskReminderHour = prefs.getInt(KEY_TASK_HOUR, 8).coerceIn(0, 23),
         taskReminderMinute = prefs.getInt(KEY_TASK_MINUTE, 0).coerceIn(0, 59),
-        attendanceAlertEnabled = prefs.getBoolean(KEY_ATTENDANCE_ALERT_ENABLED, true)
+        attendanceAlertEnabled = prefs.getBoolean(KEY_ATTENDANCE_ALERT_ENABLED, true),
+        weeklyReportEnabled = prefs.getBoolean(KEY_WEEKLY_REPORT_ENABLED, true),
+        quickAddNotificationEnabled = prefs.getBoolean(KEY_QUICK_ADD_NOTIF_ENABLED, false)
     )
 
     companion object {
@@ -351,6 +438,8 @@ class StudyPreferences(context: Context) {
         private const val KEY_TASK_HOUR = "reminder_task_hour"
         private const val KEY_TASK_MINUTE = "reminder_task_minute"
         private const val KEY_ATTENDANCE_ALERT_ENABLED = "reminder_attendance_alert_enabled"
+        private const val KEY_WEEKLY_REPORT_ENABLED = "reminder_weekly_report_enabled"
+        private const val KEY_QUICK_ADD_NOTIF_ENABLED = "reminder_quick_add_notif_enabled"
         private const val KEY_ATTENDANCE_ALERT_DAY_PREFIX = "attendance_alert_day_"
         private const val KEY_ACTIVE_ALARMS = "tracked_alarm_codes"
         private const val KEY_GEMINI_API_KEY = "gemini_api_key"
@@ -370,5 +459,12 @@ class StudyPreferences(context: Context) {
         private const val KEY_LAST_SEEN_VERSION_CODE = "last_seen_version_code"
         private const val KEY_LAST_BACKUP_AT_MILLIS = "last_backup_at_millis"
         private const val KEY_BACKUP_SNOOZED_UNTIL_MILLIS = "backup_snoozed_until_millis"
+        private const val KEY_LAST_ARCHIVED_TIMETABLE_JSON = "last_archived_timetable_json"
+        private const val KEY_STREAK_FREEZE_AVAILABLE = "streak_freeze_available"
+        private const val KEY_STREAK_FREEZE_USED_DAY = "streak_freeze_used_day"
+        private const val KEY_APP_LOCK_ENABLED = "app_lock_enabled"
+        private const val KEY_APP_LOCK_BIOMETRIC_ENABLED = "app_lock_biometric_enabled"
+        private const val KEY_APP_LOCK_PIN_HASH = "app_lock_pin_hash"
+        private const val KEY_APP_LOCK_PIN_SALT = "app_lock_pin_salt"
     }
 }

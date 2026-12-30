@@ -107,6 +107,24 @@ class ReminderScheduler(
             }
         }
 
+        if (settings.weeklyReportEnabled) {
+            val triggerAt = WeeklyReportHelper.nextSundayEveningTriggerMillis(now)
+            val code = WeeklyReportHelper.ALARM_REQUEST_CODE
+            scheduleAlarm(
+                requestCode = code,
+                triggerAtMillis = triggerAt,
+                type = TYPE_WEEKLY_REPORT,
+                entityId = 1L
+            )
+            newAlarmCodes.add(code)
+        }
+
+        if (settings.quickAddNotificationEnabled) {
+            ReminderNotificationHelper.showQuickAddTaskNotification(appContext)
+        } else {
+            ReminderNotificationHelper.cancelQuickAddTaskNotification(appContext)
+        }
+
         preferences.setTrackedAlarmCodes(newAlarmCodes)
     }
 
@@ -182,6 +200,7 @@ class ReminderScheduler(
         val base = when (type) {
             TYPE_CLASS -> 100_000
             TYPE_EXAM -> 200_000
+            TYPE_WEEKLY_REPORT -> 400_000
             else -> 300_000
         }
         return base + (entityId % 99_999L).toInt()
@@ -191,6 +210,7 @@ class ReminderScheduler(
         const val TYPE_CLASS = "class"
         const val TYPE_EXAM = "exam"
         const val TYPE_TASK = "task"
+        const val TYPE_WEEKLY_REPORT = "weekly_report"
         const val EXTRA_TYPE = "extra_type"
         const val EXTRA_ENTITY_ID = "extra_entity_id"
         const val EXTRA_NOTIFICATION_ID = "extra_notification_id"

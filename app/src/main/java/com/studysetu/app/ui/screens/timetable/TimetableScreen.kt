@@ -30,10 +30,13 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -44,6 +47,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -91,6 +95,7 @@ import com.studysetu.app.ui.theme.StudySpacing
 import com.studysetu.app.ui.theme.StudyTheme
 import com.studysetu.app.ui.components.SubjectDropdown
 import com.studysetu.app.util.Formatters
+import com.studysetu.app.util.TimetableExtras
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -159,6 +164,7 @@ fun TimetableScreen(
     }
 
     var showDialog by remember { mutableStateOf(false) }
+    var showBulkAddDialog by remember { mutableStateOf(false) }
     var editingEntry by remember { mutableStateOf<TimetableEntryEntity?>(null) }
     var deletingEntry by remember { mutableStateOf<TimetableWithSubject?>(null) }
     var previewingEntry by remember { mutableStateOf<TimetableWithSubject?>(null) }
@@ -273,6 +279,62 @@ fun TimetableScreen(
                             maxLines = 1,
                             style = MaterialTheme.typography.labelLarge
                         )
+                    }
+                }
+
+                if (state.subjects.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 2.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = { showBulkAddDialog = true },
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.PlaylistAdd,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = "Bulk add",
+                                maxLines = 1,
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                        }
+
+                        OutlinedButton(
+                            onClick = {
+                                viewModel.copyPreviousSemesterTimetable { copied ->
+                                    scope.launch {
+                                        val msg = if (copied > 0) {
+                                            "Copied $copied ${if (copied == 1) "class" else "classes"} from previous semester."
+                                        } else {
+                                            "No previous semester timetable found to copy."
+                                        }
+                                        snackbarHostState.showSnackbar(msg)
+                                    }
+                                }
+                            },
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.ContentCopy,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = "Copy prev sem",
+                                maxLines = 1,
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                        }
                     }
                 }
 
@@ -497,12 +559,32 @@ fun TimetableScreen(
     if (showDialog && state.subjects.isNotEmpty()) {
         TimetableFormDialog(
             subjects = state.subjects,
+            existingEntries = state.allEntries,
             defaultDay = state.selectedDay,
             initial = editingEntry,
             onDismiss = { showDialog = false },
             onSave = { subjectId, day, start, end, room ->
                 viewModel.saveEntry(editingEntry, subjectId, day, start, end, room)
                 showDialog = false
+            }
+        )
+    }
+
+    if (showBulkAddDialog && state.subjects.isNotEmpty()) {
+        BulkAddTimetableDialog(
+            subjects = state.subjects,
+            existingEntries = state.allEntries,
+            defaultDay = state.selectedDay,
+            onDismiss = { showBulkAddDialog = false },
+            onSave = { subjectId, daysSelected, start, end, room ->
+                viewModel.bulkAddEntries(subjectId, daysSelected, start, end, room) { count ->
+                    scope.launch {
+                        snackbarHostState.showSnackbar(
+                            "Added $count ${if (count == 1) "class" else "classes"} to timetable."
+                        )
+                    }
+                }
+                showBulkAddDialog = false
             }
         )
     }
@@ -860,12 +942,14 @@ private fun TimetableClassCard(
 @Composable
 private fun TimetableFormDialog(
     subjects: List<SubjectEntity>,
+    existingEntries: List<TimetableWithSubject>,
     defaultDay: Int,
     initial: TimetableEntryEntity?,
     onDismiss: () -> Unit,
     onSave: (subjectId: Long, dayOfWeek: Int, startMinutes: Int, endMinutes: Int, room: String) -> Unit
 ) {
     val context = LocalContext.current
+    val semantic = StudyTheme.semanticColors
     var selectedSubjectId by remember(initial, subjects) {
         mutableStateOf<Long?>(initial?.subjectId ?: subjects.firstOrNull()?.id)
     }
@@ -879,6 +963,16 @@ private fun TimetableFormDialog(
 
     var showStartPicker by remember { mutableStateOf(false) }
     var showEndPicker by remember { mutableStateOf(false) }
+
+    val clashes = remember(selectedDay, startMinutes, endMinutes, existingEntries, initial) {
+        TimetableExtras.detectClashes(
+            dayOfWeek = selectedDay,
+            startMinutes = startMinutes,
+            endMinutes = endMinutes,
+            existingEntries = existingEntries,
+            excludeEntryId = initial?.id
+        )
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -984,6 +1078,42 @@ private fun TimetableFormDialog(
                     }
                 }
 
+                if (clashes.isNotEmpty()) {
+                    Surface(
+                        color = semantic.warningContainer.copy(alpha = 0.72f),
+                        shape = RoundedCornerShape(StudyRadius.card),
+                        border = BorderStroke(1.dp, semantic.warning.copy(alpha = 0.4f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.WarningAmber,
+                                contentDescription = null,
+                                tint = semantic.warning,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = "Time clash detected",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = semantic.warning
+                                )
+                                clashes.forEach { clash ->
+                                    Text(
+                                        text = "${clash.existing.subjectName} (${Formatters.formatTimeRange(clash.existing.entry.startMinutes, clash.existing.entry.endMinutes)})",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
                 OutlinedTextField(
                     value = room,
                     onValueChange = { room = it },
@@ -1058,3 +1188,211 @@ private fun TimetableFormDialog(
         )
     }
 }
+
+@Composable
+private fun BulkAddTimetableDialog(
+    subjects: List<SubjectEntity>,
+    existingEntries: List<TimetableWithSubject>,
+    defaultDay: Int,
+    onDismiss: () -> Unit,
+    onSave: (subjectId: Long, days: Set<Int>, startMinutes: Int, endMinutes: Int, room: String) -> Unit
+) {
+    val semantic = StudyTheme.semanticColors
+    var selectedSubjectId by remember(subjects) { mutableStateOf<Long?>(subjects.firstOrNull()?.id) }
+    var selectedDays by remember(defaultDay) { mutableStateOf(setOf(defaultDay.coerceIn(1, 6))) }
+    var startMinutes by remember { mutableIntStateOf(9 * 60) }
+    var endMinutes by remember { mutableIntStateOf(10 * 60) }
+    var room by remember { mutableStateOf("") }
+    var validationError by remember { mutableStateOf<String?>(null) }
+
+    var showStartPicker by remember { mutableStateOf(false) }
+    var showEndPicker by remember { mutableStateOf(false) }
+
+    val clashCount = remember(selectedDays, startMinutes, endMinutes, existingEntries) {
+        selectedDays.count { day ->
+            TimetableExtras.detectClashes(day, startMinutes, endMinutes, existingEntries).isNotEmpty()
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Bulk add classes") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                SubjectDropdown(
+                    subjects = subjects,
+                    selectedSubjectId = selectedSubjectId,
+                    onSubjectSelected = {
+                        selectedSubjectId = it
+                        validationError = null
+                    }
+                )
+
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "Select days",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        (1..6).forEach { day ->
+                            val isSelected = day in selectedDays
+                            FilterChip(
+                                selected = isSelected,
+                                onClick = {
+                                    selectedDays = if (isSelected) selectedDays - day else selectedDays + day
+                                    validationError = null
+                                },
+                                label = { Text(localizedDayShortLabel(day)) }
+                            )
+                        }
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedCard(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable { showStartPicker = true }
+                    ) {
+                        Column(modifier = Modifier.padding(12.dp)) {
+                            Text(
+                                text = "Start time",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = Formatters.formatMinutes(startMinutes),
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                        }
+                    }
+                    OutlinedCard(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable { showEndPicker = true }
+                    ) {
+                        Column(modifier = Modifier.padding(12.dp)) {
+                            Text(
+                                text = "End time",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = Formatters.formatMinutes(endMinutes),
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                        }
+                    }
+                }
+
+                if (clashCount > 0) {
+                    Surface(
+                        color = semantic.warningContainer.copy(alpha = 0.72f),
+                        shape = RoundedCornerShape(StudyRadius.card),
+                        border = BorderStroke(1.dp, semantic.warning.copy(alpha = 0.4f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.WarningAmber,
+                                contentDescription = null,
+                                tint = semantic.warning,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = "Overlaps with existing classes on $clashCount selected ${if (clashCount == 1) "day" else "days"}.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+                }
+
+                OutlinedTextField(
+                    value = room,
+                    onValueChange = { room = it },
+                    label = { Text("Room (optional)") },
+                    placeholder = { Text("LH-204, Lab-2") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                validationError?.let { err ->
+                    Text(
+                        text = err,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val subjectId = selectedSubjectId
+                    if (subjectId == null) {
+                        validationError = "Please select a subject."
+                        return@Button
+                    }
+                    if (selectedDays.isEmpty()) {
+                        validationError = "Pick at least one day."
+                        return@Button
+                    }
+                    if (endMinutes <= startMinutes) {
+                        validationError = "End time must be after start time."
+                        return@Button
+                    }
+                    onSave(subjectId, selectedDays, startMinutes, endMinutes, room.trim())
+                }
+            ) {
+                Text("Add ${selectedDays.size} ${if (selectedDays.size == 1) "class" else "classes"}")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        }
+    )
+
+    if (showStartPicker) {
+        StudyTimePickerDialog(
+            title = "Start time",
+            initialMinutes = startMinutes,
+            onTimeSelected = { picked ->
+                startMinutes = picked
+                if (endMinutes <= picked) {
+                    endMinutes = (picked + 60).coerceAtMost(23 * 60 + 59)
+                }
+                validationError = null
+            },
+            onDismiss = { showStartPicker = false }
+        )
+    }
+
+    if (showEndPicker) {
+        StudyTimePickerDialog(
+            title = "End time",
+            initialMinutes = endMinutes,
+            onTimeSelected = { picked ->
+                endMinutes = picked
+                validationError = null
+            },
+            onDismiss = { showEndPicker = false }
+        )
+    }
+}
+

@@ -46,7 +46,9 @@ data class SettingsUiState(
     val backupState: BackupUiState = BackupUiState(),
     val soundEffectsEnabled: Boolean = true,
     val hapticsEnabled: Boolean = true,
-    val appLanguage: com.studysetu.app.data.preferences.AppLanguage = com.studysetu.app.data.preferences.AppLanguage.ENGLISH
+    val appLanguage: com.studysetu.app.data.preferences.AppLanguage = com.studysetu.app.data.preferences.AppLanguage.ENGLISH,
+    val appLockEnabled: Boolean = false,
+    val appLockBiometricEnabled: Boolean = false
 ) {
     val hasSavedKey: Boolean get() = savedApiKey.isNotBlank()
     val isAnyKeyConfigured: Boolean get() = aiTarget !is AiTarget.None
@@ -85,16 +87,24 @@ class SettingsViewModel(
         repository.appLanguage
     ) { sound, haptics, language -> Triple(sound, haptics, language) }
 
+    private val lockPrefs = combine(
+        repository.appLockEnabled,
+        repository.appLockBiometricEnabled
+    ) { enabled, bio -> enabled to bio }
+
     val uiState: StateFlow<SettingsUiState> = combine(
         baseState,
         backupState,
-        polishPrefs
-    ) { base, backup, polish ->
+        polishPrefs,
+        lockPrefs
+    ) { base, backup, polish, lock ->
         base.copy(
             backupState = backup,
             soundEffectsEnabled = polish.first,
             hapticsEnabled = polish.second,
-            appLanguage = polish.third
+            appLanguage = polish.third,
+            appLockEnabled = lock.first,
+            appLockBiometricEnabled = lock.second
         )
     }.stateIn(
         scope = viewModelScope,
@@ -107,7 +117,9 @@ class SettingsViewModel(
             syncState = repository.syncState?.value ?: SyncState(),
             soundEffectsEnabled = repository.soundEffectsEnabled.value,
             hapticsEnabled = repository.hapticsEnabled.value,
-            appLanguage = repository.appLanguage.value
+            appLanguage = repository.appLanguage.value,
+            appLockEnabled = repository.appLockEnabled.value,
+            appLockBiometricEnabled = repository.appLockBiometricEnabled.value
         )
     )
 
@@ -117,6 +129,18 @@ class SettingsViewModel(
 
     fun setAppLanguage(language: com.studysetu.app.data.preferences.AppLanguage) {
         repository.setAppLanguage(language)
+    }
+
+    fun setAppLockPin(pin: String) {
+        repository.setAppLockPin(pin)
+    }
+
+    fun disableAppLock() {
+        repository.disableAppLock()
+    }
+
+    fun setAppLockBiometricEnabled(enabled: Boolean) {
+        repository.setAppLockBiometricEnabled(enabled)
     }
 
     fun setSoundEffectsEnabled(enabled: Boolean) {

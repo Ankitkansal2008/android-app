@@ -155,6 +155,16 @@ An offline-first study planner built for Indian college students. Core data live
 - **Accessibility:** Explicit content descriptions on action icons and scalable typography across screens without clipped headers.
 - **Backup Reminder:** Shows a subtle **Home** reminder banner if no JSON backup has been exported for **14+ days** (with **Back up now** and 7-day **Remind later** snooze).
 
+### v19 Additions — Timetable Tools, Reports, XP, Share, App Lock, Quick Add & Quotes
+- **Timetable Clash Detection, Copy Previous Semester & Bulk Add (`TimetableScreen`):** Warns inline when a new or edited class overlaps an existing class on the same day (`[start, end)` half-open check, ignoring back-to-back classes), adds **Bulk add** to schedule a subject across multiple days at once, and adds **Copy prev sem** to restore the previous semester's timetable snapshot saved during Semester Archive.
+- **Attendance Report Export (PDF & CSV):** Export overall and subject-wise attendance summaries from **Attendance** using **Export PDF** (`PdfDocument` in Blueprint palette) or **Export CSV** (RFC 4180 escaped) via the Android share sheet (`FileProvider`).
+- **Weekly Report Notification:** Sunday evening local notification summarizing study hours, session count, and weekly attendance % (toggleable under **Reminders → Weekly report**, with a debug-only **Send weekly report now** button).
+- **Achievements, Badges, XP & Streak Freeze (`AchievementsScreen`):** Earn XP from study sessions, completed tasks, syllabus chapters, quizzes, and streaks; track level progress and 8 unlockable badges from **Home → Badges & XP**. Includes a **Streak Freeze** that bridges 1 missed day to keep your study streak alive.
+- **Share Note as Text or Image:** Share any note directly from **Notes → Note detail** as formatted plain text or a Blueprint PNG note card.
+- **Optional App Lock (PIN or Biometric):** Protect StudySetu under **Settings → App Lock** with a salted SHA-256 4–6 digit PIN and optional Android 9+ biometric unlock (`BiometricPrompt`). Off by default.
+- **Quick-Add Task Notification:** Optional persistent notification with inline `RemoteInput` reply (**Reminders → Quick-add task notification**) to add tasks due today without opening the app.
+- **Daily Motivation Quote:** Offline rotating **DAILY QUOTE** Blueprint card on **Home** (32 quotes cycling deterministically by day).
+
 ## Navigation Structure
 - **Bottom navigation:** `Home` · `Timetable` · `Attendance` · `Study` · `Tasks`
 - **Top-bar actions & overflow menu (`⋮`):** `Search` · `Subjects` · `Exams` · `Study Plan` · `Quiz & Flashcards` · `Revisions` · `Analytics` · `AI Doubt Chat` · `SGPA / CGPA` · `Internal Marks` · `Semester Archive` · `Notes` · `Reminders` · `Settings` (also accessible from the Home quick-access pills)

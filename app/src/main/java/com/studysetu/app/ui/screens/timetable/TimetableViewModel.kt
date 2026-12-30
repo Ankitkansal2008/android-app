@@ -109,4 +109,25 @@ class TimetableViewModel(private val repository: StudyRepository) : ViewModel() 
             repository.deleteTimetableEntry(entry)
         }
     }
+
+    fun bulkAddEntries(
+        subjectId: Long,
+        days: Collection<Int>,
+        startMinutes: Int,
+        endMinutes: Int,
+        room: String,
+        onComplete: (Int) -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            val count = repository.bulkAddTimetableEntries(subjectId, days, startMinutes, endMinutes, room)
+            onComplete(count)
+        }
+    }
+
+    fun copyPreviousSemesterTimetable(onComplete: (Int) -> Unit = {}) {
+        viewModelScope.launch {
+            val copied = repository.copyPreviousSemesterTimetable()
+            onComplete(copied)
+        }
+    }
 }
