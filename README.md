@@ -135,6 +135,17 @@ An offline-first study planner built for Indian college students. Core data live
 - **Home Screen Widget & Charts:** Restyled `StudySetu Today` widget (`values/colors.xml`, `values-night/colors.xml`, `widget_*.xml`) and `AnalyticsScreen` charts to match Blueprint light/dark palettes, sharp bar caps, and uppercase chart headers.
 - **All 10 UI Rules Preserved:** Left reading edge, single accent + neutrals, bigger short headings, `8/16/24dp` spacing, flat non-nested cards, Material Rounded icons only, real copy, unified media radius, `imePadding()` keyboard safety, and instant tap feedback.
 
+### v17 Additions — Onboarding, Motion, Feedback, Icon, Splash & Shortcuts
+- **First-Launch Onboarding (`OnboardingScreen`):** 4 Blueprint slides covering (1) Offline planner, (2) Attendance & skip calculator, (3) AI tools, and (4) Optional cloud sync with **Skip**, **Next**, and **Get started**, shown once (`onboarding_completed`). Finishes with a clear notification permission explanation before requesting `POST_NOTIFICATIONS` on Android 13+.
+- **Sound Effects & Haptics (`StudyFeedbackManager`):** Zero-asset synthesized PCM-16 tap click, success chime, and error buzz paired with safe vibration haptics across attendance marks, quiz answers, task ticks, and key actions. Both toggles live under **Settings → Sound & Haptics**.
+- **Motion & Tactile Polish (`BlueprintMotion.kt`):**
+  - Smooth screen slide/fade transitions in `StudySetuRoot`
+  - Animated attendance % count-up (`Home` & `Attendance`), active study streak flame pulse (`Home`), smooth Pomodoro timer ring (`Study`), animated chart reveals (`Analytics`), staggered enter / press-scale helpers, and pull-to-refresh on `Home`
+- **Loading & AI States:** Blueprint shimmer skeleton loaders (`StudySkeletonCard` / `StudySkeletonList`) inside `StudyLoadingState`, shimmer AI banners (`"Generating quiz…"`, `"Generating flashcards…"`, `"Generating study plan…"`, `"Thinking…"`, `"Thinking from your note…"`) in `PracticeHub`, `StudyPlan`, `DoubtChat`, and `NoteTeach`, plus disabled spinner buttons (`StudyLoadingButton`).
+- **Adaptive App Icon & Splash Screen:** Blueprint navy drafting-grid adaptive launcher icon (`ic_launcher_background` + cyan/white book-and-bridge `ic_launcher_foreground` + Android 13+ monochrome layer) and AndroidX `core-splashscreen` (`Theme.StudySetu.Splash`).
+- **Long-Press App Shortcuts (`res/xml/shortcuts.xml`):** **Add task** (opens Tasks + Add dialog), **Mark attendance**, and **Study timer**.
+- **Battery Optimisation Prompt:** One-time dismissible card in **Settings** and **Reminders** opening system battery settings (`ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` with safe fallback) so offline alarms stay reliable.
+
 ## Navigation Structure
 - **Bottom navigation:** `Home` · `Timetable` · `Attendance` · `Study` · `Tasks`
 - **Top-bar actions & overflow menu (`⋮`):** `Search` · `Subjects` · `Exams` · `Study Plan` · `Quiz & Flashcards` · `Revisions` · `Analytics` · `AI Doubt Chat` · `SGPA / CGPA` · `Internal Marks` · `Semester Archive` · `Notes` · `Reminders` · `Settings` (also accessible from the Home quick-access pills)

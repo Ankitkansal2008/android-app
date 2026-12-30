@@ -7,9 +7,14 @@ import kotlinx.coroutines.flow.StateFlow
 
 class RemindersViewModel(private val repository: StudyRepository) : ViewModel() {
     val settings: StateFlow<ReminderSettings> = repository.reminderSettings
+    val batteryPromptDismissed: StateFlow<Boolean> = repository.batteryPromptDismissed
 
     fun updateSettings(transform: (ReminderSettings) -> ReminderSettings) {
         repository.updateReminderSettings(transform(settings.value))
+    }
+
+    fun dismissBatteryPrompt() {
+        repository.setBatteryPromptDismissed(true)
     }
 
     fun rescheduleAll() {

@@ -83,6 +83,8 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import kotlin.math.roundToInt
 import com.studysetu.app.ui.theme.blueprintBackground
+import com.studysetu.app.feedback.LocalStudyFeedback
+import com.studysetu.app.ui.components.rememberAnimatedPercent
 
 private sealed class TargetDialogState {
     data object Overall : TargetDialogState()
@@ -115,6 +117,7 @@ fun AttendanceScreen(
     onOpenSettings: () -> Unit = {}
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val feedback = LocalStudyFeedback.current
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var showDatePicker by remember { mutableStateOf(false) }
@@ -248,6 +251,7 @@ fun AttendanceScreen(
                             subjectId = summary.subjectId,
                             isPresent = isPresent,
                             onError = { errMsg ->
+                                feedback.playError()
                                 scope.launch {
                                     snackbarHostState.currentSnackbarData?.dismiss()
                                     snackbarHostState.showSnackbar(
@@ -257,6 +261,7 @@ fun AttendanceScreen(
                                 }
                             },
                             onComplete = { result ->
+                                feedback.playAttendanceMark()
                                 scope.launch {
                                     snackbarHostState.currentSnackbarData?.dismiss()
                                     val msg = if (result.replacedExisting) {
@@ -270,6 +275,7 @@ fun AttendanceScreen(
                                         duration = SnackbarDuration.Short
                                     )
                                     if (action == SnackbarResult.ActionPerformed) {
+                                        feedback.playTap()
                                         viewModel.undoAttendance(result)
                                     }
                                 }
@@ -481,7 +487,7 @@ private fun OverallAttendanceCard(
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = Formatters.formatPercent(percentage),
+                    text = Formatters.formatPercent(rememberAnimatedPercent(percentage)),
                     style = MaterialTheme.typography.displaySmall.copy(fontFeatureSettings = "tnum"),
                     color = MaterialTheme.colorScheme.onSurface
                 )

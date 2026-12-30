@@ -61,6 +61,46 @@ class StudyPreferences(context: Context) {
     private val _revisionIntervals = MutableStateFlow(readRevisionIntervals())
     val revisionIntervals: StateFlow<List<Int>> = _revisionIntervals.asStateFlow()
 
+    private val _onboardingCompleted = MutableStateFlow(
+        prefs.getBoolean(KEY_ONBOARDING_COMPLETED, false)
+    )
+    val onboardingCompleted: StateFlow<Boolean> = _onboardingCompleted.asStateFlow()
+
+    private val _soundEffectsEnabled = MutableStateFlow(
+        prefs.getBoolean(KEY_SOUND_EFFECTS_ENABLED, true)
+    )
+    val soundEffectsEnabled: StateFlow<Boolean> = _soundEffectsEnabled.asStateFlow()
+
+    private val _hapticsEnabled = MutableStateFlow(
+        prefs.getBoolean(KEY_HAPTICS_ENABLED, true)
+    )
+    val hapticsEnabled: StateFlow<Boolean> = _hapticsEnabled.asStateFlow()
+
+    private val _batteryPromptDismissed = MutableStateFlow(
+        prefs.getBoolean(KEY_BATTERY_PROMPT_DISMISSED, false)
+    )
+    val batteryPromptDismissed: StateFlow<Boolean> = _batteryPromptDismissed.asStateFlow()
+
+    fun setOnboardingCompleted(completed: Boolean) {
+        prefs.edit().putBoolean(KEY_ONBOARDING_COMPLETED, completed).apply()
+        _onboardingCompleted.value = completed
+    }
+
+    fun setSoundEffectsEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_SOUND_EFFECTS_ENABLED, enabled).apply()
+        _soundEffectsEnabled.value = enabled
+    }
+
+    fun setHapticsEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_HAPTICS_ENABLED, enabled).apply()
+        _hapticsEnabled.value = enabled
+    }
+
+    fun setBatteryPromptDismissed(dismissed: Boolean) {
+        prefs.edit().putBoolean(KEY_BATTERY_PROMPT_DISMISSED, dismissed).apply()
+        _batteryPromptDismissed.value = dismissed
+    }
+
     fun setThemeMode(mode: ThemeMode) {
         prefs.edit().putString(KEY_THEME_MODE, mode.storageValue).apply()
         _themeMode.value = mode
@@ -220,5 +260,9 @@ class StudyPreferences(context: Context) {
         private const val KEY_CUSTOM_POMODORO_FOCUS = "custom_pomodoro_focus_minutes"
         private const val KEY_CUSTOM_POMODORO_BREAK = "custom_pomodoro_break_minutes"
         private const val KEY_REVISION_INTERVALS = "revision_intervals_days"
+        private const val KEY_ONBOARDING_COMPLETED = "onboarding_completed"
+        private const val KEY_SOUND_EFFECTS_ENABLED = "sound_effects_enabled"
+        private const val KEY_HAPTICS_ENABLED = "haptics_enabled"
+        private const val KEY_BATTERY_PROMPT_DISMISSED = "battery_prompt_dismissed"
     }
 }

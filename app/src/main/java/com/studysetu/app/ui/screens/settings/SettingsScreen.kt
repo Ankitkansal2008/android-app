@@ -42,10 +42,13 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
+import androidx.compose.material.icons.rounded.Vibration
+import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -65,15 +68,19 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.studysetu.app.data.preferences.ThemeMode
+import com.studysetu.app.feedback.LocalStudyFeedback
 import com.studysetu.app.settings.ApiKeySource
 import com.studysetu.app.settings.ApiKeyTestResult
 import com.studysetu.app.settings.GeminiApiKeyHelper
 import com.studysetu.app.sync.LastWriteWinsMerger
 import com.studysetu.app.sync.SyncState
 import com.studysetu.app.sync.SyncStatus
+import com.studysetu.app.ui.components.BatteryOptimizationPromptCard
 import com.studysetu.app.ui.components.StudyBackTopBar
 import com.studysetu.app.ui.components.StudyBadge
 import com.studysetu.app.ui.components.StudyCard
+import com.studysetu.app.ui.components.isIgnoringBatteryOptimizations
+import com.studysetu.app.ui.components.openBatteryOptimizationSettings
 import com.studysetu.app.ui.theme.StudyTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -208,6 +215,80 @@ fun SettingsScreen(
                             )
                         }
                     }
+                }
+            }
+
+            item {
+                val feedback = LocalStudyFeedback.current
+                StudyCard {
+                    Text(
+                        text = "SOUND & HAPTICS",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.VolumeUp,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Sound effects", style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                "Tap click, success chime & error buzz",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = state.soundEffectsEnabled,
+                            onCheckedChange = { enabled ->
+                                viewModel.setSoundEffectsEnabled(enabled)
+                                if (enabled) feedback.playSuccess()
+                            }
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Vibration,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Haptics & vibration", style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                "Feel attendance marks, quiz answers & taps",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = state.hapticsEnabled,
+                            onCheckedChange = { enabled ->
+                                viewModel.setHapticsEnabled(enabled)
+                                if (enabled) feedback.playTap()
+                            }
+                        )
+                    }
+                }
+            }
+
+            if (!state.batteryPromptDismissed && !isIgnoringBatteryOptimizations(context)) {
+                item {
+                    BatteryOptimizationPromptCard(
+                        onOpenSettings = { openBatteryOptimizationSettings(context) },
+                        onDismiss = viewModel::dismissBatteryPrompt
+                    )
                 }
             }
 

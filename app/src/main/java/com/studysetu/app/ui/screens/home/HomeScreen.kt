@@ -44,6 +44,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -71,7 +72,19 @@ import com.studysetu.app.util.StudyCalculators
 import com.studysetu.app.util.StudyStreakSummary
 import com.studysetu.app.util.StudyToolsCalculators
 import com.studysetu.app.ui.theme.blueprintBackground
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import com.studysetu.app.feedback.LocalStudyFeedback
+import com.studysetu.app.ui.components.rememberAnimatedPercent
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     viewModel: HomeViewModel,
@@ -96,6 +109,9 @@ fun HomeScreen(
     showDebugControls: Boolean = BuildConfig.DEBUG
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val feedback = LocalStudyFeedback.current
+    val scope = rememberCoroutineScope()
+    var isRefreshing by remember { mutableStateOf(false) }
 
     Column(modifier = Modifier.fillMaxSize().blueprintBackground()) {
         StudyTopBar(
@@ -125,6 +141,18 @@ fun HomeScreen(
             }
         )
 
+        PullToRefreshBox(
+            isRefreshing = isRefreshing,
+            onRefresh = {
+                feedback.playTap()
+                isRefreshing = true
+                scope.launch {
+                    delay(350L)
+                    isRefreshing = false
+                }
+            },
+            modifier = Modifier.fillMaxSize()
+        ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(StudySpacing.md),
@@ -440,13 +468,14 @@ fun HomeScreen(
                     HomeTaskCard(
                         item = taskItem,
                         isOverdue = isOverdue,
-                        onToggleDone = { checked -> viewModel.toggleTaskDone(taskItem.task.id, checked) },
+                        onToggleDone = { checked -> if (checked) feedback.playSuccess() else feedback.playTap(); viewModel.toggleTaskDone(taskItem.task.id, checked) },
                         onClick = onOpenTasks
                     )
                 }
             }
 
             item { Spacer(Modifier.height(12.dp)) }
+        }
         }
     }
 }
@@ -525,7 +554,7 @@ private fun AttendanceSummaryTile(
         }
         Spacer(Modifier.height(10.dp))
         Text(
-            text = Formatters.formatPercent(percentage),
+            text = Formatters.formatPercent(rememberAnimatedPercent(percentage)),
             style = MaterialTheme.typography.displaySmall.copy(fontFeatureSettings = "tnum"),
             color = MaterialTheme.colorScheme.onSurface
         )
@@ -784,9 +813,28 @@ private fun StudyStreakCard(
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                 modifier = Modifier.weight(1f)
             ) {
+                val pulseScale = if (active) {
+                    val pulseTransition = androidx.compose.animation.core.rememberInfiniteTransition(label = "streak_pulse")
+                    val scale by pulseTransition.animateFloat(
+                        initialValue = 1f,
+                        targetValue = 1.09f,
+                        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+                            animation = androidx.compose.animation.core.tween(950),
+                            repeatMode = androidx.compose.animation.core.RepeatMode.Reverse
+                        ),
+                        label = "streak_scale"
+                    )
+                    scale
+                } else {
+                    1f
+                }
                 Box(
                     modifier = Modifier
                         .size(42.dp)
+                        .graphicsLayer {
+                            scaleX = pulseScale
+                            scaleY = pulseScale
+                        }
                         .clip(RoundedCornerShape(4.dp))
                         .background(
                             if (active) MaterialTheme.colorScheme.tertiary.copy(alpha = 0.16f)

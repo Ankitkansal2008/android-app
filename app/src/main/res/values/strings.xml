@@ -2,4 +2,10 @@
     <string name="app_name">StudySetu</string>
     <string name="widget_label">StudySetu Today</string>
     <string name="widget_description">Shows today\'s classes and overall attendance %. Tap to open StudySetu.</string>
+    <string name="shortcut_add_task_short">Add task</string>
+    <string name="shortcut_add_task_long">Add a new task</string>
+    <string name="shortcut_attendance_short">Attendance</string>
+    <string name="shortcut_attendance_long">Mark attendance</string>
+    <string name="shortcut_timer_short">Study timer</string>
+    <string name="shortcut_timer_long">Start study timer</string>
 </resources>

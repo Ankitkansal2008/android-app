@@ -1,5 +1,10 @@
 package com.studysetu.app.ui
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -12,8 +17,12 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -28,6 +37,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.studysetu.app.data.repository.StudyRepository
+import com.studysetu.app.feedback.LocalStudyFeedback
+import com.studysetu.app.ui.components.StudyShortcutActions
 import com.studysetu.app.ui.navigation.Destinations
 import com.studysetu.app.ui.navigation.bottomNavItems
 import com.studysetu.app.ui.theme.StudyBlueprint
@@ -88,10 +99,17 @@ class StudyViewModelFactory<T : ViewModel>(
 }
 
 @Composable
-fun StudySetuRoot(repository: StudyRepository) {
+fun StudySetuRoot(
+    repository: StudyRepository,
+    shortcutAction: String? = null,
+    onShortcutConsumed: () -> Unit = {}
+) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+    val feedback = LocalStudyFeedback.current
+
+    var openAddTaskRequest by remember { mutableStateOf(false) }
 
     // Kept at root scope so an active Pomodoro timer keeps ticking when switching tabs
     val sharedStudyVm: StudyViewModel = viewModel(
@@ -111,6 +129,27 @@ fun StudySetuRoot(repository: StudyRepository) {
             }
             launchSingleTop = true
             restoreState = true
+        }
+    }
+
+    LaunchedEffect(shortcutAction) {
+        when (shortcutAction) {
+            StudyShortcutActions.ACTION_ADD_TASK -> {
+                openAddTaskRequest = true
+                navigateTopLevel(Destinations.Tasks)
+                onShortcutConsumed()
+            }
+            StudyShortcutActions.ACTION_MARK_ATTENDANCE -> {
+                navigateTopLevel(Destinations.Attendance)
+                onShortcutConsumed()
+            }
+            StudyShortcutActions.ACTION_STUDY_TIMER -> {
+                sharedStudyVm.setTabMode(StudyTabMode.TIMER)
+                navigateTopLevel(Destinations.Study)
+                onShortcutConsumed()
+            }
+            null -> Unit
+            else -> onShortcutConsumed()
         }
     }
 
@@ -144,7 +183,10 @@ fun StudySetuRoot(repository: StudyRepository) {
                             val selected = currentRoute == item.destination.route
                             NavigationBarItem(
                                 selected = selected,
-                                onClick = { navigateTopLevel(item.destination) },
+                                onClick = {
+                                    feedback.playTap()
+                                    navigateTopLevel(item.destination)
+                                },
                                 icon = {
                                     Icon(
                                         imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
@@ -175,7 +217,22 @@ fun StudySetuRoot(repository: StudyRepository) {
         NavHost(
             navController = navController,
             startDestination = Destinations.Home.route,
-            modifier = Modifier.padding(innerPadding)
+            modifier = Modifier.padding(innerPadding),
+            enterTransition = {
+                fadeIn(animationSpec = tween(220)) +
+                    slideInHorizontally(animationSpec = tween(220)) { it / 16 }
+            },
+            exitTransition = {
+                fadeOut(animationSpec = tween(180))
+            },
+            popEnterTransition = {
+                fadeIn(animationSpec = tween(200)) +
+                    slideInHorizontally(animationSpec = tween(200)) { -it / 16 }
+            },
+            popExitTransition = {
+                fadeOut(animationSpec = tween(180)) +
+                    slideOutHorizontally(animationSpec = tween(180)) { it / 16 }
+            }
         ) {
             composable(Destinations.Home.route) {
                 val vm: HomeViewModel = viewModel(
@@ -318,7 +375,9 @@ fun StudySetuRoot(repository: StudyRepository) {
                     onOpenSemesterArchive = { navigateSecondary(Destinations.SemesterArchive) },
                     onOpenNotes = { navigateSecondary(Destinations.Notes) },
                     onOpenGlobalSearch = { navigateSecondary(Destinations.GlobalSearch) },
-                    onOpenSettings = { navigateSecondary(Destinations.Settings) }
+                    onOpenSettings = { navigateSecondary(Destinations.Settings) },
+                    openAddDialogRequest = openAddTaskRequest,
+                    onAddDialogRequestConsumed = { openAddTaskRequest = false }
                 )
             }
 

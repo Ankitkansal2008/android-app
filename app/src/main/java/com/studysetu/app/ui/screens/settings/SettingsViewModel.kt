@@ -43,7 +43,10 @@ data class SettingsUiState(
     val isTestingKey: Boolean = false,
     val testResult: ApiKeyTestResult? = null,
     val syncState: SyncState = SyncState(),
-    val backupState: BackupUiState = BackupUiState()
+    val backupState: BackupUiState = BackupUiState(),
+    val soundEffectsEnabled: Boolean = true,
+    val hapticsEnabled: Boolean = true,
+    val batteryPromptDismissed: Boolean = false
 ) {
     val hasSavedKey: Boolean get() = savedApiKey.isNotBlank()
     val isAnyKeyConfigured: Boolean get() = aiTarget !is AiTarget.None
@@ -76,11 +79,23 @@ class SettingsViewModel(
         )
     }
 
+    private val polishPrefs = combine(
+        repository.soundEffectsEnabled,
+        repository.hapticsEnabled,
+        repository.batteryPromptDismissed
+    ) { sound, haptics, dismissed -> Triple(sound, haptics, dismissed) }
+
     val uiState: StateFlow<SettingsUiState> = combine(
         baseState,
-        backupState
-    ) { base, backup ->
-        base.copy(backupState = backup)
+        backupState,
+        polishPrefs
+    ) { base, backup, polish ->
+        base.copy(
+            backupState = backup,
+            soundEffectsEnabled = polish.first,
+            hapticsEnabled = polish.second,
+            batteryPromptDismissed = polish.third
+        )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
@@ -89,12 +104,27 @@ class SettingsViewModel(
             savedApiKey = repository.customGeminiApiKey.value,
             keySource = repository.getGeminiApiKeySource(),
             aiTarget = repository.resolveAiTarget(),
-            syncState = repository.syncState?.value ?: SyncState()
+            syncState = repository.syncState?.value ?: SyncState(),
+            soundEffectsEnabled = repository.soundEffectsEnabled.value,
+            hapticsEnabled = repository.hapticsEnabled.value,
+            batteryPromptDismissed = repository.batteryPromptDismissed.value
         )
     )
 
     fun setThemeMode(mode: ThemeMode) {
         repository.setThemeMode(mode)
+    }
+
+    fun setSoundEffectsEnabled(enabled: Boolean) {
+        repository.setSoundEffectsEnabled(enabled)
+    }
+
+    fun setHapticsEnabled(enabled: Boolean) {
+        repository.setHapticsEnabled(enabled)
+    }
+
+    fun dismissBatteryPrompt() {
+        repository.setBatteryPromptDismissed(true)
     }
 
     fun signIn(email: String, password: String) {

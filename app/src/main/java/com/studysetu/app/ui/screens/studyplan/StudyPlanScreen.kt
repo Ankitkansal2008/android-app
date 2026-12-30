@@ -84,6 +84,7 @@ import java.time.LocalDate
 import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.Color
 import com.studysetu.app.ui.theme.blueprintBackground
+import com.studysetu.app.ui.components.StudyAiLoadingBanner
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

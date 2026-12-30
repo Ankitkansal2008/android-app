@@ -79,6 +79,7 @@ import com.studysetu.app.util.Formatters
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import com.studysetu.app.ui.theme.blueprintBackground
+import com.studysetu.app.feedback.LocalStudyFeedback
 
 private enum class TaskBucket { OVERDUE, TODAY, UPCOMING, COMPLETED }
 
@@ -98,12 +99,15 @@ fun TasksScreen(
     onOpenSemesterArchive: () -> Unit = {},
     onOpenNotes: () -> Unit = {},
     onOpenGlobalSearch: () -> Unit = {},
-    onOpenSettings: () -> Unit = {}
+    onOpenSettings: () -> Unit = {},
+    openAddDialogRequest: Boolean = false,
+    onAddDialogRequestConsumed: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val feedback = LocalStudyFeedback.current
     val semantic = StudyTheme.semanticColors
 
     var showDialog by remember { mutableStateOf(false) }
@@ -111,6 +115,14 @@ fun TasksScreen(
     var editingTask by remember { mutableStateOf<TaskEntity?>(null) }
     var deletingTask by remember { mutableStateOf<TaskWithSubject?>(null) }
     var showCompleted by remember { mutableStateOf(false) }
+
+    androidx.compose.runtime.LaunchedEffect(openAddDialogRequest) {
+        if (openAddDialogRequest) {
+            editingTask = null
+            showDialog = true
+            onAddDialogRequestConsumed()
+        }
+    }
 
     val pendingTotal = state.grouped.overdue.size + state.grouped.today.size + state.grouped.upcoming.size
 
@@ -239,7 +251,7 @@ fun TasksScreen(
                             item = item,
                             bucket = TaskBucket.OVERDUE,
                             today = state.today,
-                            onToggleDone = { done -> viewModel.setTaskDone(item.task.id, done) },
+                            onToggleDone = { done -> if (done) feedback.playSuccess() else feedback.playTap(); viewModel.setTaskDone(item.task.id, done) },
                             onEdit = {
                                 editingTask = item.task
                                 showDialog = true
@@ -264,7 +276,7 @@ fun TasksScreen(
                             item = item,
                             bucket = TaskBucket.TODAY,
                             today = state.today,
-                            onToggleDone = { done -> viewModel.setTaskDone(item.task.id, done) },
+                            onToggleDone = { done -> if (done) feedback.playSuccess() else feedback.playTap(); viewModel.setTaskDone(item.task.id, done) },
                             onEdit = {
                                 editingTask = item.task
                                 showDialog = true
@@ -289,7 +301,7 @@ fun TasksScreen(
                             item = item,
                             bucket = TaskBucket.UPCOMING,
                             today = state.today,
-                            onToggleDone = { done -> viewModel.setTaskDone(item.task.id, done) },
+                            onToggleDone = { done -> if (done) feedback.playSuccess() else feedback.playTap(); viewModel.setTaskDone(item.task.id, done) },
                             onEdit = {
                                 editingTask = item.task
                                 showDialog = true
@@ -346,7 +358,7 @@ fun TasksScreen(
                                         item = item,
                                         bucket = TaskBucket.COMPLETED,
                                         today = state.today,
-                                        onToggleDone = { done -> viewModel.setTaskDone(item.task.id, done) },
+                                        onToggleDone = { done -> if (done) feedback.playSuccess() else feedback.playTap(); viewModel.setTaskDone(item.task.id, done) },
                                         onEdit = {
                                             editingTask = item.task
                                             showDialog = true

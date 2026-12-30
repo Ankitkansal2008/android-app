@@ -1,41 +1,59 @@
 package com.studysetu.app
 
-import android.Manifest
-import android.content.pm.PackageManager
+import android.content.Intent
 import android.graphics.Color
-import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.core.content.ContextCompat
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.studysetu.app.data.preferences.ThemeMode
+import com.studysetu.app.feedback.LocalStudyFeedback
+import com.studysetu.app.feedback.StudyFeedbackManager
 import com.studysetu.app.ui.StudySetuRoot
+import com.studysetu.app.ui.screens.onboarding.OnboardingScreen
 import com.studysetu.app.ui.theme.StudySetuTheme
 
 class MainActivity : ComponentActivity() {
-    private val requestNotificationPermission = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) {
-            (application as StudySetuApp).reminderScheduler.rescheduleAllAsync()
-        }
-    }
+    private var pendingShortcutAction by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        maybeAskNotificationPermission()
-        val repository = (application as StudySetuApp).repository
+        pendingShortcutAction = intent?.action
+
+        val app = application as StudySetuApp
+        val repository = app.repository
 
         setContent {
             val themeMode by repository.themeMode.collectAsStateWithLifecycle()
+            val onboardingCompleted by repository.onboardingCompleted.collectAsStateWithLifecycle()
+            val soundEnabled by repository.soundEffectsEnabled.collectAsStateWithLifecycle()
+            val hapticsEnabled by repository.hapticsEnabled.collectAsStateWithLifecycle()
+
+            val feedbackManager = remember(this) {
+                StudyFeedbackManager(
+                    context = applicationContext,
+                    isSoundEnabled = { repository.soundEffectsEnabled.value },
+                    isHapticsEnabled = { repository.hapticsEnabled.value }
+                )
+            }
+            // Keep Compose observing sound/haptic toggles cleanly
+            @Suppress("UNUSED_EXPRESSION")
+            soundEnabled
+            @Suppress("UNUSED_EXPRESSION")
+            hapticsEnabled
+
             val systemDark = isSystemInDarkTheme()
             val darkTheme = when (themeMode) {
                 ThemeMode.SYSTEM -> systemDark
@@ -56,21 +74,32 @@ class MainActivity : ComponentActivity() {
                     }
                 )
             }
-            StudySetuTheme(darkTheme = darkTheme) {
-                StudySetuRoot(repository = repository)
+            CompositionLocalProvider(LocalStudyFeedback provides feedbackManager) {
+                StudySetuTheme(darkTheme = darkTheme) {
+                    if (!onboardingCompleted) {
+                        OnboardingScreen(
+                            onFinished = { granted ->
+                                repository.setOnboardingCompleted(true)
+                                if (granted) {
+                                    app.reminderScheduler.rescheduleAllAsync()
+                                }
+                            }
+                        )
+                    } else {
+                        StudySetuRoot(
+                            repository = repository,
+                            shortcutAction = pendingShortcutAction,
+                            onShortcutConsumed = { pendingShortcutAction = null }
+                        )
+                    }
+                }
             }
         }
     }
 
-    private fun maybeAskNotificationPermission() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val granted = ContextCompat.checkSelfPermission(
-                this,
-                Manifest.permission.POST_NOTIFICATIONS
-            ) == PackageManager.PERMISSION_GRANTED
-            if (!granted) {
-                requestNotificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-            }
-        }
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        pendingShortcutAction = intent.action
     }
 }

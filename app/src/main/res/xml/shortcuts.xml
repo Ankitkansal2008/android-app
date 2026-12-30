@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="add_task"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_task"
+        android:shortcutShortLabel="@string/shortcut_add_task_short"
+        android:shortcutLongLabel="@string/shortcut_add_task_long">
+        <intent
+            android:action="com.studysetu.app.shortcut.ADD_TASK"
+            android:targetPackage="com.studysetu.app"
+            android:targetClass="com.studysetu.app.MainActivity" />
+        <categories android:name="android.shortcut.conversation" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="mark_attendance"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_attendance"
+        android:shortcutShortLabel="@string/shortcut_attendance_short"
+        android:shortcutLongLabel="@string/shortcut_attendance_long">
+        <intent
+            android:action="com.studysetu.app.shortcut.MARK_ATTENDANCE"
+            android:targetPackage="com.studysetu.app"
+            android:targetClass="com.studysetu.app.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="study_timer"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_timer"
+        android:shortcutShortLabel="@string/shortcut_timer_short"
+        android:shortcutLongLabel="@string/shortcut_timer_long">
+        <intent
+            android:action="com.studysetu.app.shortcut.STUDY_TIMER"
+            android:targetPackage="com.studysetu.app"
+            android:targetClass="com.studysetu.app.MainActivity" />
+    </shortcut>
+</shortcuts>

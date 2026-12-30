@@ -52,6 +52,13 @@ import com.studysetu.app.util.SubjectStudyBar
 import com.studysetu.app.util.SubjectSyllabusProgress
 import java.util.Locale
 import kotlin.math.roundToInt
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 
 @Composable
 fun AnalyticsScreen(
@@ -210,7 +217,10 @@ private fun StudyHoursChartCard(
             val maxMinutes = bars.maxOf { it.totalMinutes }.coerceAtLeast(1)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 bars.forEach { bar ->
-                    val fraction = (bar.totalMinutes.toFloat() / maxMinutes.toFloat()).coerceIn(0f, 1f)
+                    var animateBars by remember { mutableStateOf(false) }
+                    LaunchedEffect(bar.totalMinutes) { animateBars = true }
+                    val targetFraction = (bar.totalMinutes.toFloat() / maxMinutes.toFloat()).coerceIn(0f, 1f)
+                    val fraction by animateFloatAsState(if (animateBars) targetFraction else 0f, tween(520, easing = FastOutSlowInEasing), label = "study_bar")
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -405,6 +415,9 @@ private fun ChaptersCompletedCard(
                     modifier = Modifier.size(92.dp),
                     contentAlignment = Alignment.Center
                 ) {
+                    var revealDonut by remember { mutableStateOf(false) }
+                    LaunchedEffect(percentage) { revealDonut = true }
+                    val donutReveal by animateFloatAsState(if (revealDonut) 1f else 0f, tween(560, easing = FastOutSlowInEasing), label = "donut_reveal")
                     Canvas(modifier = Modifier.size(84.dp)) {
                         val stroke = 10.dp.toPx()
                         drawArc(
@@ -417,7 +430,7 @@ private fun ChaptersCompletedCard(
                         drawArc(
                             color = if ((percentage ?: 0f) >= 100f) semantic.good else primary,
                             startAngle = -90f,
-                            sweepAngle = ((percentage ?: 0f) / 100f).coerceIn(0f, 1f) * 360f,
+                            sweepAngle = ((percentage ?: 0f) / 100f).coerceIn(0f, 1f) * 360f * donutReveal,
                             useCenter = false,
                             style = Stroke(width = stroke, cap = StrokeCap.Butt)
                         )
@@ -513,6 +526,9 @@ private fun QuizScoresChartCard(
         if (scores.isEmpty()) {
             EmptyChartHint("Take an AI quiz to see your score history charted here.")
         } else {
+            var revealQuiz by remember { mutableStateOf(false) }
+            LaunchedEffect(scores.size) { revealQuiz = true }
+            val chartReveal by animateFloatAsState(if (revealQuiz) 1f else 0f, tween(520, easing = FastOutSlowInEasing), label = "quiz_reveal")
             Canvas(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -533,7 +549,7 @@ private fun QuizScoresChartCard(
                         cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx())
                     )
                     // Score bar
-                    val fillH = (item.percent / 100f).coerceIn(0f, 1f) * h
+                    val fillH = (item.percent / 100f).coerceIn(0f, 1f) * h * chartReveal
                     val color = if (item.percent >= 60f) goodColor else warnColor
                     drawRoundRect(
                         color = color,

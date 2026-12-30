@@ -470,7 +470,7 @@ class ScreenshotsTest {
             }
         }
         awaitText("Appearance")
-        awaitText("Gemini AI")
+        awaitText("Sound & Haptics")
         capture("dark_settings")
     }
 }

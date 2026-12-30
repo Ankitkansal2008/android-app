@@ -441,6 +441,11 @@ private fun PomodoroTimerCard(
                 .height(216.dp),
             contentAlignment = Alignment.Center
         ) {
+            val smoothProgress by androidx.compose.animation.core.animateFloatAsState(
+                targetValue = timer.progressFraction,
+                animationSpec = androidx.compose.animation.core.tween(durationMillis = 360),
+                label = "pomodoro_ring_progress"
+            )
             Canvas(modifier = Modifier.size(204.dp)) {
                 val strokeWidth = 12.dp.toPx()
                 drawArc(
@@ -448,14 +453,14 @@ private fun PomodoroTimerCard(
                     startAngle = 0f,
                     sweepAngle = 360f,
                     useCenter = false,
-                    style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+                    style = Stroke(width = strokeWidth, cap = StrokeCap.Butt)
                 )
                 drawArc(
                     color = ringColor,
                     startAngle = -90f,
-                    sweepAngle = timer.progressFraction * 360f,
+                    sweepAngle = smoothProgress * 360f,
                     useCenter = false,
-                    style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+                    style = Stroke(width = strokeWidth, cap = StrokeCap.Butt)
                 )
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {

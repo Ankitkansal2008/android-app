@@ -72,6 +72,7 @@ import com.studysetu.app.ui.components.StudyCard
 import com.studysetu.app.ui.theme.StudyTheme
 import androidx.compose.ui.graphics.Color
 import com.studysetu.app.ui.theme.blueprintBackground
+import com.studysetu.app.ui.components.StudyAiLoadingBanner
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -323,6 +324,13 @@ fun PracticeHubScreen(
 
                         Spacer(Modifier.height(14.dp))
 
+                        if (state.isGeneratingQuiz) {
+                            StudyAiLoadingBanner(
+                                label = "Generating quiz…",
+                                subtitle = "Drafting 5 MCQs with explanations"
+                            )
+                            Spacer(Modifier.height(8.dp))
+                        }
                         Button(
                             onClick = {
                                 viewModel.generateQuiz(
@@ -433,6 +441,13 @@ fun PracticeHubScreen(
 
                         Spacer(Modifier.height(14.dp))
 
+                        if (state.isGeneratingFlashcards) {
+                            StudyAiLoadingBanner(
+                                label = "Generating flashcards…",
+                                subtitle = "Creating 10 flip cards for quick revision"
+                            )
+                            Spacer(Modifier.height(8.dp))
+                        }
                         Button(
                             onClick = {
                                 viewModel.generateFlashcards(

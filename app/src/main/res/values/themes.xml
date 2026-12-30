@@ -1,3 +1,10 @@
 <resources>
     <style name="Theme.StudySetu" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <style name="Theme.StudySetu.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#F2F6FB</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="windowSplashScreenIconBackgroundColor">#0A204A</item>
+        <item name="postSplashScreenTheme">@style/Theme.StudySetu</item>
+    </style>
 </resources>

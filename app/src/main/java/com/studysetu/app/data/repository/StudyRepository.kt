@@ -115,9 +115,29 @@ class StudyRepository(
     val customPomodoroConfig: StateFlow<com.studysetu.app.util.CustomPomodoroConfig> =
         preferences.customPomodoroConfig
     val revisionIntervals: StateFlow<List<Int>> = preferences.revisionIntervals
+    val onboardingCompleted: StateFlow<Boolean> = preferences.onboardingCompleted
+    val soundEffectsEnabled: StateFlow<Boolean> = preferences.soundEffectsEnabled
+    val hapticsEnabled: StateFlow<Boolean> = preferences.hapticsEnabled
+    val batteryPromptDismissed: StateFlow<Boolean> = preferences.batteryPromptDismissed
 
     fun setThemeMode(mode: com.studysetu.app.data.preferences.ThemeMode) {
         preferences.setThemeMode(mode)
+    }
+
+    fun setOnboardingCompleted(completed: Boolean) {
+        preferences.setOnboardingCompleted(completed)
+    }
+
+    fun setSoundEffectsEnabled(enabled: Boolean) {
+        preferences.setSoundEffectsEnabled(enabled)
+    }
+
+    fun setHapticsEnabled(enabled: Boolean) {
+        preferences.setHapticsEnabled(enabled)
+    }
+
+    fun setBatteryPromptDismissed(dismissed: Boolean) {
+        preferences.setBatteryPromptDismissed(dismissed)
     }
 
     fun setCustomPomodoroConfig(focusMinutes: Int, breakMinutes: Int) {

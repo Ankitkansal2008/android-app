@@ -52,6 +52,7 @@ import com.studysetu.app.ui.theme.StudyTheme
 import com.studysetu.app.util.PlainTextFormatter
 import androidx.compose.ui.graphics.Color
 import com.studysetu.app.ui.theme.blueprintBackground
+import com.studysetu.app.feedback.LocalStudyFeedback
 
 @Composable
 fun QuizPlayScreen(
@@ -92,6 +93,7 @@ fun QuizPlayScreen(
 
     val total = questions.size
     val optionLabels = remember { listOf("A", "B", "C", "D") }
+    val feedback = LocalStudyFeedback.current
 
     Scaffold(
         modifier = Modifier.blueprintBackground(),
@@ -176,7 +178,10 @@ fun QuizPlayScreen(
                                     MaterialTheme.colorScheme.outlineVariant
                                 }
                             ),
-                            onClick = { selections[question.id] = idx }
+                            onClick = {
+                                selections[question.id] = idx
+                                feedback.playQuizAnswer(idx == question.correctIndex)
+                            }
                         ) {
                             Row(
                                 modifier = Modifier

@@ -63,6 +63,7 @@ import com.studysetu.app.ui.components.StudyCard
 import com.studysetu.app.ui.theme.StudyTheme
 import androidx.compose.ui.graphics.Color
 import com.studysetu.app.ui.theme.blueprintBackground
+import com.studysetu.app.ui.components.StudyAiLoadingBanner
 
 @Composable
 fun NoteTeachScreen(
@@ -331,23 +332,16 @@ fun NoteTeachScreen(
                     NoteTeachBubble(turn)
                 }
 
-                if (state.isSending) {
+                if (state.isSending || state.isGeneratingQuiz || state.isGeneratingFlashcards) {
                     item {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.padding(vertical = 4.dp)
-                        ) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(16.dp),
-                                strokeWidth = 2.dp
-                            )
-                            Text(
-                                text = "Reading your note & thinking…",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                        StudyAiLoadingBanner(
+                            label = when {
+                                state.isGeneratingQuiz -> "Generating quiz…"
+                                state.isGeneratingFlashcards -> "Generating flashcards…"
+                                else -> "Thinking from your note…"
+                            },
+                            subtitle = "Grounded in your uploaded note"
+                        )
                     }
                 }
             }

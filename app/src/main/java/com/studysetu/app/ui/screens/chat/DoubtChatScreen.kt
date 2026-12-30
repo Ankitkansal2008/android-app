@@ -71,6 +71,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import androidx.compose.ui.graphics.Color
 import com.studysetu.app.ui.theme.blueprintBackground
+import com.studysetu.app.ui.components.StudyAiLoadingBanner
 
 private val StarterPrompts = listOf(
     "Explain Deadlock simply",
@@ -400,7 +401,10 @@ fun DoubtChatScreen(
                     }
                     if (state.isSending) {
                         item(key = "typing_indicator") {
-                            TypingBubble()
+                            StudyAiLoadingBanner(
+                                label = "Thinking…",
+                                subtitle = "Writing a plain-text explanation"
+                            )
                         }
                     }
                 }

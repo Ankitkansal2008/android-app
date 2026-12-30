@@ -3,14 +3,22 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Minimal open book / bridge ("Setu") motif -->
+    <!-- Crisp Blueprint architectural book + bridge ("Setu") emblem inside safe zone -->
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M30,44 C30,41 32,39 35,39 L51,39 C52.8,39 54,40.2 54,42 L54,68 C54,69 53,69.6 52,69 C48,66.8 41,65.5 34,66.5 C31.8,66.8 30,65 30,62.8 Z" />
+        android:fillColor="#0E2A5C"
+        android:strokeColor="#6FD3FF"
+        android:strokeWidth="2.5"
+        android:pathData="M30,36h22v34c-6,-3 -14,-4 -22,-3z" />
     <path
-        android:fillColor="#D7ECEA"
-        android:pathData="M78,44 C78,41 76,39 73,39 L57,39 C55.2,39 54,40.2 54,42 L54,68 C54,69 55,69.6 56,69 C60,66.8 67,65.5 74,66.5 C76.2,66.8 78,65 78,62.8 Z" />
+        android:fillColor="#143D78"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.5"
+        android:pathData="M78,36h-22v34c6,-3 14,-4 22,-3z" />
     <path
-        android:fillColor="#F6E5DA"
-        android:pathData="M32,74 Q54,63 76,74 L76,78 Q54,68 32,78 Z" />
+        android:fillColor="#6FD3FF"
+        android:pathData="M31,73 Q54,62 77,73 L77,78 Q54,68 31,78 Z" />
+    <path
+        android:strokeColor="#6FD3FF"
+        android:strokeWidth="2"
+        android:pathData="M36,46h10 M36,53h10 M62,46h10 M62,53h10" />
 </vector>
