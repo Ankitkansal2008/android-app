@@ -239,6 +239,15 @@
     <string name="terms_s4_body">Cloud sync (Supabase) and the free AI proxy (Cloudflare Worker) are provided on a best-effort basis and may enforce daily limits or experience downtime. Core offline features continue working regardless.</string>
 
     <!-- What's New Changelog -->
+    <string name="changelog_v19_tag">EXTRAS</string>
+    <string name="changelog_v19_h1">Timetable clash detection, copy previous semester &amp; bulk add classes</string>
+    <string name="changelog_v19_h2">Attendance report export as PDF and CSV</string>
+    <string name="changelog_v19_h3">Weekly report notification with study hours &amp; attendance summary</string>
+    <string name="changelog_v19_h4">Achievements, badges, XP &amp; streak freeze (keeps streak across 1 missed day)</string>
+    <string name="changelog_v19_h5">Share any note as formatted text or a Blueprint PNG card</string>
+    <string name="changelog_v19_h6">Optional App Lock with 4–6 digit PIN or biometric unlock in Settings</string>
+    <string name="changelog_v19_h7">Quick add task directly from a notification</string>
+    <string name="changelog_v19_h8">Daily motivation quote card on Home</string>
     <string name="changelog_v18_tag">ESSENTIALS</string>
     <string name="changelog_v18_h1">Daily in-app GitHub release update check with download banner</string>
     <string name="changelog_v18_h2">Privacy Policy, Terms of Use, About, What\'s New &amp; Help / FAQ screens</string>
@@ -246,11 +255,6 @@
     <string name="changelog_v18_h4">Hindi / English live language toggle in Settings</string>
     <string name="changelog_v18_h5">Report a bug (GitHub Issues), Rate / Share app, accessibility polish</string>
     <string name="changelog_v18_h6">14-day JSON backup reminder banner</string>
-    <string name="changelog_v17_tag">POLISH</string>
-    <string name="changelog_v17_h1">4-slide first-launch onboarding with notification explanation</string>
-    <string name="changelog_v17_h2">Synthesised sound effects &amp; haptics toggleable in Settings</string>
-    <string name="changelog_v17_h3">Shimmer skeletons, AI generation banners, smooth motion &amp; pull-to-refresh</string>
-    <string name="changelog_v17_h4">Blueprint adaptive icon, splash screen &amp; long-press app shortcuts</string>
     <string name="changelog_v16_tag">BLUEPRINT</string>
     <string name="changelog_v16_h1">Light &amp; dark Blueprint drafting grid (60dp cells, 1dp lines)</string>
     <string name="changelog_v16_h2">4dp crisp corners, 1dp borders, Barlow Condensed headings &amp; monospace labels</string>

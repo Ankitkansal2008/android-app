@@ -218,6 +218,10 @@ class HindiLocalizationTest {
         }
         pump()
         composeRule.onNodeWithText("नया क्या है").assertIsDisplayed()
+        composeRule.onNodeWithText("V19.0.0").assertIsDisplayed()
+        composeRule.onNodeWithText("अतिरिक्त").assertIsDisplayed()
+        composeRule.onNodeWithText("EXTRAS").assertDoesNotExist()
+        composeRule.onNodeWithText("V17.0.0").assertDoesNotExist()
         composeRule.onNodeWithText("आवश्यक").assertIsDisplayed()
         composeRule.onNodeWithText("ESSENTIALS").assertDoesNotExist()
     }

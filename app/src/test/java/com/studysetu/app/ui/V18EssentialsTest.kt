@@ -249,14 +249,16 @@ class V18EssentialsTest {
     }
 
     @Test
-    fun whatsNewScreen_showsV18Changelog() {
+    fun whatsNewScreen_showsV19ChangelogAndRemovesV17() {
         composeRule.setContent {
             StudySetuTheme {
                 WhatsNewScreen(onBack = {})
             }
         }
         pump()
+        composeRule.onNodeWithText("V19.0.0").assertIsDisplayed()
         composeRule.onNodeWithText("V18.0.0").assertIsDisplayed()
+        composeRule.onNodeWithText("V17.0.0").assertDoesNotExist()
     }
 
     @Test

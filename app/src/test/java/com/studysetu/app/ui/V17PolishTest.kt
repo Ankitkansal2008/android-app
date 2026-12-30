@@ -126,6 +126,8 @@ class V17PolishTest {
             }
         }
         pump(4)
+        composeRule.onNodeWithText("STUDYSETU · V19").assertIsDisplayed()
+        composeRule.onNodeWithText("STUDYSETU · V17").assertDoesNotExist()
         composeRule.onNodeWithText("PLAN YOUR SEMESTER OFFLINE").assertIsDisplayed()
         composeRule.onNodeWithText("Skip").performClick()
         pump(12)

@@ -50,6 +50,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import com.studysetu.app.BuildConfig
 import com.studysetu.app.feedback.LocalStudyFeedback
 import com.studysetu.app.ui.components.StudyBadge
 import com.studysetu.app.ui.components.StudyCard
@@ -150,7 +151,7 @@ fun OnboardingScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         StudyBadge(
-                            text = "STUDYSETU · V17",
+                            text = "STUDYSETU · V${BuildConfig.VERSION_NAME.substringBefore('.')}",
                             containerColor = MaterialTheme.colorScheme.primaryContainer,
                             contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                         )

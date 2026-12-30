@@ -84,6 +84,20 @@ data class FaqEntry(
 @Composable
 private fun localizedChangelog(): List<ReleaseNoteEntry> = listOf(
     ReleaseNoteEntry(
+        version = "v19.0.0",
+        dateLabel = stringResource(R.string.changelog_v19_tag),
+        highlights = listOf(
+            stringResource(R.string.changelog_v19_h1),
+            stringResource(R.string.changelog_v19_h2),
+            stringResource(R.string.changelog_v19_h3),
+            stringResource(R.string.changelog_v19_h4),
+            stringResource(R.string.changelog_v19_h5),
+            stringResource(R.string.changelog_v19_h6),
+            stringResource(R.string.changelog_v19_h7),
+            stringResource(R.string.changelog_v19_h8)
+        )
+    ),
+    ReleaseNoteEntry(
         version = "v18.0.0",
         dateLabel = stringResource(R.string.changelog_v18_tag),
         highlights = listOf(
@@ -93,16 +107,6 @@ private fun localizedChangelog(): List<ReleaseNoteEntry> = listOf(
             stringResource(R.string.changelog_v18_h4),
             stringResource(R.string.changelog_v18_h5),
             stringResource(R.string.changelog_v18_h6)
-        )
-    ),
-    ReleaseNoteEntry(
-        version = "v17.0.0",
-        dateLabel = stringResource(R.string.changelog_v17_tag),
-        highlights = listOf(
-            stringResource(R.string.changelog_v17_h1),
-            stringResource(R.string.changelog_v17_h2),
-            stringResource(R.string.changelog_v17_h3),
-            stringResource(R.string.changelog_v17_h4)
         )
     ),
     ReleaseNoteEntry(
