@@ -13,10 +13,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -29,12 +31,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.StickyNote2
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.AttachFile
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
@@ -92,7 +94,12 @@ import com.studysetu.app.ui.components.EmptyStateCard
 import com.studysetu.app.ui.components.StudyBackTopBar
 import com.studysetu.app.ui.components.StudyBadge
 import com.studysetu.app.ui.components.StudyCard
+import com.studysetu.app.ui.components.StudyErrorState
+import com.studysetu.app.ui.components.StudyLoadingState
 import com.studysetu.app.ui.components.SubjectDropdown
+import com.studysetu.app.ui.theme.StudyMedia
+import com.studysetu.app.ui.theme.StudyRadius
+import com.studysetu.app.ui.theme.StudySpacing
 import com.studysetu.app.ui.theme.StudyTheme
 import java.time.Instant
 import java.time.ZoneId
@@ -158,10 +165,11 @@ fun NotesScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
+        modifier = Modifier.imePadding(),
         topBar = {
             StudyBackTopBar(
                 title = "Notes",
-                subtitle = "${state.allNotesCount} ${if (state.allNotesCount == 1) "note" else "notes"} saved offline",
+                subtitle = "${state.allNotesCount} ${if (state.allNotesCount == 1) "note" else "notes"} offline",
                 onBack = onBack
             )
         },
@@ -189,14 +197,18 @@ fun NotesScreen(
                 .fillMaxSize()
                 .padding(padding),
             contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
-                top = 8.dp,
-                bottom = 88.dp
+                start = StudySpacing.md,
+                end = StudySpacing.md,
+                top = StudySpacing.sm,
+                bottom = StudySpacing.bottomBarClearance
             ),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(StudySpacing.sm)
         ) {
-            if (state.subjects.isEmpty()) {
+            if (state.isLoading) {
+                item { StudyLoadingState("Loading notes…") }
+            } else if (state.errorMessage != null) {
+                item { StudyErrorState(message = state.errorMessage ?: "Could not load notes.") }
+            } else if (state.subjects.isEmpty()) {
                 item {
                     EmptyStateCard(
                         icon = Icons.AutoMirrored.Rounded.StickyNote2,
@@ -575,7 +587,7 @@ private fun SubjectNoteCard(
             Row {
                 IconButton(onClick = onEdit) {
                     Icon(
-                        imageVector = Icons.Outlined.Edit,
+                        imageVector = Icons.Rounded.Edit,
                         contentDescription = "Edit ${item.note.title}",
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(19.dp)
@@ -583,7 +595,7 @@ private fun SubjectNoteCard(
                 }
                 IconButton(onClick = onDelete) {
                     Icon(
-                        imageVector = Icons.Outlined.Delete,
+                        imageVector = Icons.Rounded.Delete,
                         contentDescription = "Delete ${item.note.title}",
                         tint = MaterialTheme.colorScheme.error,
                         modifier = Modifier.size(19.dp)
@@ -640,7 +652,7 @@ private fun NoteDetailDialog(
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Button(
                     onClick = onTeachFromNote,
@@ -898,7 +910,7 @@ private fun AttachmentRowCard(
         Row(
             modifier = Modifier.padding(8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             val bmp = thumbBitmap
             if (isImage && bmp != null) {
@@ -943,7 +955,7 @@ private fun AttachmentRowCard(
 
             IconButton(onClick = onDelete) {
                 Icon(
-                    imageVector = Icons.Outlined.Delete,
+                    imageVector = Icons.Rounded.Delete,
                     contentDescription = "Delete ${attachment.displayName}",
                     tint = MaterialTheme.colorScheme.error,
                     modifier = Modifier.size(18.dp)
@@ -989,10 +1001,11 @@ private fun ImageViewerDialog(
                     bmp != null -> Image(
                         bitmap = bmp.asImageBitmap(),
                         contentDescription = attachment.displayName,
-                        contentScale = ContentScale.FillWidth,
+                        contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
+                            .aspectRatio(StudyMedia.previewAspectRatio)
+                            .clip(RoundedCornerShape(StudyRadius.media))
                     )
                     !loaded -> CircularProgressIndicator()
                     else -> Text(
@@ -1050,7 +1063,7 @@ private fun PdfViewerDialog(
             }
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(StudySpacing.sm)) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1066,7 +1079,7 @@ private fun PdfViewerDialog(
                             contentScale = ContentScale.FillWidth,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(RoundedCornerShape(StudyRadius.media))
                         )
                         failed -> Text(
                             text = "Could not render this PDF file.",
@@ -1149,7 +1162,7 @@ private fun NoteEditorDialog(
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 SubjectDropdown(
                     subjects = subjects,
@@ -1167,7 +1180,7 @@ private fun NoteEditorDialog(
                         errorText = null
                     },
                     label = { Text("Note title") },
-                    placeholder = { Text("e.g. Unit 2: Deadlocks") },
+                    placeholder = { Text("Unit 2: Deadlocks") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -1236,7 +1249,7 @@ private fun UploadNoteMetaDialog(
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,

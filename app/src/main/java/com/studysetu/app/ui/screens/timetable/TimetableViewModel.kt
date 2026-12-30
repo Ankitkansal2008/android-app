@@ -10,6 +10,7 @@ import com.studysetu.app.util.Formatters
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -23,7 +24,9 @@ data class TimetableUiState(
     val viewMode: TimetableViewMode = TimetableViewMode.DAY,
     val selectedDay: Int = Formatters.defaultTimetableDay(),
     val subjects: List<SubjectEntity> = emptyList(),
-    val allEntries: List<TimetableWithSubject> = emptyList()
+    val allEntries: List<TimetableWithSubject> = emptyList(),
+    val isLoading: Boolean = false,
+    val errorMessage: String? = null
 ) {
     val classesForSelectedDay: List<TimetableWithSubject>
         get() = allEntries.filter { it.entry.dayOfWeek == selectedDay }
@@ -50,12 +53,21 @@ class TimetableViewModel(private val repository: StudyRepository) : ViewModel() 
             viewMode = mode,
             selectedDay = day,
             subjects = subjects,
-            allEntries = entries
+            allEntries = entries,
+            isLoading = false,
+            errorMessage = null
+        )
+    }.catch { err ->
+        emit(
+            TimetableUiState(
+                isLoading = false,
+                errorMessage = err.message ?: "Could not load timetable."
+            )
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = TimetableUiState()
+        initialValue = TimetableUiState(isLoading = true)
     )
 
     fun setViewMode(mode: TimetableViewMode) {

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -16,7 +17,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarToday
 import androidx.compose.material.icons.rounded.EventAvailable
@@ -62,7 +63,10 @@ import com.studysetu.app.ui.components.StudyBackTopBar
 import com.studysetu.app.ui.components.StudyBadge
 import com.studysetu.app.ui.components.StudyCard
 import com.studysetu.app.ui.components.StudyDatePickerDialog
+import com.studysetu.app.ui.components.StudyErrorState
+import com.studysetu.app.ui.components.StudyLoadingState
 import com.studysetu.app.ui.components.SubjectDropdown
+import com.studysetu.app.ui.theme.StudySpacing
 import com.studysetu.app.util.Formatters
 import com.studysetu.app.util.StudyCalculators
 import kotlinx.coroutines.launch
@@ -86,6 +90,7 @@ fun ExamsScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
+        modifier = Modifier.imePadding(),
         topBar = {
             StudyBackTopBar(
                 title = "Exams",
@@ -130,10 +135,14 @@ fun ExamsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(StudySpacing.md),
+            verticalArrangement = Arrangement.spacedBy(StudySpacing.sm)
         ) {
-            if (state.subjects.isEmpty()) {
+            if (state.isLoading) {
+                item { StudyLoadingState("Loading exams…") }
+            } else if (state.errorMessage != null) {
+                item { StudyErrorState(message = state.errorMessage ?: "Could not load exams.") }
+            } else if (state.subjects.isEmpty()) {
                 item {
                     EmptyStateCard(
                         icon = Icons.Rounded.MenuBook,
@@ -249,7 +258,7 @@ fun ExamsScreen(
             onDismissRequest = { showExportDialog = false },
             title = { Text("Export to Google Calendar") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = "Creates an .ics file you can import directly into Google Calendar (with 1-day exam reminders).",
                         style = MaterialTheme.typography.bodySmall,
@@ -333,11 +342,11 @@ private fun ExamItemCard(
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Countdown pill box
             Surface(
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 color = when {
                     isPast -> MaterialTheme.colorScheme.surfaceVariant
                     days == 0L -> MaterialTheme.colorScheme.errorContainer
@@ -411,7 +420,7 @@ private fun ExamItemCard(
 
             IconButton(onClick = onDelete) {
                 Icon(
-                    imageVector = Icons.Outlined.Delete,
+                    imageVector = Icons.Rounded.Delete,
                     contentDescription = "Delete exam",
                     tint = MaterialTheme.colorScheme.error
                 )
@@ -444,7 +453,7 @@ private fun ExamFormDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (initial == null) "Add exam" else "Edit exam") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 SubjectDropdown(
                     subjects = subjects,
                     selectedSubjectId = selectedSubjectId,
@@ -459,7 +468,7 @@ private fun ExamFormDialog(
                     Row(
                         modifier = Modifier.padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.CalendarToday,

@@ -9,6 +9,7 @@ import com.studysetu.app.util.MarksCalculator
 import com.studysetu.app.util.SubjectMarkSummary
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -22,7 +23,9 @@ data class SubjectMarksItem(
 data class MarksUiState(
     val items: List<SubjectMarksItem> = emptyList(),
     val overallAveragePercent: Float? = null,
-    val gradedSubjectsCount: Int = 0
+    val gradedSubjectsCount: Int = 0,
+    val isLoading: Boolean = false,
+    val errorMessage: String? = null
 )
 
 class MarksViewModel(
@@ -46,12 +49,21 @@ class MarksViewModel(
         MarksUiState(
             items = items,
             overallAveragePercent = MarksCalculator.overallAveragePercent(activeMarks),
-            gradedSubjectsCount = items.count { it.summary != null }
+            gradedSubjectsCount = items.count { it.summary != null },
+            isLoading = false,
+            errorMessage = null
+        )
+    }.catch { err ->
+        emit(
+            MarksUiState(
+                isLoading = false,
+                errorMessage = err.message ?: "Could not load internal marks."
+            )
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = MarksUiState()
+        initialValue = MarksUiState(isLoading = true)
     )
 
     fun saveMarks(

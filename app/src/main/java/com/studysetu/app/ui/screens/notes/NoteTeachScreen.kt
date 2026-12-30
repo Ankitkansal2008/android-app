@@ -26,7 +26,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
-import androidx.compose.material.icons.outlined.DeleteSweep
+import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Quiz
@@ -108,7 +108,7 @@ fun NoteTeachScreen(
                     if (state.messages.isNotEmpty()) {
                         IconButton(onClick = viewModel::clearConversation) {
                             Icon(
-                                imageVector = Icons.Outlined.DeleteSweep,
+                                imageVector = Icons.Rounded.DeleteSweep,
                                 contentDescription = "Clear conversation"
                             )
                         }
@@ -191,7 +191,7 @@ fun NoteTeachScreen(
                             onValueChange = { inputText = it },
                             modifier = Modifier.weight(1f),
                             placeholder = { Text("Ask a doubt from this note…") },
-                            shape = RoundedCornerShape(20.dp),
+                            shape = RoundedCornerShape(16.dp),
                             maxLines = 4,
                             keyboardOptions = KeyboardOptions(
                                 capitalization = KeyboardCapitalization.Sentences,
@@ -294,8 +294,8 @@ fun NoteTeachScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 if (state.messages.isEmpty() && !state.isSending) {
                     item {

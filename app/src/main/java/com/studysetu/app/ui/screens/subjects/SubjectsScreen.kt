@@ -8,14 +8,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Person
@@ -27,12 +28,15 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,6 +52,10 @@ import com.studysetu.app.ui.components.EmptyStateCard
 import com.studysetu.app.ui.components.StudyBackTopBar
 import com.studysetu.app.ui.components.StudyBadge
 import com.studysetu.app.ui.components.StudyCard
+import com.studysetu.app.ui.components.StudyErrorState
+import com.studysetu.app.ui.components.StudyLoadingState
+import com.studysetu.app.ui.theme.StudySpacing
+import kotlinx.coroutines.launch
 
 @Composable
 fun SubjectsScreen(
@@ -56,17 +64,21 @@ fun SubjectsScreen(
     showDebugControls: Boolean = BuildConfig.DEBUG
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
     var showDialog by remember { mutableStateOf(false) }
     var editingSubject by remember { mutableStateOf<SubjectEntity?>(null) }
     var deletingSubject by remember { mutableStateOf<SubjectEntity?>(null) }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        modifier = Modifier.imePadding(),
         topBar = {
             StudyBackTopBar(
                 title = "Subjects",
                 subtitle = if (state.subjects.isEmpty()) {
-                    "Manage semester courses"
+                    "Semester courses"
                 } else {
                     "${state.subjects.size} ${if (state.subjects.size == 1) "subject" else "subjects"} · ${state.totalCredits} credits"
                 },
@@ -90,36 +102,55 @@ fun SubjectsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(StudySpacing.md),
+            verticalArrangement = Arrangement.spacedBy(StudySpacing.sm)
         ) {
-            if (state.subjects.isEmpty()) {
-                item {
-                    EmptyStateCard(
-                        icon = Icons.Rounded.MenuBook,
-                        title = "No subjects yet",
-                        message = "Add each course from your semester along with the faculty name and credits.",
-                        primaryActionLabel = "Add subject",
-                        onPrimaryAction = {
-                            editingSubject = null
-                            showDialog = true
-                        },
-                        secondaryActionLabel = if (showDebugControls) "Load sample semester" else null,
-                        onSecondaryAction = if (showDebugControls) viewModel::loadSampleSemester else null
-                    )
+            when {
+                state.isLoading -> {
+                    item { StudyLoadingState("Loading subjects…") }
                 }
-            } else {
-                items(state.subjects, key = { it.id }) { subject ->
-                    SubjectItemCard(
-                        subject = subject,
-                        onEdit = {
-                            editingSubject = subject
-                            showDialog = true
-                        },
-                        onDelete = { deletingSubject = subject }
-                    )
+                state.errorMessage != null -> {
+                    item {
+                        StudyErrorState(
+                            message = state.errorMessage ?: "Could not load subjects.",
+                            onRetry = null
+                        )
+                    }
                 }
-                item { Spacer(Modifier.height(72.dp)) }
+                state.subjects.isEmpty() -> {
+                    item {
+                        EmptyStateCard(
+                            icon = Icons.Rounded.MenuBook,
+                            title = "No subjects yet",
+                            message = "Add each course from your semester along with the faculty name and credits.",
+                            primaryActionLabel = "Add subject",
+                            onPrimaryAction = {
+                                editingSubject = null
+                                showDialog = true
+                            },
+                            secondaryActionLabel = if (showDebugControls) "Load sample semester" else null,
+                            onSecondaryAction = if (showDebugControls) {
+                                {
+                                    viewModel.loadSampleSemester()
+                                    scope.launch { snackbarHostState.showSnackbar("Sample semester loaded") }
+                                }
+                            } else null
+                        )
+                    }
+                }
+                else -> {
+                    items(state.subjects, key = { it.id }) { subject ->
+                        SubjectItemCard(
+                            subject = subject,
+                            onEdit = {
+                                editingSubject = subject
+                                showDialog = true
+                            },
+                            onDelete = { deletingSubject = subject }
+                        )
+                    }
+                    item { Spacer(Modifier.height(StudySpacing.bottomBarClearance)) }
+                }
             }
         }
     }
@@ -129,8 +160,12 @@ fun SubjectsScreen(
             initial = editingSubject,
             onDismiss = { showDialog = false },
             onSave = { name, teacher, credits ->
+                val wasEdit = editingSubject != null
                 viewModel.saveSubject(editingSubject, name, teacher, credits)
                 showDialog = false
+                scope.launch {
+                    snackbarHostState.showSnackbar(if (wasEdit) "Updated $name" else "Added $name")
+                }
             }
         )
     }
@@ -142,6 +177,7 @@ fun SubjectsScreen(
             onConfirm = {
                 viewModel.deleteSubject(target)
                 deletingSubject = null
+                scope.launch { snackbarHostState.showSnackbar("Deleted ${target.name}") }
             },
             onDismiss = { deletingSubject = null }
         )
@@ -158,7 +194,7 @@ private fun SubjectItemCard(
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -203,14 +239,14 @@ private fun SubjectItemCard(
             Row {
                 IconButton(onClick = onEdit) {
                     Icon(
-                        imageVector = Icons.Outlined.Edit,
+                        imageVector = Icons.Rounded.Edit,
                         contentDescription = "Edit ${subject.name}",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 IconButton(onClick = onDelete) {
                     Icon(
-                        imageVector = Icons.Outlined.Delete,
+                        imageVector = Icons.Rounded.Delete,
                         contentDescription = "Delete ${subject.name}",
                         tint = MaterialTheme.colorScheme.error
                     )
@@ -238,7 +274,7 @@ private fun SubjectFormDialog(
             Text(if (initial == null) "Add subject" else "Edit subject")
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = {
@@ -246,7 +282,7 @@ private fun SubjectFormDialog(
                         nameError = null
                     },
                     label = { Text("Subject name") },
-                    placeholder = { Text("e.g. Data Structures") },
+                    placeholder = { Text("Data Structures & Algorithms") },
                     singleLine = true,
                     isError = nameError != null,
                     supportingText = nameError?.let { { Text(it) } },
@@ -257,7 +293,7 @@ private fun SubjectFormDialog(
                     value = teacher,
                     onValueChange = { teacher = it },
                     label = { Text("Teacher (optional)") },
-                    placeholder = { Text("e.g. Dr. Meera Nair") },
+                    placeholder = { Text("Dr. Meera Nair") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                     modifier = Modifier.fillMaxWidth()

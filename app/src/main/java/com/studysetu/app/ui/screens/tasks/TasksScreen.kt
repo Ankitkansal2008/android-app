@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -18,7 +19,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarToday
 import androidx.compose.material.icons.rounded.EventAvailable
@@ -68,8 +69,11 @@ import com.studysetu.app.ui.components.SectionHeader
 import com.studysetu.app.ui.components.StudyBadge
 import com.studysetu.app.ui.components.StudyCard
 import com.studysetu.app.ui.components.StudyDatePickerDialog
+import com.studysetu.app.ui.components.StudyErrorState
+import com.studysetu.app.ui.components.StudyLoadingState
 import com.studysetu.app.ui.components.StudyTopBar
 import com.studysetu.app.ui.components.SubjectDropdown
+import com.studysetu.app.ui.theme.StudySpacing
 import com.studysetu.app.ui.theme.StudyTheme
 import com.studysetu.app.util.Formatters
 import kotlinx.coroutines.launch
@@ -112,6 +116,7 @@ fun TasksScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
+        modifier = Modifier.imePadding(),
         topBar = {
             StudyTopBar(
                 title = "Tasks",
@@ -167,10 +172,14 @@ fun TasksScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            contentPadding = PaddingValues(StudySpacing.md),
+            verticalArrangement = Arrangement.spacedBy(StudySpacing.sm)
         ) {
-            if (!state.hasAnyTasks) {
+            if (state.isLoading) {
+                item { StudyLoadingState("Loading tasks…") }
+            } else if (state.errorMessage != null) {
+                item { StudyErrorState(message = state.errorMessage ?: "Could not load tasks.") }
+            } else if (!state.hasAnyTasks) {
                 item {
                     EmptyStateCard(
                         icon = Icons.Rounded.TaskAlt,
@@ -384,7 +393,7 @@ fun TasksScreen(
             onDismissRequest = { showExportDialog = false },
             title = { Text("Export to Google Calendar") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = "Creates an .ics file you can import directly into Google Calendar for your assignment deadlines and exam dates.",
                         style = MaterialTheme.typography.bodySmall,
@@ -451,7 +460,7 @@ private fun TaskCountChip(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(12.dp),
         color = containerColor.copy(alpha = 0.72f)
     ) {
         Column(
@@ -554,7 +563,7 @@ private fun TaskItemCard(
             }
             IconButton(onClick = onDelete) {
                 Icon(
-                    imageVector = Icons.Outlined.Delete,
+                    imageVector = Icons.Rounded.Delete,
                     contentDescription = "Delete task",
                     tint = MaterialTheme.colorScheme.error
                 )
@@ -584,7 +593,7 @@ private fun TaskFormDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (initial == null) "Add task" else "Edit task") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 OutlinedTextField(
                     value = title,
                     onValueChange = {
@@ -592,7 +601,7 @@ private fun TaskFormDialog(
                         titleError = null
                     },
                     label = { Text("Assignment / task") },
-                    placeholder = { Text("e.g. DBMS lab record") },
+                    placeholder = { Text("DBMS Lab Record") },
                     isError = titleError != null,
                     supportingText = titleError?.let { { Text(it) } },
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
@@ -617,7 +626,7 @@ private fun TaskFormDialog(
                     Row(
                         modifier = Modifier.padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.CalendarToday,

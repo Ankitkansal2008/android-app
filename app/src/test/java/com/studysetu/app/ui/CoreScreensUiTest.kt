@@ -128,7 +128,7 @@ class CoreScreensUiTest {
                 )
             }
         }
-        composeRule.onNodeWithText("Welcome to your offline planner").assertIsDisplayed()
+        awaitText("Welcome to your offline planner")
         composeRule.onNodeWithText("Load sample semester").performClick()
         awaitCondition { runBlocking { db.subjectDao().count() > 0 } }
         awaitText("Today's Classes")
@@ -142,7 +142,7 @@ class CoreScreensUiTest {
                 SubjectsScreen(viewModel = vm, onBack = {})
             }
         }
-        composeRule.onNodeWithText("No subjects yet").assertIsDisplayed()
+        awaitText("No subjects yet")
         composeRule.onNodeWithContentDescription("Add subject").performClick()
         awaitText("Subject name")
         composeRule.onNodeWithText("Subject name").performTextInput("Subject 1")
@@ -213,7 +213,7 @@ class CoreScreensUiTest {
                 )
             }
         }
-        composeRule.onNodeWithText("No subjects to track").assertIsDisplayed()
+        awaitText("No subjects to track")
 
         runBlocking { repository.addSubject("Subject 1", "Prof. Teacher A", 4) }
         awaitText("Subject 1")
@@ -240,7 +240,7 @@ class CoreScreensUiTest {
                 )
             }
         }
-        composeRule.onNodeWithText("No assignments yet").assertIsDisplayed()
+        awaitText("No assignments yet")
         composeRule.onNodeWithContentDescription("Add task").performClick()
         awaitText("Assignment / task")
         composeRule.onNodeWithText("Assignment / task").performTextInput("OS Lab File")
@@ -258,7 +258,7 @@ class CoreScreensUiTest {
                 ExamsScreen(viewModel = vm, onBack = {}, onOpenSubjects = {})
             }
         }
-        composeRule.onNodeWithText("Add subjects first").assertIsDisplayed()
+        awaitText("Add subjects first")
 
         runBlocking { repository.addSubject("Subject 2", "Prof. Teacher B", 4) }
         awaitText("No exams added")
@@ -277,7 +277,7 @@ class CoreScreensUiTest {
                 GpaScreen(viewModel = vm, onBack = {})
             }
         }
-        composeRule.onNodeWithText("Track your SGPA & CGPA").assertIsDisplayed()
+        awaitText("Track your SGPA & CGPA")
         composeRule.onNodeWithContentDescription("Add course grade").performClick()
         awaitText("Subject name")
         composeRule.onNodeWithText("Subject name").performTextInput("Mathematics")

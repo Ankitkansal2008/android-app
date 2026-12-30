@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -22,7 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
-import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.ExpandLess
@@ -138,6 +139,7 @@ fun StudyPlanScreen(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        modifier = Modifier.imePadding(),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             StudyBackTopBar(
@@ -155,8 +157,8 @@ fun StudyPlanScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             if (state.subjects.isEmpty()) {
                 item {
@@ -193,7 +195,7 @@ fun StudyPlanScreen(
                         ) {
                             Row(
                                 verticalAlignment = Alignment.Top,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.KeyOff,
@@ -237,7 +239,7 @@ fun StudyPlanScreen(
                         ) {
                             Row(
                                 verticalAlignment = Alignment.Top,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Icon(
                                     imageVector = icon,
@@ -314,7 +316,7 @@ fun StudyPlanScreen(
                         AnimatedVisibility(visible = showConfig || state.sessions.isEmpty()) {
                             Column(
                                 modifier = Modifier.padding(top = 12.dp),
-                                verticalArrangement = Arrangement.spacedBy(14.dp)
+                                verticalArrangement = Arrangement.spacedBy(16.dp)
                             ) {
                                 // Pick upcoming exams
                                 if (state.upcomingExams.isNotEmpty()) {
@@ -401,7 +403,7 @@ fun StudyPlanScreen(
                                                 value = chaptersMap[subject.id].orEmpty(),
                                                 onValueChange = { chaptersMap[subject.id] = it },
                                                 label = { Text(subject.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                                                placeholder = { Text("e.g. Trees, Graphs, DP, Sorting") },
+                                                placeholder = { Text("Trees, Graphs, DP, Sorting") },
                                                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                                                 singleLine = false,
                                                 maxLines = 2,
@@ -720,7 +722,7 @@ private fun StudyPlanSessionCard(
             }
             IconButton(onClick = onDelete) {
                 Icon(
-                    imageVector = Icons.Outlined.Delete,
+                    imageVector = Icons.Rounded.Delete,
                     contentDescription = "Delete session",
                     tint = MaterialTheme.colorScheme.error,
                     modifier = Modifier.size(20.dp)

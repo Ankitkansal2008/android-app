@@ -264,7 +264,7 @@ class StudyAndAiScreensUiTest {
                 RevisionsScreen(viewModel = vm, onBack = {}, onOpenSyllabus = {})
             }
         }
-        composeRule.onNodeWithText("No revisions scheduled yet").assertIsDisplayed()
+        awaitText("No revisions scheduled yet")
 
         runBlocking {
             val subjectId = repository.addSubject("OS", "", 4)

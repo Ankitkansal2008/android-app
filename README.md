@@ -116,6 +116,15 @@ An offline-first study planner built for Indian college students. Core data live
   - When editing any existing **Exam** or **Task**, tap **Add to Google Calendar** to open Google Calendar's event composer (`Intent.ACTION_INSERT`) pre-filled with the date and details.
 - **Global Search:** Tap the **Search** icon on **Home** (or **Search** in any screen's `⋮` menu) to search across **Subjects** (name & teacher), **Tasks** (title & subject), **Notes** (title, body, attachment filenames & extracted file text), and **Exams** (subject, type & date) from one place, with live category filter chips and result counts.
 
+### v15 Additions — Calm Design System Redesign
+- **One Reading Edge:** Left-aligned headings, empty states, loading/error cards, and flashcard text across screens.
+- **Single Accent (Teal) + Neutrals:** Replaced competing multi-colour cards, quick-access pills, and week-view palettes with one teal brand accent (`#1A6B6B` / dark `#79C4C2`) + calm neutral ramp (semantic tones reserved strictly for real status alerts).
+- **Bigger, Shorter Headings:** Updated typography scale (`headlineSmall` 24sp Bold, `titleLarge` 22sp Bold) with concise 2–4 word titles.
+- **Strict 8 / 16 / 24 dp Spacing & Unified Radii:** Centralized tokens in `DesignTokens.kt` (`StudySpacing`, `StudyRadius`, `StudyMedia`), flattened nested cards, and applied consistent `16:9` / `1:1` media aspect ratios with `8 dp` media corners.
+- **Material Rounded Icons Only:** Replaced every remaining `Icons.Outlined.*` icon across navigation and all 22 screens with `Icons.Rounded.*`.
+- **Keyboard Reachability & Feedback:** Added `imePadding()` across input screens, realistic Indian college copy hints, ripple press feedback, and snackbars/status banners on actions.
+- **Loading, Empty & Error States:** Added shared `StudyLoadingState` and `StudyErrorState` (backed by Room Flow `.catch`) alongside left-aligned `EmptyStateCard` on list screens (`Home`, `Subjects`, `Timetable`, `Attendance`, `Tasks`, `Exams`, `Notes`, `Global Search`, `SGPA/CGPA`, `Internal Marks`, `Archive`, `Revisions`).
+
 ## Navigation Structure
 - **Bottom navigation:** `Home` · `Timetable` · `Attendance` · `Study` · `Tasks`
 - **Top-bar actions & overflow menu (`⋮`):** `Search` · `Subjects` · `Exams` · `Study Plan` · `Quiz & Flashcards` · `Revisions` · `Analytics` · `AI Doubt Chat` · `SGPA / CGPA` · `Internal Marks` · `Semester Archive` · `Notes` · `Reminders` · `Settings` (also accessible from the Home quick-access pills)

@@ -11,6 +11,7 @@ import com.studysetu.app.data.repository.StudyRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -29,7 +30,9 @@ data class ExamsUiState(
     val upcomingExams: List<ExamWithSubject> = emptyList(),
     val pastExams: List<ExamWithSubject> = emptyList(),
     val allExams: List<ExamWithSubject> = emptyList(),
-    val allTasks: List<TaskWithSubject> = emptyList()
+    val allTasks: List<TaskWithSubject> = emptyList(),
+    val isLoading: Boolean = false,
+    val errorMessage: String? = null
 )
 
 class ExamsViewModel(private val repository: StudyRepository) : ViewModel() {
@@ -57,12 +60,22 @@ class ExamsViewModel(private val repository: StudyRepository) : ViewModel() {
             pastExams = filtered.filter { it.exam.dateEpochDay < todayEpoch }
                 .sortedByDescending { it.exam.dateEpochDay },
             allExams = exams,
-            allTasks = tasks
+            allTasks = tasks,
+            isLoading = false,
+            errorMessage = null
+        )
+    }.catch { err ->
+        emit(
+            ExamsUiState(
+                today = today,
+                isLoading = false,
+                errorMessage = err.message ?: "Could not load exams."
+            )
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = ExamsUiState(today = today)
+        initialValue = ExamsUiState(today = today, isLoading = true)
     )
 
     fun selectFilter(filter: ExamFilter) {

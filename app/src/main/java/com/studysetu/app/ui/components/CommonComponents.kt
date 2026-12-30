@@ -26,6 +26,8 @@ import androidx.compose.material.icons.rounded.Archive
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Autorenew
 import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Quiz
@@ -35,12 +37,14 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -59,6 +63,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.studysetu.app.ui.theme.StudyRadius
+import com.studysetu.app.ui.theme.StudySpacing
+import com.studysetu.app.ui.theme.StudyTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -495,7 +502,7 @@ fun StudyCard(
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(StudyRadius.card)
     val border = BorderStroke(1.dp, borderColor)
 
     if (onClick != null) {
@@ -507,7 +514,7 @@ fun StudyCard(
             onClick = onClick
         ) {
             Column(
-                modifier = Modifier.padding(16.dp),
+                modifier = Modifier.padding(StudySpacing.md),
                 content = content
             )
         }
@@ -519,7 +526,7 @@ fun StudyCard(
             border = border
         ) {
             Column(
-                modifier = Modifier.padding(16.dp),
+                modifier = Modifier.padding(StudySpacing.md),
                 content = content
             )
         }
@@ -535,12 +542,12 @@ fun StudyBadge(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(StudyRadius.badge),
         color = containerColor
     ) {
         Text(
             text = text,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+            modifier = Modifier.padding(horizontal = StudySpacing.sm, vertical = 4.dp),
             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
             color = contentColor,
             maxLines = 1
@@ -565,7 +572,7 @@ fun SectionHeader(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(StudySpacing.sm)
         ) {
             Text(
                 text = title,
@@ -604,18 +611,16 @@ fun EmptyStateCard(
 ) {
     StudyCard(
         modifier = modifier,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        containerColor = MaterialTheme.colorScheme.surface
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 20.dp, horizontal = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.Start
         ) {
             Box(
                 modifier = Modifier
-                    .size(56.dp)
-                    .clip(CircleShape)
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(StudyRadius.media))
                     .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center
             ) {
@@ -623,33 +628,179 @@ fun EmptyStateCard(
                     imageVector = icon,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(28.dp)
+                    modifier = Modifier.size(22.dp)
                 )
             }
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(StudySpacing.md))
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Start
             )
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(StudySpacing.sm))
             Text(
                 text = message,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Start
             )
             if (primaryActionLabel != null && onPrimaryAction != null) {
-                Spacer(Modifier.height(16.dp))
-                Button(onClick = onPrimaryAction) {
-                    Text(primaryActionLabel)
+                Spacer(Modifier.height(StudySpacing.md))
+                Column(
+                    horizontalAlignment = Alignment.Start,
+                    verticalArrangement = Arrangement.spacedBy(StudySpacing.sm)
+                ) {
+                    Button(
+                        onClick = onPrimaryAction,
+                        shape = RoundedCornerShape(StudyRadius.control)
+                    ) {
+                        Text(primaryActionLabel)
+                    }
+                    if (secondaryActionLabel != null && onSecondaryAction != null) {
+                        OutlinedButton(
+                            onClick = onSecondaryAction,
+                            shape = RoundedCornerShape(StudyRadius.control)
+                        ) {
+                            Text(secondaryActionLabel)
+                        }
+                    }
                 }
             }
-            if (secondaryActionLabel != null && onSecondaryAction != null) {
-                Spacer(Modifier.height(4.dp))
-                TextButton(onClick = onSecondaryAction) {
-                    Text(secondaryActionLabel)
+        }
+    }
+}
+
+/**
+ * Shared left-aligned loading state for every list screen (v15).
+ */
+@Composable
+fun StudyLoadingState(
+    message: String = "Loading…",
+    modifier: Modifier = Modifier
+) {
+    StudyCard(
+        modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.surface
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(StudySpacing.md)
+        ) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(24.dp),
+                strokeWidth = 2.5.dp,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = "Reading local study data",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Shared left-aligned error state for every list screen (v15).
+ */
+@Composable
+fun StudyErrorState(
+    title: String = "Couldn't load data",
+    message: String,
+    modifier: Modifier = Modifier,
+    retryLabel: String = "Try again",
+    onRetry: (() -> Unit)? = null
+) {
+    val semantic = StudyTheme.semanticColors
+    StudyCard(
+        modifier = modifier,
+        containerColor = semantic.dangerContainer.copy(alpha = 0.55f),
+        borderColor = semantic.danger.copy(alpha = 0.35f)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.Start
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.ErrorOutline,
+                contentDescription = null,
+                tint = semantic.danger,
+                modifier = Modifier.size(24.dp)
+            )
+            Spacer(Modifier.height(StudySpacing.sm))
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Start
+            )
+            Spacer(Modifier.height(StudySpacing.sm))
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Start
+            )
+            if (onRetry != null) {
+                Spacer(Modifier.height(StudySpacing.md))
+                Button(
+                    onClick = onRetry,
+                    shape = RoundedCornerShape(StudyRadius.control)
+                ) {
+                    Text(retryLabel)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Shared inline feedback banner for instant tap responses (success or error).
+ */
+@Composable
+fun StudyStatusBanner(
+    message: String,
+    isError: Boolean = false,
+    onDismiss: (() -> Unit)? = null,
+    modifier: Modifier = Modifier
+) {
+    val semantic = StudyTheme.semanticColors
+    val bg = if (isError) semantic.dangerContainer else MaterialTheme.colorScheme.primaryContainer
+    val fg = if (isError) semantic.danger else MaterialTheme.colorScheme.onPrimaryContainer
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(StudyRadius.card),
+        color = bg
+    ) {
+        Row(
+            modifier = Modifier.padding(StudySpacing.md),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(StudySpacing.sm)
+        ) {
+            Icon(
+                imageVector = if (isError) Icons.Rounded.ErrorOutline else Icons.Rounded.CheckCircle,
+                contentDescription = null,
+                tint = fg,
+                modifier = Modifier.size(20.dp)
+            )
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f)
+            )
+            if (onDismiss != null) {
+                TextButton(onClick = onDismiss) {
+                    Text("Dismiss")
                 }
             }
         }

@@ -10,6 +10,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -24,7 +25,9 @@ data class AttendanceUiState(
     val subjects: List<SubjectAttendanceSummary> = emptyList(),
     val markedBySubjectId: Map<Long, AttendanceRecordEntity> = emptyMap(),
     val historySubject: SubjectAttendanceSummary? = null,
-    val historyRecords: List<AttendanceRecordEntity> = emptyList()
+    val historyRecords: List<AttendanceRecordEntity> = emptyList(),
+    val isLoading: Boolean = false,
+    val errorMessage: String? = null
 )
 
 class AttendanceViewModel(private val repository: StudyRepository) : ViewModel() {
@@ -67,12 +70,25 @@ class AttendanceViewModel(private val repository: StudyRepository) : ViewModel()
             subjects = core.summaries,
             markedBySubjectId = core.markedBySubjectId,
             historySubject = core.summaries.firstOrNull { it.subjectId == historyId },
-            historyRecords = records
+            historyRecords = records,
+            isLoading = false,
+            errorMessage = null
+        )
+    }.catch { err ->
+        emit(
+            AttendanceUiState(
+                overallTargetPercent = repository.overallTargetPercent.value,
+                isLoading = false,
+                errorMessage = err.message ?: "Could not load attendance."
+            )
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = AttendanceUiState(overallTargetPercent = repository.overallTargetPercent.value)
+        initialValue = AttendanceUiState(
+            overallTargetPercent = repository.overallTargetPercent.value,
+            isLoading = true
+        )
     )
 
     private data class CoreAttendanceData(

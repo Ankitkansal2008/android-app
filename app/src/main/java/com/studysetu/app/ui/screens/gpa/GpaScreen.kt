@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -21,7 +22,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.School
@@ -63,6 +64,8 @@ import com.studysetu.app.ui.components.EmptyStateCard
 import com.studysetu.app.ui.components.StudyBackTopBar
 import com.studysetu.app.ui.components.StudyBadge
 import com.studysetu.app.ui.components.StudyCard
+import com.studysetu.app.ui.components.StudyErrorState
+import com.studysetu.app.ui.components.StudyLoadingState
 import com.studysetu.app.ui.theme.StudyTheme
 import com.studysetu.app.util.Formatters
 import com.studysetu.app.util.IndianGradeScale
@@ -86,6 +89,7 @@ fun GpaScreen(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        modifier = Modifier.imePadding(),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             StudyBackTopBar(
@@ -112,9 +116,15 @@ fun GpaScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            if (state.isLoading) {
+                item { StudyLoadingState("Loading grades…") }
+            } else if (state.errorMessage != null) {
+                item { StudyErrorState(message = state.errorMessage ?: "Could not load grades.") }
+            }
+
             item {
                 CgpaHeroCard(
                     cgpa = state.summary.cgpa,
@@ -331,7 +341,7 @@ private fun SemesterCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(8.dp),
                     color = MaterialTheme.colorScheme.secondaryContainer
                 ) {
                     Text(
@@ -371,7 +381,7 @@ private fun SemesterCard(
 
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(8.dp),
                 color = MaterialTheme.colorScheme.surface,
                 onClick = { onEditEntry(entry) }
             ) {
@@ -380,7 +390,7 @@ private fun SemesterCard(
                         .fillMaxWidth()
                         .padding(vertical = 8.dp, horizontal = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     StudyBadge(
                         text = "${entry.gradeLabel} (${entry.gradePoint})",
@@ -403,7 +413,7 @@ private fun SemesterCard(
                     }
                     IconButton(onClick = { onDeleteEntry(entry) }) {
                         Icon(
-                            imageVector = Icons.Outlined.Delete,
+                            imageVector = Icons.Rounded.Delete,
                             contentDescription = "Delete ${entry.subjectName}",
                             tint = MaterialTheme.colorScheme.error,
                             modifier = Modifier.size(20.dp)
@@ -444,7 +454,7 @@ private fun GpaEntryDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (initial == null) "Add course grade" else "Edit course grade") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         text = "Semester",
@@ -492,7 +502,7 @@ private fun GpaEntryDialog(
                         nameError = null
                     },
                     label = { Text("Subject name") },
-                    placeholder = { Text("e.g. Operating Systems") },
+                    placeholder = { Text("Operating Systems") },
                     singleLine = true,
                     isError = nameError != null,
                     supportingText = nameError?.let { { Text(it) } },
@@ -578,7 +588,7 @@ private fun ImportSemesterDialog(
         onDismissRequest = onDismiss,
         title = { Text("Import subjects") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text(
                     text = "Add all $subjectCount current subjects (with their credits) into the selected semester. Grades default to A (8) so you can adjust them easily.",
                     style = MaterialTheme.typography.bodyMedium,

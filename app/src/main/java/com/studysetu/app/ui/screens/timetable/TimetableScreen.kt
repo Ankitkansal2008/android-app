@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -24,8 +25,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CalendarMonth
@@ -81,8 +82,12 @@ import com.studysetu.app.ui.components.ConfirmDeleteDialog
 import com.studysetu.app.ui.components.EmptyStateCard
 import com.studysetu.app.ui.components.StudyBadge
 import com.studysetu.app.ui.components.StudyCard
+import com.studysetu.app.ui.components.StudyErrorState
+import com.studysetu.app.ui.components.StudyLoadingState
 import com.studysetu.app.ui.components.StudyTimePickerDialog
 import com.studysetu.app.ui.components.StudyTopBar
+import com.studysetu.app.ui.theme.StudyRadius
+import com.studysetu.app.ui.theme.StudySpacing
 import com.studysetu.app.ui.theme.StudyTheme
 import com.studysetu.app.ui.components.SubjectDropdown
 import com.studysetu.app.util.Formatters
@@ -95,21 +100,17 @@ import kotlin.math.abs
 private data class SubjectBlockColor(val container: Color, val content: Color, val accent: Color)
 
 private val LightBlockPalette = listOf(
-    SubjectBlockColor(Color(0xFFD6ECEB), Color(0xFF0A3737), Color(0xFF1E6B6B)),
-    SubjectBlockColor(Color(0xFFDEE7F2), Color(0xFF182C42), Color(0xFF4A607A)),
-    SubjectBlockColor(Color(0xFFF6E5DA), Color(0xFF3E1F0B), Color(0xFF9F603B)),
-    SubjectBlockColor(Color(0xFFDDF1E7), Color(0xFF103826), Color(0xFF2B7A57)),
-    SubjectBlockColor(Color(0xFFE7E2F1), Color(0xFF2E224A), Color(0xFF63508C)),
-    SubjectBlockColor(Color(0xFFFBF0D9), Color(0xFF473108), Color(0xFF9F6500))
+    SubjectBlockColor(Color(0xFFD8ECEB), Color(0xFF0A3636), Color(0xFF1A6B6B)),
+    SubjectBlockColor(Color(0xFFE8EEED), Color(0xFF1F2B2A), Color(0xFF4A5756)),
+    SubjectBlockColor(Color(0xFFCFE6E5), Color(0xFF0A3636), Color(0xFF1A6B6B)),
+    SubjectBlockColor(Color(0xFFF0F4F3), Color(0xFF1F2B2A), Color(0xFF5C6665))
 )
 
 private val DarkBlockPalette = listOf(
-    SubjectBlockColor(Color(0xFF164F4F), Color(0xFFCCEBE9), Color(0xFF7BC4C2)),
-    SubjectBlockColor(Color(0xFF2A3E54), Color(0xFFDEE7F2), Color(0xFFB3C7E0)),
-    SubjectBlockColor(Color(0xFF563420), Color(0xFFF6E5DA), Color(0xFFE2B496)),
-    SubjectBlockColor(Color(0xFF16402E), Color(0xFFD0F0E0), Color(0xFF7AD0A8)),
-    SubjectBlockColor(Color(0xFF3B3057), Color(0xFFE7E2F1), Color(0xFFC2B3E6)),
-    SubjectBlockColor(Color(0xFF473108), Color(0xFFFBF0D9), Color(0xFFF0C06D))
+    SubjectBlockColor(Color(0xFF164A4A), Color(0xFFD0ECEB), Color(0xFF79C4C2)),
+    SubjectBlockColor(Color(0xFF232E2D), Color(0xFFDDE6E4), Color(0xFF9EB0AE)),
+    SubjectBlockColor(Color(0xFF1A3D3D), Color(0xFFD0ECEB), Color(0xFF79C4C2)),
+    SubjectBlockColor(Color(0xFF1D2625), Color(0xFFD9E2E0), Color(0xFF8C9E9C))
 )
 
 @Composable
@@ -163,6 +164,7 @@ fun TimetableScreen(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        modifier = Modifier.imePadding(),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             Column {
@@ -231,7 +233,7 @@ fun TimetableScreen(
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     SingleChoiceSegmentedButtonRow(modifier = Modifier.weight(1f)) {
                         TimetableViewMode.entries.forEachIndexed { index, mode ->
@@ -302,12 +304,30 @@ fun TimetableScreen(
             }
         }
     ) { padding ->
-        if (state.subjects.isEmpty()) {
+        if (state.isLoading) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding)
-                    .padding(16.dp)
+                    .padding(StudySpacing.md)
+            ) {
+                StudyLoadingState("Loading timetable…")
+            }
+        } else if (state.errorMessage != null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .padding(StudySpacing.md)
+            ) {
+                StudyErrorState(message = state.errorMessage ?: "Could not load timetable.")
+            }
+        } else if (state.subjects.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .padding(StudySpacing.md)
             ) {
                 EmptyStateCard(
                     icon = Icons.AutoMirrored.Rounded.MenuBook,
@@ -324,8 +344,8 @@ fun TimetableScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                contentPadding = PaddingValues(StudySpacing.md),
+                verticalArrangement = Arrangement.spacedBy(StudySpacing.sm)
             ) {
                 if (state.classesForSelectedDay.isEmpty()) {
                     item {
@@ -423,7 +443,7 @@ fun TimetableScreen(
                     }
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.Edit,
+                        imageVector = Icons.Rounded.Edit,
                         contentDescription = null,
                         modifier = Modifier.size(16.dp)
                     )
@@ -442,7 +462,7 @@ fun TimetableScreen(
                     )
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.Delete,
+                        imageVector = Icons.Rounded.Delete,
                         contentDescription = null,
                         modifier = Modifier.size(16.dp)
                     )
@@ -527,7 +547,7 @@ private fun TimetableWeekGrid(
                             .width(dayColWidth)
                             .height(38.dp)
                             .padding(horizontal = 3.dp),
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(8.dp),
                         color = if (isToday) {
                             MaterialTheme.colorScheme.primaryContainer
                         } else {
@@ -615,7 +635,7 @@ private fun TimetableWeekGrid(
                                     .fillMaxWidth()
                                     .height(blockHeight)
                                     .offset(y = topOffset),
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(8.dp),
                                 color = colors.container,
                                 border = BorderStroke(1.dp, colors.accent.copy(alpha = 0.35f)),
                                 onClick = { onClassClick(item) }
@@ -682,7 +702,7 @@ private fun TimetableClassCard(
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Column(
                 modifier = Modifier.width(74.dp),
@@ -777,7 +797,7 @@ private fun TimetableClassCard(
 
             IconButton(onClick = onDelete) {
                 Icon(
-                    imageVector = Icons.Outlined.Delete,
+                    imageVector = Icons.Rounded.Delete,
                     contentDescription = "Delete class",
                     tint = MaterialTheme.colorScheme.error
                 )
@@ -812,7 +832,7 @@ private fun TimetableFormDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (initial == null) "Add class" else "Edit class") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 SubjectDropdown(
                     subjects = subjects,
                     selectedSubjectId = selectedSubjectId,
@@ -844,7 +864,7 @@ private fun TimetableFormDialog(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     OutlinedCard(
                         modifier = Modifier
@@ -910,7 +930,7 @@ private fun TimetableFormDialog(
                     value = room,
                     onValueChange = { room = it },
                     label = { Text("Room / Lab (optional)") },
-                    placeholder = { Text("e.g. Room-101, Lab-1") },
+                    placeholder = { Text("LH-204, Lab-2") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )

@@ -10,6 +10,7 @@ import com.studysetu.app.util.MarksCalculator
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -24,7 +25,9 @@ data class SemesterArchiveUiState(
     val archives: List<ArchivedSemesterUiItem> = emptyList(),
     val currentSubjectCount: Int = 0,
     val isArchiving: Boolean = false,
-    val statusMessage: String? = null
+    val statusMessage: String? = null,
+    val isLoading: Boolean = false,
+    val errorMessage: String? = null
 )
 
 class SemesterArchiveViewModel(
@@ -50,12 +53,21 @@ class SemesterArchiveViewModel(
             },
             currentSubjectCount = subjects.size,
             isArchiving = busy,
-            statusMessage = message
+            statusMessage = message,
+            isLoading = false,
+            errorMessage = null
+        )
+    }.catch { err ->
+        emit(
+            SemesterArchiveUiState(
+                isLoading = false,
+                errorMessage = err.message ?: "Could not load archived semesters."
+            )
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = SemesterArchiveUiState()
+        initialValue = SemesterArchiveUiState(isLoading = true)
     )
 
     fun archiveAndStartNew(

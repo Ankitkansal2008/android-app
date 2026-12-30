@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -22,8 +23,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CloudOff
@@ -114,6 +115,7 @@ fun TimetableImportScreen(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        modifier = Modifier.imePadding(),
         topBar = {
             StudyBackTopBar(
                 title = "Import timetable",
@@ -133,7 +135,7 @@ fun TimetableImportScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp, vertical = 12.dp),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             OutlinedButton(
@@ -169,8 +171,8 @@ fun TimetableImportScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             when (val step = state.step) {
                 ImportStep.Idle -> {
@@ -182,7 +184,7 @@ fun TimetableImportScreen(
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.Top,
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(16.dp)
                                 ) {
                                     Icon(
                                         imageVector = Icons.Rounded.KeyOff,
@@ -221,7 +223,7 @@ fun TimetableImportScreen(
                         StudyCard {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.AutoAwesome,
@@ -246,7 +248,7 @@ fun TimetableImportScreen(
                             Spacer(Modifier.height(16.dp))
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Button(
                                     onClick = { imagePicker.launch("image/*") },
@@ -344,7 +346,7 @@ fun TimetableImportScreen(
                         ) {
                             Row(
                                 verticalAlignment = Alignment.Top,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                horizontalArrangement = Arrangement.spacedBy(16.dp)
                             ) {
                                 Icon(
                                     imageVector = icon,
@@ -760,14 +762,14 @@ private fun DraftClassCard(
             Row {
                 IconButton(onClick = onEdit) {
                     Icon(
-                        imageVector = Icons.Outlined.Edit,
+                        imageVector = Icons.Rounded.Edit,
                         contentDescription = "Edit class",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 IconButton(onClick = onDelete) {
                     Icon(
-                        imageVector = Icons.Outlined.Delete,
+                        imageVector = Icons.Rounded.Delete,
                         contentDescription = "Remove class",
                         tint = MaterialTheme.colorScheme.error
                     )
@@ -806,7 +808,7 @@ private fun DraftEditDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (initial == null) "Add class" else "Edit parsed class") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 OutlinedTextField(
                     value = subjectName,
                     onValueChange = {
@@ -814,7 +816,7 @@ private fun DraftEditDialog(
                         error = null
                     },
                     label = { Text("Subject name") },
-                    placeholder = { Text("e.g. Computer Networks") },
+                    placeholder = { Text("Computer Networks") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                     modifier = Modifier.fillMaxWidth()
@@ -869,7 +871,7 @@ private fun DraftEditDialog(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     OutlinedCard(
                         modifier = Modifier
@@ -935,7 +937,7 @@ private fun DraftEditDialog(
                     value = teacher,
                     onValueChange = { teacher = it },
                     label = { Text("Teacher name (optional)") },
-                    placeholder = { Text("e.g. Prof. Teacher A") },
+                    placeholder = { Text("Dr. Rajesh Kulkarni") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                     modifier = Modifier.fillMaxWidth()
@@ -945,7 +947,7 @@ private fun DraftEditDialog(
                     value = room,
                     onValueChange = { room = it },
                     label = { Text("Room / Lab (optional)") },
-                    placeholder = { Text("e.g. Room-101") },
+                    placeholder = { Text("LH-204") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )

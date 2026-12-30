@@ -16,6 +16,7 @@ import com.studysetu.app.settings.GeminiApiKeyHelper
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -42,7 +43,9 @@ data class NotesUiState(
     val isGeneratingQuiz: Boolean = false,
     val isGeneratingFlashcards: Boolean = false,
     val aiError: NoteAiMessage? = null,
-    val statusMessage: String? = null
+    val statusMessage: String? = null,
+    val isLoading: Boolean = false,
+    val errorMessage: String? = null
 )
 
 class NotesViewModel(
@@ -132,12 +135,21 @@ class NotesViewModel(
             isGeneratingQuiz = flags.generatingQuiz,
             isGeneratingFlashcards = flags.generatingFlashcards,
             aiError = flags.aiError,
-            statusMessage = flags.statusMessage
+            statusMessage = flags.statusMessage,
+            isLoading = false,
+            errorMessage = null
+        )
+    }.catch { err ->
+        emit(
+            NotesUiState(
+                isLoading = false,
+                errorMessage = err.message ?: "Could not load notes."
+            )
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = NotesUiState()
+        initialValue = NotesUiState(isLoading = true)
     )
 
     fun selectSubjectFilter(subjectId: Long?) {

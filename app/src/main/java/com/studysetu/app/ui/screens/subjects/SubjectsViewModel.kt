@@ -6,13 +6,16 @@ import com.studysetu.app.data.local.entity.SubjectEntity
 import com.studysetu.app.data.repository.StudyRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 data class SubjectsUiState(
     val subjects: List<SubjectEntity> = emptyList(),
-    val totalCredits: Int = 0
+    val totalCredits: Int = 0,
+    val isLoading: Boolean = false,
+    val errorMessage: String? = null
 )
 
 class SubjectsViewModel(private val repository: StudyRepository) : ViewModel() {
@@ -21,13 +24,23 @@ class SubjectsViewModel(private val repository: StudyRepository) : ViewModel() {
         .map { list ->
             SubjectsUiState(
                 subjects = list,
-                totalCredits = list.sumOf { it.credits }
+                totalCredits = list.sumOf { it.credits },
+                isLoading = false,
+                errorMessage = null
+            )
+        }
+        .catch { err ->
+            emit(
+                SubjectsUiState(
+                    isLoading = false,
+                    errorMessage = err.message ?: "Could not load subjects."
+                )
             )
         }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = SubjectsUiState()
+            initialValue = SubjectsUiState(isLoading = true)
         )
 
     fun saveSubject(editing: SubjectEntity?, name: String, teacher: String, credits: Int) {

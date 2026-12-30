@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -50,6 +51,8 @@ import com.studysetu.app.ui.components.EmptyStateCard
 import com.studysetu.app.ui.components.StudyBackTopBar
 import com.studysetu.app.ui.components.StudyBadge
 import com.studysetu.app.ui.components.StudyCard
+import com.studysetu.app.ui.components.StudyErrorState
+import com.studysetu.app.ui.components.StudyLoadingState
 import com.studysetu.app.ui.theme.StudyTheme
 import com.studysetu.app.util.Formatters
 import com.studysetu.app.util.MarksCalculator
@@ -81,6 +84,7 @@ fun SemesterArchiveScreen(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        modifier = Modifier.imePadding(),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             StudyBackTopBar(
@@ -94,14 +98,20 @@ fun SemesterArchiveScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            if (state.isLoading) {
+                item { StudyLoadingState("Loading archives…") }
+            } else if (state.errorMessage != null) {
+                item { StudyErrorState(message = state.errorMessage ?: "Could not load archives.") }
+            }
+
             item {
                 StudyCard(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Archive,
@@ -245,7 +255,7 @@ private fun ArchivedSemesterCard(
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             ArchiveMetric(
                 label = "SGPA",
@@ -312,7 +322,7 @@ private fun CreateArchiveDialog(
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
                     text = "Your current subjects, timetable, attendance, internal marks, tasks, study sessions, and study plan will be cleared after saving this archive.",
@@ -323,7 +333,7 @@ private fun CreateArchiveDialog(
                     value = name,
                     onValueChange = { name = it; error = null },
                     label = { Text("Archive name") },
-                    placeholder = { Text("e.g. Semester 3 (Odd 2026)") },
+                    placeholder = { Text("Semester 3 (Odd 2026)") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -411,7 +421,7 @@ private fun ArchivedSemesterDetailDialog(
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
                     text = "Subjects (${item.subjects.size})",

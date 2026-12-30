@@ -21,7 +21,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
-import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.CalendarToday
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
@@ -71,6 +71,8 @@ import com.studysetu.app.ui.components.EmptyStateCard
 import com.studysetu.app.ui.components.SectionHeader
 import com.studysetu.app.ui.components.StudyBadge
 import com.studysetu.app.ui.components.StudyCard
+import com.studysetu.app.ui.components.StudyErrorState
+import com.studysetu.app.ui.components.StudyLoadingState
 import com.studysetu.app.ui.components.StudyDatePickerDialog
 import com.studysetu.app.ui.components.StudyTopBar
 import com.studysetu.app.ui.theme.StudyTheme
@@ -148,9 +150,15 @@ fun AttendanceScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            if (state.isLoading) {
+                item { StudyLoadingState("Loading attendance…") }
+            } else if (state.errorMessage != null) {
+                item { StudyErrorState(message = state.errorMessage ?: "Could not load attendance.") }
+            }
+
             item {
                 OverallAttendanceCard(
                     present = state.overall.presentCount,
@@ -161,7 +169,7 @@ fun AttendanceScreen(
                 )
             }
 
-            if (state.subjects.isEmpty()) {
+            if (!state.isLoading && state.subjects.isEmpty()) {
                 item {
                     EmptyStateCard(
                         icon = Icons.AutoMirrored.Rounded.MenuBook,
@@ -171,11 +179,11 @@ fun AttendanceScreen(
                         onPrimaryAction = onOpenSubjects
                     )
                 }
-            } else {
+            } else if (state.subjects.isNotEmpty()) {
                 item {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                         onClick = { showDatePicker = true }
@@ -187,7 +195,7 @@ fun AttendanceScreen(
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.CalendarToday,
@@ -634,7 +642,7 @@ private fun SubjectAttendanceCard(
         Spacer(Modifier.height(10.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             val presentSelected = markedIsPresent == true
             val absentSelected = markedIsPresent == false
@@ -707,7 +715,7 @@ private fun SkipCalculatorBanner(
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(8.dp),
         color = bg
     ) {
         Text(
@@ -808,7 +816,7 @@ private fun TargetPercentDialog(
         onDismissRequest = onDismiss,
         title = { Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -936,7 +944,7 @@ private fun AttendanceHistorySheet(
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 StudyBadge(
                                     text = if (record.isPresent) "Present" else "Absent",
@@ -959,7 +967,7 @@ private fun AttendanceHistorySheet(
                                 }
                                 IconButton(onClick = { onDelete(record) }) {
                                     Icon(
-                                        imageVector = Icons.Outlined.Delete,
+                                        imageVector = Icons.Rounded.Delete,
                                         contentDescription = "Delete record",
                                         tint = MaterialTheme.colorScheme.error
                                     )

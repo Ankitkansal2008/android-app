@@ -123,7 +123,7 @@ fun FlashcardStudyScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .padding(horizontal = 16.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Deck progress bar
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -182,12 +182,12 @@ fun FlashcardStudyScreen(
             }
 
             if (currentCard == null) {
-                StudyCard(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+                StudyCard(containerColor = MaterialTheme.colorScheme.surface) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 28.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                            .padding(vertical = 8.dp),
+                        horizontalAlignment = Alignment.Start
                     ) {
                         Text(
                             text = if (onlyAgain) "No cards marked Again!" else "Deck is empty",
@@ -203,10 +203,10 @@ fun FlashcardStudyScreen(
                             },
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center
+                            textAlign = TextAlign.Start
                         )
-                        Spacer(Modifier.height(14.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Spacer(Modifier.height(16.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (onlyAgain) {
                                 Button(onClick = {
                                     onlyAgain = false
@@ -262,9 +262,9 @@ fun FlashcardStudyScreen(
                                 cameraDistance = 12f * density
                             }
                             .clickable { isFlipped = !isFlipped },
-                        shape = RoundedCornerShape(22.dp),
+                        shape = RoundedCornerShape(12.dp),
                         color = cardBg,
-                        border = BorderStroke(1.5.dp, borderCol)
+                        border = BorderStroke(1.dp, borderCol)
                     ) {
                         Column(
                             modifier = Modifier
@@ -274,7 +274,7 @@ fun FlashcardStudyScreen(
                                     if (showingBack) rotationY = 180f
                                 },
                             verticalArrangement = Arrangement.SpaceBetween,
-                            horizontalAlignment = Alignment.CenterHorizontally
+                            horizontalAlignment = Alignment.Start
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -303,7 +303,7 @@ fun FlashcardStudyScreen(
                                     MaterialTheme.typography.headlineSmall
                                 },
                                 color = MaterialTheme.colorScheme.onSurface,
-                                textAlign = TextAlign.Center
+                                textAlign = TextAlign.Start
                             )
 
                             Row(
@@ -329,7 +329,7 @@ fun FlashcardStudyScreen(
                 // Known / Again buttons
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     FilledTonalButton(
                         onClick = {

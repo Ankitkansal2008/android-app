@@ -2,11 +2,6 @@ package com.studysetu.app.ui.navigation
 
 import android.net.Uri
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.TaskAlt
-import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Home
@@ -28,16 +23,16 @@ sealed class Destinations(val route: String, val label: String) {
     data object StudyPlan : Destinations("study_plan", "Study Plan")
     data object Revisions : Destinations("revisions", "Revisions")
     data object Analytics : Destinations("analytics", "Analytics")
-    data object DoubtChat : Destinations("doubt_chat", "AI Doubt Chat")
+    data object DoubtChat : Destinations("doubt_chat", "Doubt Chat")
     data object Marks : Destinations("marks", "Internal Marks")
-    data object SemesterArchive : Destinations("semester_archive", "Semester Archive")
+    data object SemesterArchive : Destinations("semester_archive", "Archive")
     data object Notes : Destinations("notes", "Notes")
     data object GlobalSearch : Destinations("global_search", "Search")
     data object Settings : Destinations("settings", "Settings")
 
     data object Practice : Destinations(
         "practice?tab={tab}&subject={subject}&chapter={chapter}",
-        "Quiz & Flashcards"
+        "Quiz & Cards"
     ) {
         fun createRoute(
             tab: String = "quizzes",
@@ -71,26 +66,26 @@ val bottomNavItems = listOf(
     BottomNavItem(
         destination = Destinations.Home,
         selectedIcon = Icons.Rounded.Home,
-        unselectedIcon = Icons.Outlined.Home
+        unselectedIcon = Icons.Rounded.Home
     ),
     BottomNavItem(
         destination = Destinations.Timetable,
         selectedIcon = Icons.Rounded.CalendarMonth,
-        unselectedIcon = Icons.Outlined.CalendarMonth
+        unselectedIcon = Icons.Rounded.CalendarMonth
     ),
     BottomNavItem(
         destination = Destinations.Attendance,
         selectedIcon = Icons.Rounded.CheckCircle,
-        unselectedIcon = Icons.Outlined.CheckCircle
+        unselectedIcon = Icons.Rounded.CheckCircle
     ),
     BottomNavItem(
         destination = Destinations.Study,
         selectedIcon = Icons.Rounded.Timer,
-        unselectedIcon = Icons.Outlined.Timer
+        unselectedIcon = Icons.Rounded.Timer
     ),
     BottomNavItem(
         destination = Destinations.Tasks,
         selectedIcon = Icons.Rounded.TaskAlt,
-        unselectedIcon = Icons.Outlined.TaskAlt
+        unselectedIcon = Icons.Rounded.TaskAlt
     )
 )

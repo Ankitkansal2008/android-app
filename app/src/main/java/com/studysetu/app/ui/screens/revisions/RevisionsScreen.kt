@@ -9,13 +9,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Autorenew
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
@@ -53,6 +54,8 @@ import com.studysetu.app.ui.components.SectionHeader
 import com.studysetu.app.ui.components.StudyBackTopBar
 import com.studysetu.app.ui.components.StudyBadge
 import com.studysetu.app.ui.components.StudyCard
+import com.studysetu.app.ui.components.StudyErrorState
+import com.studysetu.app.ui.components.StudyLoadingState
 import com.studysetu.app.ui.theme.StudyTheme
 import com.studysetu.app.util.Formatters
 import com.studysetu.app.util.V7Calculators
@@ -74,6 +77,7 @@ fun RevisionsScreen(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        modifier = Modifier.imePadding(),
         topBar = {
             StudyBackTopBar(
                 title = "Revisions",
@@ -94,10 +98,14 @@ fun RevisionsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            if (!state.hasAnyItems) {
+            if (state.isLoading) {
+                item { StudyLoadingState("Loading revisions…") }
+            } else if (state.errorMessage != null) {
+                item { StudyErrorState(message = state.errorMessage ?: "Could not load revisions.") }
+            } else if (!state.hasAnyItems) {
                 item {
                     EmptyStateCard(
                         icon = Icons.Rounded.Autorenew,
@@ -304,7 +312,7 @@ private fun EditRevisionIntervalsDialog(
         onDismissRequest = onDismiss,
         title = { Text("Revision Intervals", style = MaterialTheme.typography.titleLarge) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = "Set days after finishing a chapter to schedule revision cards (1–8 values, 1–365 days). Changes apply to newly completed chapters.",
                     style = MaterialTheme.typography.bodySmall,
@@ -382,7 +390,7 @@ private fun RevisionCountTile(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(12.dp),
         color = containerColor.copy(alpha = 0.72f)
     ) {
         Column(
@@ -480,7 +488,7 @@ private fun RevisionCard(
             }
             IconButton(onClick = onDelete) {
                 Icon(
-                    imageVector = Icons.Outlined.Delete,
+                    imageVector = Icons.Rounded.Delete,
                     contentDescription = "Delete revision",
                     tint = MaterialTheme.colorScheme.error,
                     modifier = Modifier.size(18.dp)

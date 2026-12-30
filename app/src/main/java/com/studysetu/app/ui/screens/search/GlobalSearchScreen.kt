@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -46,6 +47,10 @@ import com.studysetu.app.ui.components.SectionHeader
 import com.studysetu.app.ui.components.StudyBackTopBar
 import com.studysetu.app.ui.components.StudyBadge
 import com.studysetu.app.ui.components.StudyCard
+import com.studysetu.app.ui.components.StudyErrorState
+import com.studysetu.app.ui.components.StudyLoadingState
+import com.studysetu.app.ui.theme.StudyRadius
+import com.studysetu.app.ui.theme.StudySpacing
 import com.studysetu.app.util.Formatters
 import com.studysetu.app.util.GlobalSearchFilter
 import com.studysetu.app.util.SearchNoteHit
@@ -65,6 +70,7 @@ fun GlobalSearchScreen(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        modifier = Modifier.imePadding(),
         topBar = {
             StudyBackTopBar(
                 title = "Search",
@@ -99,18 +105,18 @@ fun GlobalSearchScreen(
                     }
                 },
                 singleLine = true,
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(StudyRadius.control),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 6.dp)
+                    .padding(horizontal = StudySpacing.md, vertical = StudySpacing.sm)
             )
 
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    .padding(horizontal = StudySpacing.md),
+                horizontalArrangement = Arrangement.spacedBy(StudySpacing.sm)
             ) {
                 GlobalSearchFilter.entries.forEach { filter ->
                     val count = when (filter) {
@@ -131,27 +137,38 @@ fun GlobalSearchScreen(
 
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                contentPadding = PaddingValues(StudySpacing.md),
+                verticalArrangement = Arrangement.spacedBy(StudySpacing.sm)
             ) {
-                if (!state.hasQuery) {
+                if (state.isLoading) {
+                    item { StudyLoadingState("Loading index…") }
+                } else if (state.errorMessage != null) {
                     item {
-                        StudyCard(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+                        StudyErrorState(
+                            message = state.errorMessage ?: "Search could not read local records.",
+                            onRetry = viewModel::clearQuery
+                        )
+                    }
+                } else if (!state.hasQuery) {
+                    item {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(StudySpacing.sm)
+                        ) {
                             Text(
                                 text = "Search everything offline",
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                                 color = MaterialTheme.colorScheme.onSurface
                             )
-                            Spacer(Modifier.height(6.dp))
                             Text(
-                                text = "Type a subject name, teacher, assignment title, exam type/date, note text, or extracted PDF/PPTX/DOCX content.",
+                                text = "Find subjects, teachers, tasks, exam dates, notes, and extracted PDF/PPTX/DOCX text.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            Spacer(Modifier.height(12.dp))
+                            Spacer(Modifier.height(StudySpacing.sm))
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalArrangement = Arrangement.spacedBy(StudySpacing.sm)
                             ) {
                                 SummaryCountPill(
                                     label = "Subjects",
@@ -166,10 +183,9 @@ fun GlobalSearchScreen(
                                     modifier = Modifier.weight(1f)
                                 )
                             }
-                            Spacer(Modifier.height(8.dp))
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalArrangement = Arrangement.spacedBy(StudySpacing.sm)
                             ) {
                                 SummaryCountPill(
                                     label = "Notes",
@@ -291,7 +307,7 @@ private fun SubjectHitCard(subject: SubjectEntity, onClick: () -> Unit) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.MenuBook,
@@ -334,7 +350,7 @@ private fun TaskHitCard(item: TaskWithSubject, onClick: () -> Unit) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Icon(
                 imageVector = Icons.Rounded.TaskAlt,
@@ -378,7 +394,7 @@ private fun NoteHitCard(hit: SearchNoteHit, onClick: () -> Unit) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.Top,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.StickyNote2,
@@ -436,7 +452,7 @@ private fun ExamHitCard(item: ExamWithSubject, today: LocalDate, onClick: () -> 
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.EventNote,

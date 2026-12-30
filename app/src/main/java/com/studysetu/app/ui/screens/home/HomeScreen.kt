@@ -60,7 +60,10 @@ import com.studysetu.app.ui.components.EmptyStateCard
 import com.studysetu.app.ui.components.SectionHeader
 import com.studysetu.app.ui.components.StudyBadge
 import com.studysetu.app.ui.components.StudyCard
+import com.studysetu.app.ui.components.StudyErrorState
+import com.studysetu.app.ui.components.StudyLoadingState
 import com.studysetu.app.ui.components.StudyTopBar
+import com.studysetu.app.ui.theme.StudySpacing
 import com.studysetu.app.ui.theme.StudyTheme
 import com.studysetu.app.util.AttendanceStatus
 import com.studysetu.app.util.Formatters
@@ -123,57 +126,71 @@ fun HomeScreen(
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            contentPadding = PaddingValues(StudySpacing.md),
+            verticalArrangement = Arrangement.spacedBy(StudySpacing.md)
         ) {
-            // Quick-access grid for secondary screens
+            if (state.isLoading) {
+                item { StudyLoadingState("Loading dashboard…") }
+            } else if (state.errorMessage != null) {
+                item {
+                    StudyErrorState(
+                        message = state.errorMessage ?: "Could not load your dashboard."
+                    )
+                }
+            }
+
+            // Quick-access grid — unified neutral surface with single teal accent
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val neutralBg = MaterialTheme.colorScheme.surface
+                val neutralFg = MaterialTheme.colorScheme.onSurface
+                val accentBg = MaterialTheme.colorScheme.primaryContainer
+                val accentFg = MaterialTheme.colorScheme.onPrimaryContainer
+                Column(verticalArrangement = Arrangement.spacedBy(StudySpacing.sm)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(StudySpacing.sm)
                     ) {
                         QuickAccessPill(
                             icon = Icons.AutoMirrored.Rounded.MenuBook,
                             label = if (state.subjectCount > 0) "Subjects (${state.subjectCount})" else "Subjects",
-                            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
-                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            containerColor = neutralBg,
+                            contentColor = neutralFg,
                             onClick = onOpenSubjects,
                             modifier = Modifier.weight(1f)
                         )
                         QuickAccessPill(
                             icon = Icons.AutoMirrored.Rounded.EventNote,
                             label = "Exams",
-                            containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.85f),
-                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                            containerColor = neutralBg,
+                            contentColor = neutralFg,
                             onClick = onOpenExams,
                             modifier = Modifier.weight(1f)
                         )
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(StudySpacing.sm)
                     ) {
                         QuickAccessPill(
                             icon = Icons.Rounded.School,
                             label = "SGPA / CGPA",
-                            containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.78f),
-                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            containerColor = neutralBg,
+                            contentColor = neutralFg,
                             onClick = onOpenGpa,
                             modifier = Modifier.weight(1f)
                         )
                         QuickAccessPill(
                             icon = Icons.Rounded.Notifications,
                             label = "Reminders",
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            containerColor = neutralBg,
+                            contentColor = neutralFg,
                             onClick = onOpenReminders,
                             modifier = Modifier.weight(1f)
                         )
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(StudySpacing.sm)
                     ) {
                         QuickAccessPill(
                             icon = Icons.Rounded.AutoAwesome,
@@ -182,23 +199,23 @@ fun HomeScreen(
                             } else {
                                 "Study Plan"
                             },
-                            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
-                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            containerColor = neutralBg,
+                            contentColor = neutralFg,
                             onClick = onOpenStudyPlan,
                             modifier = Modifier.weight(1f)
                         )
                         QuickAccessPill(
                             icon = Icons.Rounded.Quiz,
                             label = "Quiz & Cards",
-                            containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.55f),
-                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                            containerColor = neutralBg,
+                            contentColor = neutralFg,
                             onClick = onOpenPractice,
                             modifier = Modifier.weight(1f)
                         )
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(StudySpacing.sm)
                     ) {
                         QuickAccessPill(
                             icon = Icons.Rounded.Autorenew,
@@ -207,40 +224,32 @@ fun HomeScreen(
                             } else {
                                 "Revisions"
                             },
-                            containerColor = if (state.revisionsDueCount > 0) {
-                                StudyTheme.semanticColors.warningContainer
-                            } else {
-                                MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)
-                            },
-                            contentColor = if (state.revisionsDueCount > 0) {
-                                MaterialTheme.colorScheme.onSurface
-                            } else {
-                                MaterialTheme.colorScheme.onSecondaryContainer
-                            },
+                            containerColor = if (state.revisionsDueCount > 0) accentBg else neutralBg,
+                            contentColor = if (state.revisionsDueCount > 0) accentFg else neutralFg,
                             onClick = onOpenRevisions,
                             modifier = Modifier.weight(1f)
                         )
                         QuickAccessPill(
                             icon = Icons.Rounded.BarChart,
                             label = "Analytics",
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            containerColor = neutralBg,
+                            contentColor = neutralFg,
                             onClick = onOpenAnalytics,
                             modifier = Modifier.weight(1f)
                         )
                     }
                     QuickAccessPill(
                         icon = Icons.AutoMirrored.Rounded.Chat,
-                        label = "AI Doubt Chat — Ask Gemini & save offline",
-                        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        label = "Doubt Chat",
+                        containerColor = accentBg,
+                        contentColor = accentFg,
                         onClick = onOpenDoubtChat,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
             }
 
-            if (!state.hasSubjects) {
+            if (!state.isLoading && !state.hasSubjects) {
                 item {
                     EmptyStateCard(
                         icon = Icons.Rounded.AutoStories,
@@ -258,7 +267,7 @@ fun HomeScreen(
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     AttendanceSummaryTile(
                         present = state.overallAttendance.presentCount,
@@ -301,7 +310,7 @@ fun HomeScreen(
                     StudyCard(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            horizontalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Weekend,
@@ -331,7 +340,7 @@ fun HomeScreen(
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            horizontalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Schedule,
@@ -397,7 +406,7 @@ fun HomeScreen(
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            horizontalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.TaskAlt,
@@ -452,7 +461,7 @@ private fun QuickAccessPill(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(12.dp),
         color = containerColor,
         onClick = onClick
     ) {
@@ -625,7 +634,7 @@ private fun TodayClassCard(
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Box(
                 modifier = Modifier
@@ -662,7 +671,7 @@ private fun TodayClassCard(
             }
             if (item.entry.room.isNotBlank()) {
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(8.dp),
                     color = MaterialTheme.colorScheme.secondaryContainer
                 ) {
                     Row(
@@ -771,7 +780,7 @@ private fun StudyStreakCard(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
                 modifier = Modifier.weight(1f)
             ) {
                 Box(

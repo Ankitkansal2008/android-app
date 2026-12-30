@@ -60,29 +60,25 @@ object TimetablePngExporter {
         secondaryText = Color.parseColor("#546461"),
         headerBg = Color.parseColor("#E8F2F1"),
         blocks = listOf(
-            BlockColors(Color.parseColor("#D6ECEB"), Color.parseColor("#0A3737"), Color.parseColor("#1E6B6B")),
-            BlockColors(Color.parseColor("#DEE7F2"), Color.parseColor("#182C42"), Color.parseColor("#4A607A")),
-            BlockColors(Color.parseColor("#F6E5DA"), Color.parseColor("#3E1F0B"), Color.parseColor("#9F603B")),
-            BlockColors(Color.parseColor("#DDF1E7"), Color.parseColor("#103826"), Color.parseColor("#2B7A57")),
-            BlockColors(Color.parseColor("#E7E2F1"), Color.parseColor("#2E224A"), Color.parseColor("#63508C")),
-            BlockColors(Color.parseColor("#FBF0D9"), Color.parseColor("#473108"), Color.parseColor("#9F6500"))
+            BlockColors(Color.parseColor("#D8ECEB"), Color.parseColor("#0A3636"), Color.parseColor("#1A6B6B")),
+            BlockColors(Color.parseColor("#E8EEED"), Color.parseColor("#1F2B2A"), Color.parseColor("#4A5756")),
+            BlockColors(Color.parseColor("#CFE6E5"), Color.parseColor("#0A3636"), Color.parseColor("#1A6B6B")),
+            BlockColors(Color.parseColor("#F0F4F3"), Color.parseColor("#1F2B2A"), Color.parseColor("#5C6665"))
         )
     )
 
     private val darkPalette = ExportPalette(
-        background = Color.parseColor("#111716"),
-        cardSurface = Color.parseColor("#18201F"),
-        gridLine = Color.parseColor("#2A3634"),
-        titleText = Color.parseColor("#E5EFEA"),
-        secondaryText = Color.parseColor("#9FB0AC"),
-        headerBg = Color.parseColor("#1D2A28"),
+        background = Color.parseColor("#101515"),
+        cardSurface = Color.parseColor("#171E1E"),
+        gridLine = Color.parseColor("#273332"),
+        titleText = Color.parseColor("#E3EBE9"),
+        secondaryText = Color.parseColor("#A2B0AE"),
+        headerBg = Color.parseColor("#1D2727"),
         blocks = listOf(
-            BlockColors(Color.parseColor("#164F4F"), Color.parseColor("#CCEBE9"), Color.parseColor("#7BC4C2")),
-            BlockColors(Color.parseColor("#2A3E54"), Color.parseColor("#DEE7F2"), Color.parseColor("#B3C7E0")),
-            BlockColors(Color.parseColor("#563420"), Color.parseColor("#F6E5DA"), Color.parseColor("#E2B496")),
-            BlockColors(Color.parseColor("#16402E"), Color.parseColor("#D0F0E0"), Color.parseColor("#7AD0A8")),
-            BlockColors(Color.parseColor("#3B3057"), Color.parseColor("#E7E2F1"), Color.parseColor("#C2B3E6")),
-            BlockColors(Color.parseColor("#473108"), Color.parseColor("#FBF0D9"), Color.parseColor("#F0C06D"))
+            BlockColors(Color.parseColor("#164A4A"), Color.parseColor("#D0ECEB"), Color.parseColor("#79C4C2")),
+            BlockColors(Color.parseColor("#232E2D"), Color.parseColor("#DDE6E4"), Color.parseColor("#9EB0AE")),
+            BlockColors(Color.parseColor("#1A3D3D"), Color.parseColor("#D0ECEB"), Color.parseColor("#79C4C2")),
+            BlockColors(Color.parseColor("#1D2625"), Color.parseColor("#D9E2E0"), Color.parseColor("#8C9E9C"))
         )
     )
 

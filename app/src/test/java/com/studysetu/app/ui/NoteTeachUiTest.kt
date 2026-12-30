@@ -59,12 +59,9 @@ class NoteTeachUiTest {
 
     @After
     fun tearDown() {
-        runBlocking {
-            activeViewModels.forEach { vm ->
-                vm.viewModelScope.coroutineContext[Job]?.cancelAndJoin()
-            }
-            activeViewModels.clear()
-        }
+        activeViewModels.forEach { it.viewModelScope.coroutineContext[Job]?.cancel() }
+        activeViewModels.clear()
+        ShadowLooper.idleMainLooper()
         db.close()
     }
 

@@ -12,6 +12,7 @@ import com.studysetu.app.util.StudyStreakSummary
 import com.studysetu.app.util.StudyToolsCalculators
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -33,7 +34,9 @@ data class HomeUiState(
     val studyPlanDoneCount: Int = 0,
     val studyPlanTotalCount: Int = 0,
     val revisionsDueCount: Int = 0,
-    val streak: StudyStreakSummary = StudyStreakSummary(0, false, 0, 0)
+    val streak: StudyStreakSummary = StudyStreakSummary(0, false, 0, 0),
+    val isLoading: Boolean = false,
+    val errorMessage: String? = null
 )
 
 class HomeViewModel(
@@ -87,7 +90,19 @@ class HomeViewModel(
             studyPlanDoneCount = extras.planDoneCount,
             studyPlanTotalCount = extras.planTotalCount,
             revisionsDueCount = extras.revisionsDueCount,
-            streak = extras.streak
+            streak = extras.streak,
+            isLoading = false,
+            errorMessage = null
+        )
+    }.catch { err ->
+        emit(
+            HomeUiState(
+                today = today,
+                isSunday = today.dayOfWeek == DayOfWeek.SUNDAY,
+                overallTargetPercent = repository.overallTargetPercent.value,
+                isLoading = false,
+                errorMessage = err.message ?: "Could not load dashboard."
+            )
         )
     }.stateIn(
         scope = viewModelScope,
@@ -95,7 +110,8 @@ class HomeViewModel(
         initialValue = HomeUiState(
             today = today,
             isSunday = today.dayOfWeek == DayOfWeek.SUNDAY,
-            overallTargetPercent = repository.overallTargetPercent.value
+            overallTargetPercent = repository.overallTargetPercent.value,
+            isLoading = true
         )
     )
 
